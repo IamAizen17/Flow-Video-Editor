@@ -1,0 +1,253 @@
+name: One-time Astra to FLOW migration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/migrate-flow.yml
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    runs-on: macos-15
+    steps:
+      - name: Check out FLOW destination
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Check out source engine
+        uses: actions/checkout@v4
+        with:
+          repository: IamAizen17/Astra-Video-Editor
+          ref: rebranding
+          path: source
+
+      - name: Copy and rebrand the complete application
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+
+          root = Path.cwd()
+          source = root / "source"
+          text_extensions = {
+              ".swift", ".metal", ".json", ".md", ".yml", ".yaml",
+              ".txt", ".plist", ".xml", ".strings", ".xcconfig",
+              ".sh", ".py", ".rb", ".entitlements"
+          }
+
+          def rename_path(value: str) -> str:
+              replacements = [
+                  ("AstraEditorTests", "FlowEditorTests"),
+                  ("AstraEditor", "FlowEditor"),
+                  ("AstraEffects", "FlowEffects"),
+                  ("Astra", "Flow"),
+                  ("astra", "flow"),
+                  ("Aether", "Flow"),
+                  ("aether", "flow"),
+                  (".astraeffect", ".floweffect"),
+                  (".aethereffect", ".floweffect"),
+              ]
+              for old, new in replacements:
+                  value = value.replace(old, new)
+              special = {
+                  "README.md": "docs/legacy/engine-readme.md",
+                  "TASK.md": "docs/legacy/engine-task-plan.md",
+                  "docs/legacy/TASK.md": "docs/legacy/previous-engine-task-plan.md",
+                  "Design.md": "docs/ENGINE-DESIGN.md",
+                  "docs/REBRANDING-REDESIGN.md": "docs/FLOW-UI-REDESIGN.md",
+              }
+              return special.get(value, value)
+
+          replacements = [
+              ("ASTRAPJF", "FLOWPROJ"),
+              (".astrapjf", ".flowproj"),
+              ("AstraEditorTests", "FlowEditorTests"),
+              ("AstraEditor", "FlowEditor"),
+              ("AstraEffects", "FlowEffects"),
+              ("AstraEffect", "FlowEffect"),
+              ("Astra", "Flow"),
+              ("ASTRA", "FLOW"),
+              ("astra", "flow"),
+              ("Aether", "Flow"),
+              ("AETHER", "FLOW"),
+              ("aether", "flow"),
+              (".aethereffect", ".floweffect"),
+              (".astraeffect", ".floweffect"),
+          ]
+
+          copied = 0
+          for item in sorted(source.rglob("*")):
+              if not item.is_file() or ".git" in item.parts:
+                  continue
+              relative = item.relative_to(source).as_posix()
+              destination_relative = rename_path(relative)
+              destination = root / destination_relative
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              data = item.read_bytes()
+              if item.suffix.lower() in text_extensions:
+                  try:
+                      text = data.decode("utf-8")
+                  except UnicodeDecodeError:
+                      text = None
+                  if text is not None:
+                      for old, new in replacements:
+                          text = text.replace(old, new)
+                      data = text.encode("utf-8")
+              destination.write_bytes(data)
+              copied += 1
+
+          project = root / "project.yml"
+          if project.exists():
+              text = project.read_text(encoding="utf-8")
+              text = text.replace('iOS: "16.0"', 'iOS: "17.0"')
+              text = text.replace('IPHONEOS_DEPLOYMENT_TARGET: "16.0"', 'IPHONEOS_DEPLOYMENT_TARGET: "17.0"')
+              text = text.replace('CFBundleDisplayName: "Flow Editor"', 'CFBundleDisplayName: "FLOW - VIDEO EDITOR"')
+              project.write_text(text, encoding="utf-8")
+
+          for workflow in (root / ".github" / "workflows").glob("*.yml"):
+              if workflow.name == "migrate-flow.yml":
+                  continue
+              text = workflow.read_text(encoding="utf-8")
+              text = text.replace("rebranding", "main")
+              workflow.write_text(text, encoding="utf-8")
+
+          agents = """# FLOW Engineering Contract
+
+          ## Product
+          - Product name: FLOW - VIDEO EDITOR.
+          - Native iOS/iPadOS application using Swift and SwiftUI.
+          - Minimum deployment target: iOS/iPadOS 17.
+          - Support iPhone and iPad with adaptive layouts.
+          - Keep the engine modular and preserve existing working behavior while the FLOW UI is rebuilt.
+
+          ## Repository workflow
+          - The canonical repository and development branch are IamAizen17/Flow-Video-Editor on main.
+          - Do not create branches or pull requests unless explicitly requested.
+          - Never force-push, reset, or rewrite main.
+          - Preserve the existing FLOW product specification in task.md and update it as UI work progresses.
+          - Keep documentation aligned with the implementation.
+
+          ## Architecture
+          - Keep App, Core/Models, Core/Storage, Core/Media, Core/Rendering, Features, FlowEffects, and FlowEditorTests separated by responsibility.
+          - Keep domain models and media/project services independent from SwiftUI views.
+          - Keep media operations bounded and cancellable where practical.
+          - Persist project data atomically and keep imported assets inside app-owned project storage.
+          - Preserve source media and avoid mutating originals.
+
+          ## Formats and identity
+          - Native project package extension: .flowproj.
+          - Effect package extension: .floweffect.
+          - Effect resources live under FlowEffects.
+          - Do not reintroduce Astra product identifiers, bundle IDs, file extensions, or user-facing strings.
+
+          ## Engineering standards
+          - Inspect relevant code, tests, and documentation before editing.
+          - Preserve unrelated user work and existing engine behavior.
+          - Validate project generation, simulator builds, tests, and unsigned IPA packaging through GitHub Actions.
+          - Do not claim a build or IPA succeeded until the workflow and artifact confirm it.
+          - Report exact checks and remaining limitations.
+          """
+          (root / "AGENTS.md").write_text(agents, encoding="utf-8")
+
+          readme = """# FLOW - VIDEO EDITOR
+
+          FLOW is a native iPhone and iPad video editor built with Swift, SwiftUI, and a modular media and rendering engine.
+
+          ## Platform
+          - iOS 17 and iPadOS 17 minimum
+          - iPhone and iPad adaptive layouts
+          - Swift and SwiftUI
+          - Metal-based rendering and native Apple media frameworks
+
+          ## Architecture
+          - `FlowEditor/App`: application lifecycle and root composition
+          - `FlowEditor/Core/Models`: project, media, and timeline domain models
+          - `FlowEditor/Core/Storage`: project persistence and asset storage
+          - `FlowEditor/Core/Media`: importing, decoding, playback, audio, and export services
+          - `FlowEditor/Core/Rendering`: effect packages, render graph, and Metal rendering
+          - `FlowEditor/Features`: Home, Projects, Editor, and Settings
+          - `FlowEffects`: bundled effect packages and Metal shaders
+          - `FlowEditorTests`: model, media, timeline, rendering, and package tests
+
+          ## Project formats
+          - FLOW project packages use `.flowproj`.
+          - FLOW effect packages use `.floweffect`.
+          - The project package signature is `FLOWPROJ`.
+
+          ## Project generation
+          The repository uses XcodeGen. It intentionally does not commit a generated Xcode project.
+
+          ```sh
+          brew install xcodegen
+          xcodegen generate --spec project.yml
+          open FlowEditor.xcodeproj
+          ```
+
+          ## GitHub Actions
+          - Test Run generates the Xcode project and runs the simulator test suite.
+          - Build iOS IPA creates an unsigned IPA artifact.
+          - Unsigned IPAs require signing before installation.
+
+          ## Product direction
+          The existing engine and application implementation are the foundation. The FLOW product specification in `task.md` governs the UI rebuild. Do not replace working engine capabilities with mock implementations.
+          """
+          (root / "README.md").write_text(readme, encoding="utf-8")
+          shutil.rmtree(source)
+          print(f"Copied and rebranded {copied} source files.")
+          PY
+
+      - name: Run comprehensive identity audit
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+
+          forbidden = (
+              "Astra", "ASTRA", "astra", "Aether", "AETHER", "aether",
+              ".astrapjf", ".astraeffect", ".aethereffect", "ASTRAPJF",
+              "com.toxxic.astraeditor", "AstraEditor", "AstraEffects"
+          )
+          ignored = {".git"}
+          failures = []
+          for path in Path(".").rglob("*"):
+              if not path.is_file() or any(part in ignored for part in path.parts):
+                  continue
+              if path.suffix.lower() in {".png", ".jpg", ".jpeg", ".pdf", ".ipa", ".zip"}:
+                  continue
+              try:
+                  content = path.read_text(encoding="utf-8")
+              except (UnicodeDecodeError, OSError):
+                  continue
+              for token in forbidden:
+                  if token in content or token in path.as_posix():
+                      failures.append(f"{path}: {token}")
+          if failures:
+              print("\n".join(failures))
+              sys.exit(1)
+          print("Identity audit passed: no legacy product identifiers or formats remain.")
+          PY
+
+      - name: Generate Xcode project and run simulator tests
+        shell: bash
+        run: |
+          brew install xcodegen
+          xcodegen generate --spec project.yml
+          xcodebuild test -project FlowEditor.xcodeproj -scheme FlowEditor -destination 'platform=iOS Simulator,name=iPhone 16' CODE_SIGNING_ALLOWED=NO
+
+      - name: Commit migrated FLOW project
+        if: success()
+        shell: bash
+        run: |
+          rm -f .github/workflows/migrate-flow.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Migrate editor engine and application to FLOW"
+          git push origin main
