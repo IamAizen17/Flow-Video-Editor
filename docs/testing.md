@@ -27,7 +27,7 @@ The compositor/cache signposts use the `PreviewPerformance` category and can be 
 
 ## Manual validation still required
 
-- iPhone X / iOS 16 layout and interaction review.
+- iOS 17 minimum-deployment device layout and interaction review.
 - Current iPhone hardware and iOS version playback review.
 - iPad portrait and landscape layout review.
 - Large media import and memory-pressure testing.
