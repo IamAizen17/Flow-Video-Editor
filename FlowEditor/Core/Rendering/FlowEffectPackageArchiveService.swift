@@ -340,7 +340,7 @@ final class FlowEffectPackageArchiveService {
             } else {
                 try fileManager.createDirectory(at: outputURL.deletingLastPathComponent(), withIntermediateDirectories: true)
                 do {
-                    try archive.extract(entry, to: outputURL)
+                    _ = try archive.extract(entry, to: outputURL)
                 } catch {
                     throw EffectPackageError.invalidPackage("Could not extract \(relativePath): \(error.localizedDescription)")
                 }
