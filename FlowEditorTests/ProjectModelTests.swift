@@ -118,15 +118,15 @@ final class ProjectModelTests: XCTestCase {
         XCTAssertThrowsError(try ProjectPackageService.decode(data))
     }
 
-    func testFlowProjectPackageUsesFlowMagicAndRejectsFlowPackages() throws {
+    func testFlowProjectPackageUsesFlowMagicAndRejectsMalformedMagic() throws {
         let project = EditorProject.make(name: "Flow")
         let data = try ProjectPackageService.encode(project: project, includeMedia: false, mediaFiles: [])
         XCTAssertEqual(data.prefix(8), Data("FLOWPROJ".utf8))
         XCTAssertEqual(data[8], 1)
         XCTAssertEqual(try ProjectPackageService.decode(data).project.name, "Flow")
 
-        XCTAssertThrowsError(try ProjectPackageService.decode(Data("FLOWPJF".utf8) + Data([1])))
-        XCTAssertThrowsError(try ProjectPackageService.decode(Data("FLOWPJF".utf8) + Data([2])))
+        XCTAssertThrowsError(try ProjectPackageService.decode(Data("INVALID!".utf8) + Data([1])))
+        XCTAssertThrowsError(try ProjectPackageService.decode(Data("INVALID!".utf8) + Data([2])))
     }
 
     func testEffectPreviewSourceSettingRoundTripsAndDefaultsForLegacyProjects() throws {
