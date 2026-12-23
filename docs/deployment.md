@@ -2,7 +2,7 @@
 
 ## Current delivery state
 
-Flow Editor is a native SwiftUI iOS/iPadOS application with a minimum deployment target of iOS 16.0. XcodeGen uses `project.yml` as the project specification. Generated Xcode project/workspace files are not committed.
+FLOW - VIDEO EDITOR is a native SwiftUI iOS/iPadOS application with a minimum deployment target of iOS 17.0. XcodeGen uses `project.yml` as the project specification. Generated Xcode project/workspace files are not committed.
 
 GitHub Actions currently provides:
 - **Test Run**: validates the repository and XcodeGen specification, generates the Xcode project, then builds and tests on an iOS Simulator with code signing disabled.
@@ -50,7 +50,7 @@ Before a release build:
 
 - **Release version:**
 - **Commit/tag:**
-- **Target platform:** iOS/iPadOS 16.0+
+- **Target platform:** iOS/iPadOS 17.0+
 - **Toolchain:** Xcode version used by the workflow
 - **Validation workflow/run:**
 - **IPA artifact/checksum:**
