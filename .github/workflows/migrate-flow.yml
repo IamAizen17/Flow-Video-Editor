@@ -90,7 +90,7 @@ jobs:
               destination = root / destination_relative
               destination.parent.mkdir(parents=True, exist_ok=True)
               data = item.read_bytes()
-              if item.suffix.lower() in text_extensions:
+              if item.suffix.lower() in text_extensions or item.name == ".gitignore":
                   try:
                       text = data.decode("utf-8")
                   except UnicodeDecodeError:
@@ -144,7 +144,7 @@ jobs:
           - Native project package extension: .flowproj.
           - Effect package extension: .floweffect.
           - Effect resources live under FlowEffects.
-          - Do not reintroduce Astra product identifiers, bundle IDs, file extensions, or user-facing strings.
+          - Do not reintroduce legacy product identifiers, bundle IDs, file extensions, or user-facing strings.
 
           ## Engineering standards
           - Inspect relevant code, tests, and documentation before editing.
@@ -201,6 +201,8 @@ jobs:
           shutil.rmtree(source)
           print(f"Copied and rebranded {copied} source files.")
           PY
+
+          rm -f .github/workflows/migrate-flow.yml
 
       - name: Run comprehensive identity audit
         shell: bash
