@@ -1,10 +1,10 @@
-# Flow Editor
+# FLOW - VIDEO EDITOR
 
-Flow Editor is an original native iPhone and iPad video-editing application inspired by professional layer-based editors.
+FLOW is an original native iPhone and iPad video-editing application inspired by professional layer-based editors.
 
 ## Platform
 - Swift and SwiftUI
-- iOS/iPadOS 16.0 minimum
+- iOS/iPadOS 17.0 minimum
 - iPhone and iPad adaptive layouts
 - iOS 26+ enhancements are optional and availability-gated
 
@@ -32,7 +32,7 @@ open FlowEditor.xcodeproj
 ## GitHub Actions
 - **Test Run** validates the project specification, generates the Xcode project and runs simulator tests.
 - **Build iOS IPA** generates the Xcode project, archives the iOS app and packages an unsigned IPA.
-- Add `[build-ipa]` to a commit message on `rebranding` to trigger IPA packaging, or run the workflow manually from GitHub Actions.
+- Add `[build-ipa]` to a commit message on `main` to trigger IPA packaging, or run the workflow manually from GitHub Actions.
 
 Unsigned IPAs are not TestFlight-ready and require signing for installation.
 
