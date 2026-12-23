@@ -1,0 +1,65 @@
+name: Test Run
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flow-tests-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate project specification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate required files and XcodeGen specification
+        run: |
+          set -euo pipefail
+          test -s project.yml
+          test -s AGENTS.md
+          test -s FlowEditor/App/FlowEditorApp.swift
+          test ! -e FlowEditor.xcodeproj
+          ruby -e 'require "yaml"; p=YAML.load_file("project.yml"); abort "missing app target" unless p.dig("targets","FlowEditor","type")=="application"; abort "missing test target" unless p.dig("targets","FlowEditorTests","type")=="bundle.unit-test"; abort "missing scheme" unless p.dig("schemes","FlowEditor"); puts "XcodeGen spec is valid"'
+      - name: Validate workflow shell syntax
+        run: |
+          ruby -e 'require "yaml"; Dir[".github/workflows/*.yml"].each { |f| YAML.load_file(f); puts "YAML valid: #{f}" }'
+
+  ios-simulator:
+    name: iOS Simulator build and tests
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate --spec project.yml
+          test -d FlowEditor.xcodeproj
+      - name: Build and test
+        run: |
+          xcodebuild -version
+          set -euo pipefail
+          xcodebuild -version
+          DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {print $2; exit}')"
+          if [ -z "$DEVICE_ID" ]; then
+            mkdir -p "$RUNNER_TEMP/ios-simulator-runtime"
+            xcodebuild -downloadPlatform iOS -exportPath "$RUNNER_TEMP/ios-simulator-runtime"
+            PLATFORM_PACKAGE="$(find "$RUNNER_TEMP/ios-simulator-runtime" -maxdepth 2 \( -name '*.dmg' -o -name '*.exportedBundle' \) -print -quit)"
+            test -n "$PLATFORM_PACKAGE"
+            xcodebuild -importPlatform "$PLATFORM_PACKAGE"
+            DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {print $2; exit}')"
+          fi
+          test -n "$DEVICE_ID"
+          xcodebuild test -project FlowEditor.xcodeproj -scheme FlowEditor -destination "platform=iOS Simulator,id=$DEVICE_ID" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
