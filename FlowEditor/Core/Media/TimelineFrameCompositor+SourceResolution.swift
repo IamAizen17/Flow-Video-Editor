@@ -33,7 +33,6 @@ extension TimelineFrameCompositor {
                 width: max(CGFloat(composition.width) * renderScale, 1),
                 height: max(CGFloat(composition.height) * renderScale, 1)
             )
-            let resolvedSourceSize = sourceSize(for: layer, project: project, repository: repository)
             let useProxy = Self.shouldUsePreviewProxy(
                 enabled: usePreviewProxies,
                 settings: project.previewSettings,
