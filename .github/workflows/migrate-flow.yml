@@ -102,6 +102,40 @@ jobs:
               destination.write_bytes(data)
               copied += 1
 
+          panel_path = root / "FlowEditor" / "Core" / "DesignSystem" / "FlowPropertyPanel.swift"
+          panel = panel_path.read_text(encoding="utf-8")
+          overlay_start = panel.index('                    .overlay {\\n                        Circle()')
+          overlay_end = panel.index('                    .contentShape(Rectangle())', overlay_start)
+          panel = panel[:overlay_start] + """                    .overlay {
+                          trackpadIndicator(size: size)
+                      }
+          """ + panel[overlay_end:]
+          trackpad_end = """        .accessibilityLabel("Position trackpad")
+              }
+          }
+
+          struct FlowPairedRulerSlider"""
+          trackpad_replacement = """        .accessibilityLabel("Position trackpad")
+              }
+          
+              private func trackpadIndicator(size: CGSize) -> some View {
+                  let xPosition = min(max(size.width / 2 + dragOffset.width, 9), size.width - 9)
+                  let yPosition = min(max(size.height / 2 + dragOffset.height, 9), size.height - 9)
+                  return Circle()
+                      .fill(FlowTheme.accent)
+                      .frame(width: 14, height: 14)
+                      .overlay(Circle().stroke(FlowTheme.background, lineWidth: 2))
+                      .shadow(color: FlowTheme.accent.opacity(0.35), radius: 5)
+                      .position(x: xPosition, y: yPosition)
+              }
+          }
+
+          struct FlowPairedRulerSlider"""
+          if trackpad_end not in panel:
+              raise RuntimeError("Could not locate the FlowTrackpad insertion point")
+          panel = panel.replace(trackpad_end, trackpad_replacement, 1)
+          panel_path.write_text(panel, encoding="utf-8")
+
           project = root / "project.yml"
           if project.exists():
               text = project.read_text(encoding="utf-8")
