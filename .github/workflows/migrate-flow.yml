@@ -300,6 +300,6 @@ jobs:
           rm -f .github/workflows/migrate-flow.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
+          git add -A -- . ':(exclude).github/workflows/*'
           git commit -m "Migrate editor engine and application to FLOW"
           git push origin main
