@@ -239,9 +239,22 @@ jobs:
       - name: Generate Xcode project and run simulator tests
         shell: bash
         run: |
+          set -euo pipefail
           brew install xcodegen
           xcodegen generate --spec project.yml
-          xcodebuild test -project FlowEditor.xcodeproj -scheme FlowEditor -destination 'platform=iOS Simulator,name=iPhone 16' CODE_SIGNING_ALLOWED=NO
+          xcodebuild -runFirstLaunch
+
+          DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {print $2; exit}')"
+          if [ -z "$DEVICE_ID" ]; then
+            mkdir -p "$RUNNER_TEMP/ios-simulator-runtime"
+            xcodebuild -downloadPlatform iOS -exportPath "$RUNNER_TEMP/ios-simulator-runtime"
+            PLATFORM_PACKAGE="$(find "$RUNNER_TEMP/ios-simulator-runtime" -maxdepth 2 \( -name '*.dmg' -o -name '*.exportedBundle' \) -print -quit)"
+            test -n "$PLATFORM_PACKAGE"
+            xcodebuild -importPlatform "$PLATFORM_PACKAGE"
+            DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {print $2; exit}')"
+          fi
+          test -n "$DEVICE_ID"
+          xcodebuild test -project FlowEditor.xcodeproj -scheme FlowEditor -destination "platform=iOS Simulator,id=$DEVICE_ID" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
 
       - name: Commit migrated FLOW project
         if: success()
