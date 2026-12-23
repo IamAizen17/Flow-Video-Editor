@@ -49,7 +49,6 @@ jobs:
           test -d FlowEditor.xcodeproj
       - name: Build and test
         run: |
-          xcodebuild -version
           set -euo pipefail
           xcodebuild -version
           DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {print $2; exit}')"
