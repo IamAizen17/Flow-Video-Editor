@@ -21,10 +21,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          run_ids="$(gh run list --repo IamAizen17/Flow-Video-Editor --workflow "One-time Astra to FLOW migration" --limit 100 --json databaseId,status --jq '.[] | select(.status == "queued" or .status == "in_progress") | .databaseId')"
+          run_ids="$(gh api repos/IamAizen17/Flow-Video-Editor/actions/runs?per_page=100 --jq '.workflow_runs[] | select(.name == "One-time Astra to FLOW migration" and (.status == "queued" or .status == "in_progress")) | .id')"
           while IFS= read -r run_id; do
             [ -z "$run_id" ] && continue
             [ "$run_id" = "$CURRENT_RUN_ID" ] && continue
-            gh run cancel "$run_id" || true
+            gh api --method POST "repos/IamAizen17/Flow-Video-Editor/actions/runs/$run_id/cancel" || true
           done <<< "$run_ids"
           echo "Cancelled stale migration runs; active FLOW test runs were left untouched."
