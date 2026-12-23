@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 1,
+  "packageKind": "effect",
+  "id": "com.flow.builtin.radial-blur",
+  "name": "Radial Blur",
+  "category": "Blur & Sharpen",
+  "version": "2.1.0",
+  "description": "Creates spin or zoom blur around an adjustable center point, with selectable best-quality anti-aliasing.",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "passes": [
+    {
+      "id": "main",
+      "entryPoint": "flow_main",
+      "scale": 1
+    }
+  ],
+  "temporal": null,
+  "parameters": [
+    {
+      "key": "radius",
+      "title": "Amount",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          18
+        ]
+      },
+      "minimum": 0,
+      "maximum": 1000,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Radial Blur",
+      "visibleWhen": null
+    },
+    {
+      "key": "center",
+      "title": "Center",
+      "type": "point",
+      "defaultValue": {
+        "type": "point",
+        "components": [
+          0.5,
+          0.5
+        ]
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Radial Blur",
+      "visibleWhen": null
+    },
+    {
+      "key": "type",
+      "title": "Type",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "spin"
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": "hold",
+      "options": [
+        {
+          "id": "spin",
+          "title": "Spin"
+        },
+        {
+          "id": "zoom",
+          "title": "Zoom"
+        }
+      ],
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Radial Blur",
+      "visibleWhen": null
+    },
+    {
+      "key": "antialiasing",
+      "title": "Antialiasing",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "low"
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": "hold",
+      "options": [
+        {
+          "id": "low",
+          "title": "Low"
+        },
+        {
+          "id": "medium",
+          "title": "Medium"
+        },
+        {
+          "id": "high",
+          "title": "High"
+        }
+      ],
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Radial Blur",
+      "visibleWhen": null
+    }
+  ],
+  "lookTools": null,
+  "inputPadding": 0,
+  "outputExpansion": 0,
+  "requiresFullFrame": true,
+  "layerInputs": []
+}

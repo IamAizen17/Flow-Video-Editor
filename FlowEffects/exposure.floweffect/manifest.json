@@ -1,0 +1,418 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 1,
+  "packageKind": "effect",
+  "id": "com.flow.builtin.exposure",
+  "name": "Exposure",
+  "category": "Color Correction",
+  "version": "1.0.1",
+  "description": "Adjusts camera exposure in linear light with Master or Individual Channels mode, per-channel controls, and Bypass Linear Light Conversion.",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "passes": [
+    {
+      "id": "main",
+      "entryPoint": "flow_main",
+      "scale": 1
+    }
+  ],
+  "temporal": null,
+  "parameters": [
+    {
+      "key": "channels",
+      "title": "Channel",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "Master"
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": null,
+      "options": [
+        {
+          "id": "Master",
+          "title": "Master"
+        },
+        {
+          "id": "individualChannels",
+          "title": "Individual Channels"
+        }
+      ],
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Channels",
+      "visibleWhen": null
+    },
+    {
+      "key": "exposure",
+      "title": "Exposure",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -10,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": "stops",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Master",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "Master"
+      }
+    },
+    {
+      "key": "offset",
+      "title": "Offset",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -2,
+      "maximum": 2,
+      "step": 0.001,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Master",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "Master"
+      }
+    },
+    {
+      "key": "gammaCorrection",
+      "title": "Gamma Correction",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          1
+        ]
+      },
+      "minimum": 0.1,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Master",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "Master"
+      }
+    },
+    {
+      "key": "redExposure",
+      "title": "Exposure",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -10,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": "stops",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Red",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "redOffset",
+      "title": "Offset",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -2,
+      "maximum": 2,
+      "step": 0.001,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Red",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "redGammaCorrection",
+      "title": "Gamma Correction",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          1
+        ]
+      },
+      "minimum": 0.1,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Red",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "greenExposure",
+      "title": "Exposure",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -10,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": "stops",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Green",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "greenOffset",
+      "title": "Offset",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -2,
+      "maximum": 2,
+      "step": 0.001,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Green",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "greenGammaCorrection",
+      "title": "Gamma Correction",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          1
+        ]
+      },
+      "minimum": 0.1,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Green",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "blueExposure",
+      "title": "Exposure",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -10,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": "stops",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Blue",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "blueOffset",
+      "title": "Offset",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -2,
+      "maximum": 2,
+      "step": 0.001,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Blue",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "blueGammaCorrection",
+      "title": "Gamma Correction",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          1
+        ]
+      },
+      "minimum": 0.1,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Blue",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "bypassLinearLightConversion",
+      "title": "Bypass Linear Light Conversion",
+      "type": "boolean",
+      "defaultValue": {
+        "type": "boolean",
+        "boolean": false
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Options",
+      "visibleWhen": null
+    }
+  ],
+  "lookTools": null,
+  "inputPadding": 0,
+  "outputExpansion": 0,
+  "requiresFullFrame": false,
+  "layerInputs": []
+}

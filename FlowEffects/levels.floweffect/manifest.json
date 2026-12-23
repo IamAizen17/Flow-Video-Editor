@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 1,
+  "packageKind": "effect",
+  "id": "com.flow.builtin.levels",
+  "name": "Levels",
+  "category": "Color Correction",
+  "version": "1.0.0",
+  "description": "Remaps input black and white points, gamma midtones, and output black and white points for all channels.",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "passes": [
+    {
+      "id": "main",
+      "entryPoint": "flow_main",
+      "scale": 1
+    }
+  ],
+  "temporal": null,
+  "parameters": [
+    {
+      "key": "inputBlack",
+      "title": "Input Black",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": 0,
+      "maximum": 255,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Levels",
+      "visibleWhen": null
+    },
+    {
+      "key": "inputWhite",
+      "title": "Input White",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          255
+        ]
+      },
+      "minimum": 0,
+      "maximum": 255,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Levels",
+      "visibleWhen": null
+    },
+    {
+      "key": "gamma",
+      "title": "Gamma",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          1
+        ]
+      },
+      "minimum": 0.1,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Levels",
+      "visibleWhen": null
+    },
+    {
+      "key": "outputBlack",
+      "title": "Output Black",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": 0,
+      "maximum": 255,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Levels",
+      "visibleWhen": null
+    },
+    {
+      "key": "outputWhite",
+      "title": "Output White",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          255
+        ]
+      },
+      "minimum": 0,
+      "maximum": 255,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Levels",
+      "visibleWhen": null
+    },
+    {
+      "key": "clipToOutput",
+      "title": "Clip To Output Black And White",
+      "type": "boolean",
+      "defaultValue": {
+        "type": "boolean",
+        "boolean": true
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": "hold",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Levels",
+      "visibleWhen": null
+    }
+  ],
+  "lookTools": null,
+  "inputPadding": 0,
+  "outputExpansion": 0,
+  "requiresFullFrame": false,
+  "layerInputs": []
+}

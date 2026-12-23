@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 1,
+  "packageKind": "effect",
+  "id": "com.flow.builtin.brightness-contrast",
+  "name": "Brightness & Contrast",
+  "category": "Color Correction",
+  "version": "3.0.0",
+  "description": "Adjusts image brightness and contrast using the documented percent ranges, with a legacy linear adjustment mode.",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "passes": [
+    {
+      "id": "main",
+      "entryPoint": "flow_main",
+      "scale": 1
+    }
+  ],
+  "temporal": null,
+  "parameters": [
+    {
+      "key": "brightness",
+      "title": "Brightness",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Brightness & Contrast",
+      "visibleWhen": null
+    },
+    {
+      "key": "contrast",
+      "title": "Contrast",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 300,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Brightness & Contrast",
+      "visibleWhen": null
+    },
+    {
+      "key": "useLegacy",
+      "title": "Use Legacy",
+      "type": "boolean",
+      "defaultValue": {
+        "type": "boolean",
+        "boolean": false
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": "hold",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Brightness & Contrast",
+      "visibleWhen": null
+    }
+  ],
+  "lookTools": null,
+  "inputPadding": 0,
+  "outputExpansion": 0,
+  "requiresFullFrame": false,
+  "layerInputs": []
+}

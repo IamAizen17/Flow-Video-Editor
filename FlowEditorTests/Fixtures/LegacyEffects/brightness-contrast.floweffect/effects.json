@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.builtin.brightness-contrast",
+  "name": "Brightness & Contrast",
+  "category": "Color Correction",
+  "version": "3.0.0",
+  "description": "Adjusts image brightness and contrast using the documented percent ranges, with a legacy linear adjustment mode.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [
+    {
+      "key": "brightness",
+      "title": "Brightness",
+      "defaultValue": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%"
+    },
+    {
+      "key": "contrast",
+      "title": "Contrast",
+      "defaultValue": 0,
+      "minimum": -100,
+      "maximum": 300,
+      "step": 1,
+      "unit": "%"
+    }
+  ],
+  "typedParameters": [
+    {
+      "key": "brightness",
+      "title": "Brightness",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Brightness & Contrast"
+    },
+    {
+      "key": "contrast",
+      "title": "Contrast",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 300,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Brightness & Contrast"
+    },
+    {
+      "key": "useLegacy",
+      "title": "Use Legacy",
+      "type": "boolean",
+      "defaultValue": {
+        "type": "boolean",
+        "boolean": false
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Brightness & Contrast"
+    }
+  ],
+  "rendering": {
+    "inputPadding": 0,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": []
+  },
+  "compatibleVersions": [
+    "2.0.0",
+    "2.1.0",
+    "1.0.0"
+  ]
+}

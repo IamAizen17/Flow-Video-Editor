@@ -1,0 +1,227 @@
+# Flow UI and Interaction Specification
+
+**Design direction:** Technical, compact, mobile-first, adaptive  
+**Accent:** Electric blue  
+**Platforms:** iPhone and iPad, iOS/iPadOS 16.0 minimum  
+**Implementation:** Native SwiftUI  
+**Normative references:** docs/References/
+
+## 1. Product direction
+
+Flow is a mobile-first motion graphics and video editor. Its interaction model adopts the compact, direct-manipulation ergonomics of Alight Motion while retaining precise compositing and animation workflows associated with professional desktop tools.
+
+Flow must not become a desktop editor compressed onto a phone. The editor should be designed for touch first, with additional workspace density on iPad. The supplied reference images define the intended screen structure, control placement, proportions and interaction patterns. Recreate their layouts at device-relative scale while retaining Flow branding and native iOS behavior.
+
+## 2. Design principles
+
+- Compact controls and high information density without sacrificing touch accuracy.
+- Preview and timeline receive priority over application chrome.
+- Contextual controls appear only when relevant.
+- Menus use compact grids, popovers and bottom sheets rather than persistent bulky sidebars.
+- Adaptive layouts preserve the same editing state when switching between compact, expanded and immersive modes.
+- No decorative gradients, purple styling, oversized cards or unnecessary glass effects.
+- A visible control must either invoke a working engine or be explicitly marked unavailable with a documented reason.
+
+## 3. Color tokens
+
+| Token | Value | Use |
+|---|---|---|
+| Background | #090B0F | Main workspace |
+| Surface 1 | #10141B | Panels and sheets |
+| Surface 2 | #171D26 | Elevated controls |
+| Surface 3 | #202936 | Selected and pressed surfaces |
+| Accent | #3185FF | Active tools, selection, primary actions |
+| Accent pressed | #1768DB | Pressed action |
+| Primary text | #F3F6FA | Main labels |
+| Secondary text | #929CAB | Supporting labels |
+| Muted text | #667181 | Inactive metadata |
+| Separator | #28313D | Hairlines and borders |
+| Success | #36C98B | Successful operations |
+| Warning | #F2B84B | Warnings |
+| Error | #F06464 | Errors |
+
+Blue is a semantic interaction color, not a decorative fill. Use it for selection, active state, key actions, playhead emphasis and numeric focus. Keep all colors in centralized tokens and preserve custom theme support.
+
+## 4. Geometry and typography
+
+- Spacing base: 4 pt; common gaps 8, 12 and 16 pt.
+- Compact controls: 32–38 pt visual height.
+- Minimum interactive target: 44 × 44 pt where practical.
+- Small radius: 6 pt; standard radius: 8–10 pt; sheet radius: 14–18 pt.
+- Use 1 pt subtle separators. Avoid shadows except when they clarify elevation.
+- SF Pro is the primary typeface. Use monospaced digits for timecode, frame numbers, coordinates, values and technical metadata.
+- Screen titles: 22–26 pt; section labels: 9–12 pt; control labels: 11–14 pt.
+- Do not use oversized headings inside editing workspaces.
+
+## 5. Home and project management
+
+### Home
+- Compact Flow identity header.
+- Immediate New Project action.
+- Recent projects with thumbnail, project name, aspect ratio, dimensions and last-edited time.
+- Clear route to the full Projects library.
+- No oversized marketing hero or decorative card stacks.
+- Adapt recent projects to a compact list on iPhone and a denser grid on iPad.
+
+### Projects
+- Compact search and sort controls.
+- Responsive project thumbnail grid/list.
+- Contextual rename, duplicate, export and delete actions.
+- Preserve Flow package import/export and the existing After Effects import limitation messaging.
+- Empty and filtered states must provide a clear next action.
+
+### New Project
+- Project name.
+- Aspect ratio presets: 16:9, 9:16, 4:5, 1:1, 4:3 and Custom.
+- Resolution, frame rate and background.
+- Custom dimensions are validated and bounded.
+- Keep the create action reachable and visible above the home indicator.
+
+## 6. Project settings
+
+Use a compact sheet with horizontally scrollable tabs: Format, Preview & Render, Editing, Import.
+
+Format includes aspect ratio, dimensions/resolution, frame rate, duration and background. Preview & Render includes preview quality and available render preferences. Editing includes snapping, keyframe and timeline behavior. Import includes media proxy preferences.
+
+Do not present stored-but-unimplemented motion blur settings as active functionality. Show them as unavailable until the compositor/export engine consumes them.
+
+## 7. Main editor workspace
+
+Follow the supplied Editor Workspace and Empty Composition references.
+
+### Top bar
+- Back.
+- Project/composition name and compact format metadata.
+- Contextual overflow.
+- Project settings.
+- Export/share.
+
+### Preview
+- Maximize usable preview area.
+- Preserve composition aspect ratio.
+- Preserve the existing Metal-backed preview and sequence/freshness guards.
+- Keep selection bounds and transform handles direct-manipulation friendly.
+- Allow preview expansion without losing editor state.
+
+### Transport
+- Compact frame/time readout.
+- Previous/next frame.
+- Play/pause.
+- Marker and relevant playback actions.
+- Undo/redo remain available from the top/context toolbar.
+
+### Timeline
+- Multi-layer tracks and hierarchy.
+- Root/composition row visually distinct from ordinary tracks.
+- Audio tracks grouped and distinguishable.
+- Shared timeline viewport transform across ruler, clips, keyframes, playhead, cache strip and Graph Editor.
+- Compact layer metadata and direct clip/keyframe manipulation.
+- Resize and zoom gestures must not conflict with playhead scrubbing.
+
+### Bottom tool dock
+- Horizontal, compact, touch-first tool strip.
+- Supported tools include Media, Audio, Shapes, Text, Elements, Presets and Vector Path. Effects remain in the selected-layer action panel. Captions, 3D and Drawing appear disabled until their engines exist.
+- Do not show unsupported Captions, 3D, Drawing, transitions or other engine-less tools as working actions.
+- Selection opens contextual actions instead of permanently expanding all controls.
+
+## 8. Shape and element pickers
+
+### Shapes
+- Compact, scrollable grid with consistent icon scale and labels.
+- Use the reference's first-page catalog and second-page extension. Preset actions are available for selected layers; Captions, 3D and Drawing remain visibly disabled. Supported shapes create layers; Capsule, Slice, Flower, Star 4, Star 6 and Gear remain disabled until generators exist.
+- Selection creates a real shape layer and closes the picker.
+
+### Elements
+- Two-column compact catalog matching the reference.
+- Working items: Null, Empty Group and Project import. Camera, Transitions, 3D Particles and Aurora are disabled. Adjustment Layer is disabled until its compositing engine exists.
+- Camera and Adjustment Layer must be shown as unavailable until their rendering/compositing engines exist.
+- Transitions, 3D Particles and Aurora are unavailable until a corresponding model and renderer exist.
+- Disabled entries must explain the missing engine and cannot mutate the project.
+
+## 9. Vector tools
+
+- Provide a compact tool picker.
+- Draw with Points uses the existing editable vector path workflow.
+- Rectangle, Ellipse, Polygon and Star create supported shape layers.
+- Import SVG and Import Layered PSD remain unavailable until safe parsers/importers and model mappings exist.
+- Do not imply that the current point-path tool is a full vector illustration engine.
+
+## 10. Move & Transform
+
+Recreate the annotated Move & Transform reference:
+
+- Compact title and close/confirm actions.
+- Horizontal Move, Rotate, Scale and Skew mode tabs.
+- Numeric value readouts directly above the control surface.
+- Keyframe and Graph Editor actions in the left utility rail.
+- More options and property utilities in the left rail.
+- Large central direct-manipulation surface.
+- Fine mode remains available on the trackpad surface.
+- Keep anchor-point editing accessible without confusing it with position.
+- All changes use existing transform/keyframe transactions and preserve undo/persistence.
+
+## 11. Graph Editor
+
+The Graph Editor must distinguish three modes:
+
+- Value Graph: property values over composition time.
+- Speed Graph: rate of change over composition time.
+- Easing Curve: normalized interpolation/easing curve.
+
+Use a central graph canvas with compact property selection, a left utility rail and contextual graph/preset controls. Preserve frame-accurate keyframe selection and dragging, multi-select, snapping, Bezier handles, temporal speed/influence, spatial tangents, roving behavior, undo and persistence.
+
+The same graph viewport and time conversion must remain synchronized with the timeline. Do not replace the real graph engine with static curve artwork.
+
+## 12. Effects and precomposition
+
+### Effects
+- Compact effect stack.
+- Clear enable/disable state.
+- Reorder and remove controls.
+- Contextual parameter inspector.
+- Preserve installed package management, parameter definitions and renderer contracts.
+- Do not imply that built-in and package effects can be interleaved if the current project model stores them separately.
+
+### Precomposition
+- Contextual layer actions.
+- Open, create, rename and manage nested compositions using the existing composition engine.
+- Preserve hierarchy, timing, keyframes, media references, mattes and project serialization.
+
+## 13. Export
+
+The video export UI must reflect the actual engine contract. Current supported video output is MP4/H.264 with configured dimensions, frame rate and bitrate. Do not show HEVC as selectable until an HEVC writer path is implemented.
+
+Flow project package export/import is supported through the project package service. PNG stills, image sequences and GIF output must remain listed as unavailable until dedicated export engines exist. Export progress, cancellation, queue behavior, storage checks and audio muxing must remain connected to the current services.
+
+## 14. Adaptive behavior
+
+### iPhone
+- Compact navigation and tool dock.
+- Bottom sheets and popovers.
+- Preview/timeline vertical allocation adapts to device height and orientation.
+- Contextual controls replace the active workspace region when necessary.
+- Minimum touch targets remain usable.
+
+### iPad
+- More timeline tracks and layer metadata visible.
+- Optional expanded inspector and navigation rail.
+- More simultaneous workspace regions where width permits.
+- Pointer and keyboard support.
+- Never scale the iPhone layout uniformly; reflow it.
+
+Compact, expanded and immersive editor modes share selection, viewport, playhead, zoom, playback and edit state.
+
+## 15. Implementation and compatibility contract
+
+- Native Swift and SwiftUI, iOS/iPadOS 16 compatible.
+- Preserve project schema and backwards compatibility.
+- Preserve media import/storage, composition model, timeline commands, history, compositor, Metal preview, effects ABI, audio engine and export engine.
+- Keep presentation code separate from domain and rendering services.
+- Extract reusable components instead of growing monolithic view bodies.
+- Keep existing user work and branch history intact.
+- Add tests for every newly wired action and keep UI state changes undoable/persisted where applicable.
+- Run XcodeGen validation, simulator build and tests through GitHub Actions. Physical-device claims require physical-device testing.
+
+## 16. Normative reference inventory
+
+See docs/References/README.md for descriptive filenames and the screen-by-screen reference list. The annotated Move & Transform image is normative for control placement. See docs/UI-ENGINE-COVERAGE.md for supported and unavailable engine capabilities.

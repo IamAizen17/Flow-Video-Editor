@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.builtin.channel-mixer",
+  "name": "Channel Mixer",
+  "category": "Color Correction",
+  "version": "1.0.0",
+  "description": "Remixes source RGB channels into output channels with independent constants and a monochrome mode. Numeric bounds and defaults require reference-capture parity review.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [],
+  "typedParameters": [
+    {
+      "key": "redRed",
+      "title": "Red-Red",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          100
+        ]
+      },
+      "minimum": -200,
+      "maximum": 200,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Channel Mixer"
+    },
+    {
+      "key": "redGreen",
+      "title": "Red-Green",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -200,
+      "maximum": 200,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Channel Mixer"
+    },
+    {
+      "key": "redBlue",
+      "title": "Red-Blue",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -200,
+      "maximum": 200,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Channel Mixer"
+    },
+    {
+      "key": "redConst",
+      "title": "Red-Const",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -200,
+      "maximum": 200,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Channel Mixer"
+    },
+    {
+      "key": "greenRed",
+      "title": "Green-Red",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -200,
+      "maximum": 200,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Channel Mixer"
+    },
+    {
+      "key": "greenGreen",
+      "title": "Green-Green",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          100
+        ]
+      },
+      "minimum": -200,
+      "maximum": 200,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Channel Mixer"
+    },
+    {
+      "key": "greenBlue",
+      "title": "Green-Blue",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -200,
+      "maximum": 200,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Channel Mixer"
+    },
+    {
+      "key": "greenConst",
+      "title": "Green-Const",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -200,
+      "maximum": 200,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Channel Mixer"
+    },
+    {
+      "key": "blueRed",
+      "title": "Blue-Red",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -200,
+      "maximum": 200,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Channel Mixer"
+    },
+    {
+      "key": "blueGreen",
+      "title": "Blue-Green",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -200,
+      "maximum": 200,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Channel Mixer"
+    },
+    {
+      "key": "blueBlue",
+      "title": "Blue-Blue",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          100
+        ]
+      },
+      "minimum": -200,
+      "maximum": 200,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Channel Mixer"
+    },
+    {
+      "key": "blueConst",
+      "title": "Blue-Const",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -200,
+      "maximum": 200,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Channel Mixer"
+    },
+    {
+      "key": "monochrome",
+      "title": "Monochrome",
+      "type": "boolean",
+      "defaultValue": {
+        "type": "boolean",
+        "boolean": false
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Channel Mixer"
+    }
+  ],
+  "rendering": {
+    "inputPadding": 0,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": []
+  },
+  "compatibleVersions": []
+}

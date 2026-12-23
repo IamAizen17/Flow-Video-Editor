@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.builtin.mosaic",
+  "name": "Mosaic",
+  "category": "Stylize",
+  "version": "1.0.0",
+  "description": "Creates a rectangular pixel-block mosaic. Sharp Colors samples one pixel per block; disabled Sharp Colors averages a bounded 4x4 sample grid.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [
+    {
+      "key": "horizontalBlocks",
+      "title": "Horizontal Blocks",
+      "defaultValue": 10,
+      "minimum": 1,
+      "maximum": 2000,
+      "step": 1,
+      "unit": null
+    },
+    {
+      "key": "verticalBlocks",
+      "title": "Vertical Blocks",
+      "defaultValue": 10,
+      "minimum": 1,
+      "maximum": 2000,
+      "step": 1,
+      "unit": null
+    }
+  ],
+  "typedParameters": [
+    {
+      "key": "horizontalBlocks",
+      "title": "Horizontal Blocks",
+      "type": "integer",
+      "defaultValue": {
+        "type": "integer",
+        "integer": 10
+      },
+      "minimum": 1,
+      "maximum": 2000,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "group": "Mosaic"
+    },
+    {
+      "key": "verticalBlocks",
+      "title": "Vertical Blocks",
+      "type": "integer",
+      "defaultValue": {
+        "type": "integer",
+        "integer": 10
+      },
+      "minimum": 1,
+      "maximum": 2000,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "group": "Mosaic"
+    },
+    {
+      "key": "sharpColors",
+      "title": "Sharp Colors",
+      "type": "boolean",
+      "defaultValue": {
+        "type": "boolean",
+        "boolean": false
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Mosaic"
+    }
+  ],
+  "rendering": {
+    "inputPadding": 0,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": []
+  },
+  "compatibleVersions": []
+}

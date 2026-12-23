@@ -1,0 +1,269 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.soft-glow",
+  "name": "Glow",
+  "category": "Stylize",
+  "version": "2.1.0",
+  "description": "Creates a diffuse glow from bright image or alpha regions, with configurable radius, intensity, color and original-layer compositing.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [
+    {
+      "key": "intensity",
+      "title": "Intensity",
+      "defaultValue": 0.8,
+      "minimum": 0,
+      "maximum": 3,
+      "step": 0.01,
+      "unit": "×"
+    },
+    {
+      "key": "threshold",
+      "title": "Threshold",
+      "defaultValue": 60,
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%"
+    }
+  ],
+  "typedParameters": [
+    {
+      "key": "threshold",
+      "title": "Glow Threshold",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          60
+        ]
+      },
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Glow"
+    },
+    {
+      "key": "radius",
+      "title": "Glow Radius",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          10
+        ]
+      },
+      "minimum": 0,
+      "maximum": 100,
+      "step": 0.5,
+      "unit": "px",
+      "animatable": true,
+      "group": "Glow"
+    },
+    {
+      "key": "intensity",
+      "title": "Glow Intensity",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0.8
+        ]
+      },
+      "minimum": 0,
+      "maximum": 3,
+      "step": 0.01,
+      "unit": null,
+      "animatable": true,
+      "group": "Glow"
+    },
+    {
+      "key": "glowBasedOn",
+      "title": "Glow Based On",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "colorChannels"
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Glow",
+      "options": [
+        {
+          "id": "colorChannels",
+          "title": "Color Channels"
+        },
+        {
+          "id": "alphaChannel",
+          "title": "Alpha Channel"
+        }
+      ]
+    },
+    {
+      "key": "compositeOriginal",
+      "title": "Composite Original",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "onTop"
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Composite",
+      "options": [
+        {
+          "id": "onTop",
+          "title": "On Top"
+        },
+        {
+          "id": "behind",
+          "title": "Behind"
+        },
+        {
+          "id": "none",
+          "title": "None"
+        }
+      ]
+    },
+    {
+      "key": "glowOperation",
+      "title": "Glow Operation",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "add"
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Composite",
+      "options": [
+        {
+          "id": "add",
+          "title": "Add"
+        },
+        {
+          "id": "screen",
+          "title": "Screen"
+        },
+        {
+          "id": "colorDodge",
+          "title": "Color Dodge"
+        },
+        {
+          "id": "lighten",
+          "title": "Lighten"
+        },
+        {
+          "id": "multiply",
+          "title": "Multiply"
+        },
+        {
+          "id": "overlay",
+          "title": "Overlay"
+        },
+        {
+          "id": "softLight",
+          "title": "Soft Light"
+        },
+        {
+          "id": "hardLight",
+          "title": "Hard Light"
+        }
+      ]
+    },
+    {
+      "key": "glowDimensions",
+      "title": "Glow Dimensions",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "both"
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Composite",
+      "options": [
+        {
+          "id": "both",
+          "title": "Horizontal and Vertical"
+        },
+        {
+          "id": "horizontal",
+          "title": "Horizontal"
+        },
+        {
+          "id": "vertical",
+          "title": "Vertical"
+        }
+      ]
+    },
+    {
+      "key": "glowColors",
+      "title": "Glow Colors",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "original"
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Color",
+      "options": [
+        {
+          "id": "original",
+          "title": "Original Colors"
+        },
+        {
+          "id": "ab",
+          "title": "A & B Colors"
+        }
+      ]
+    },
+    {
+      "key": "colorA",
+      "title": "Color A",
+      "type": "color",
+      "defaultValue": {
+        "type": "color",
+        "components": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "animatable": true,
+      "group": "Color"
+    },
+    {
+      "key": "colorB",
+      "title": "Color B",
+      "type": "color",
+      "defaultValue": {
+        "type": "color",
+        "components": [
+          0.5,
+          0.75,
+          1,
+          1
+        ]
+      },
+      "animatable": true,
+      "group": "Color"
+    }
+  ],
+  "rendering": {
+    "inputPadding": 100,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": []
+  },
+  "compatibleVersions": [
+    "2.0.0",
+    "1.0.0"
+  ]
+}

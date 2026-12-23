@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 1,
+  "packageKind": "effect",
+  "id": "com.flow.builtin.find-edges",
+  "name": "Find Edges",
+  "category": "Stylize",
+  "version": "1.0.0",
+  "description": "Detects luminance edges with a Sobel gradient. Invert reverses the edge polarity and Blend With Original mixes the result with the source.",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "passes": [
+    {
+      "id": "main",
+      "entryPoint": "flow_main",
+      "scale": 1
+    }
+  ],
+  "temporal": null,
+  "parameters": [
+    {
+      "key": "invert",
+      "title": "Invert",
+      "type": "boolean",
+      "defaultValue": {
+        "type": "boolean",
+        "boolean": false
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": "hold",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Find Edges",
+      "visibleWhen": null
+    },
+    {
+      "key": "blendWithOriginal",
+      "title": "Blend With Original",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Find Edges",
+      "visibleWhen": null
+    }
+  ],
+  "lookTools": null,
+  "inputPadding": 0,
+  "outputExpansion": 0,
+  "requiresFullFrame": false,
+  "layerInputs": []
+}

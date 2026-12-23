@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.builtin.levels",
+  "name": "Levels",
+  "category": "Color Correction",
+  "version": "1.0.0",
+  "description": "Remaps input black and white points, gamma midtones, and output black and white points for all channels.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [
+    {
+      "key": "inputBlack",
+      "title": "Input Black",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "step": 1,
+      "unit": null
+    },
+    {
+      "key": "inputWhite",
+      "title": "Input White",
+      "defaultValue": 255,
+      "minimum": 0,
+      "maximum": 255,
+      "step": 1,
+      "unit": null
+    },
+    {
+      "key": "gamma",
+      "title": "Gamma",
+      "defaultValue": 1,
+      "minimum": 0.1,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": null
+    },
+    {
+      "key": "outputBlack",
+      "title": "Output Black",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "step": 1,
+      "unit": null
+    },
+    {
+      "key": "outputWhite",
+      "title": "Output White",
+      "defaultValue": 255,
+      "minimum": 0,
+      "maximum": 255,
+      "step": 1,
+      "unit": null
+    }
+  ],
+  "typedParameters": [
+    {
+      "key": "inputBlack",
+      "title": "Input Black",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": 0,
+      "maximum": 255,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "group": "Levels"
+    },
+    {
+      "key": "inputWhite",
+      "title": "Input White",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          255
+        ]
+      },
+      "minimum": 0,
+      "maximum": 255,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "group": "Levels"
+    },
+    {
+      "key": "gamma",
+      "title": "Gamma",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          1
+        ]
+      },
+      "minimum": 0.1,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": null,
+      "animatable": true,
+      "group": "Levels"
+    },
+    {
+      "key": "outputBlack",
+      "title": "Output Black",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": 0,
+      "maximum": 255,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "group": "Levels"
+    },
+    {
+      "key": "outputWhite",
+      "title": "Output White",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          255
+        ]
+      },
+      "minimum": 0,
+      "maximum": 255,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "group": "Levels"
+    },
+    {
+      "key": "clipToOutput",
+      "title": "Clip To Output Black And White",
+      "type": "boolean",
+      "defaultValue": {
+        "type": "boolean",
+        "boolean": true
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Levels"
+    }
+  ],
+  "rendering": {
+    "inputPadding": 0,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": []
+  },
+  "compatibleVersions": []
+}

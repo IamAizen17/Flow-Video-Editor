@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.builtin.black-and-white",
+  "name": "Black & White",
+  "category": "Color Correction",
+  "version": "1.0.0",
+  "description": "Converts color footage to monochrome using independently adjustable color-range contributions, with optional tint.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [],
+  "typedParameters": [
+    {
+      "key": "reds",
+      "title": "Reds",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          40
+        ]
+      },
+      "minimum": -200,
+      "maximum": 300,
+      "step": 1,
+      "animatable": true,
+      "group": "Color Ranges"
+    },
+    {
+      "key": "yellows",
+      "title": "Yellows",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          60
+        ]
+      },
+      "minimum": -200,
+      "maximum": 300,
+      "step": 1,
+      "animatable": true,
+      "group": "Color Ranges"
+    },
+    {
+      "key": "greens",
+      "title": "Greens",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          40
+        ]
+      },
+      "minimum": -200,
+      "maximum": 300,
+      "step": 1,
+      "animatable": true,
+      "group": "Color Ranges"
+    },
+    {
+      "key": "cyans",
+      "title": "Cyans",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          60
+        ]
+      },
+      "minimum": -200,
+      "maximum": 300,
+      "step": 1,
+      "animatable": true,
+      "group": "Color Ranges"
+    },
+    {
+      "key": "blues",
+      "title": "Blues",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          20
+        ]
+      },
+      "minimum": -200,
+      "maximum": 300,
+      "step": 1,
+      "animatable": true,
+      "group": "Color Ranges"
+    },
+    {
+      "key": "magentas",
+      "title": "Magentas",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          80
+        ]
+      },
+      "minimum": -200,
+      "maximum": 300,
+      "step": 1,
+      "animatable": true,
+      "group": "Color Ranges"
+    },
+    {
+      "key": "tint",
+      "title": "Tint",
+      "type": "boolean",
+      "defaultValue": {
+        "type": "boolean",
+        "boolean": false
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Tint"
+    },
+    {
+      "key": "tintColor",
+      "title": "Tint Color",
+      "type": "color",
+      "defaultValue": {
+        "type": "color",
+        "components": [
+          0.85,
+          0.78,
+          0.62,
+          1
+        ]
+      },
+      "animatable": true,
+      "group": "Tint"
+    }
+  ],
+  "rendering": {
+    "inputPadding": 0,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": []
+  },
+  "compatibleVersions": []
+}

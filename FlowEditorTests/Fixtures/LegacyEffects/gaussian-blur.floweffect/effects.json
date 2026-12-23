@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.builtin.gaussian-blur",
+  "name": "Gaussian Blur",
+  "category": "Blur & Sharpen",
+  "version": "2.1.0",
+  "description": "Applies a Gaussian blur with selectable horizontal or vertical dimensions and edge-pixel handling.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [
+    {
+      "key": "radius",
+      "title": "Blurriness",
+      "defaultValue": 8,
+      "minimum": 0,
+      "maximum": 80,
+      "step": 0.5,
+      "unit": "px"
+    }
+  ],
+  "typedParameters": [
+    {
+      "key": "radius",
+      "title": "Blurriness",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          8
+        ]
+      },
+      "minimum": 0,
+      "maximum": 80,
+      "step": 0.5,
+      "unit": "px",
+      "animatable": true,
+      "group": "Blur"
+    },
+    {
+      "key": "blurDimensions",
+      "title": "Blur Dimensions",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "both"
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Blur",
+      "options": [
+        {
+          "id": "both",
+          "title": "Horizontal and Vertical"
+        },
+        {
+          "id": "horizontal",
+          "title": "Horizontal"
+        },
+        {
+          "id": "vertical",
+          "title": "Vertical"
+        }
+      ]
+    },
+    {
+      "key": "repeatEdgePixels",
+      "title": "Repeat Edge Pixels",
+      "type": "boolean",
+      "defaultValue": {
+        "type": "boolean",
+        "boolean": true
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Blur"
+    }
+  ],
+  "rendering": {
+    "inputPadding": 80,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": []
+  },
+  "compatibleVersions": [
+    "2.0.0",
+    "1.0.0"
+  ]
+}

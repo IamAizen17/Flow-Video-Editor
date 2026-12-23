@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 1,
+  "packageKind": "effect",
+  "id": "com.flow.builtin.emboss",
+  "name": "Emboss",
+  "category": "Stylize",
+  "version": "1.0.0",
+  "description": "Creates a directional embossed edge relief and blends the result with the original image.",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "passes": [
+    {
+      "id": "main",
+      "entryPoint": "flow_main",
+      "scale": 1
+    }
+  ],
+  "temporal": null,
+  "parameters": [
+    {
+      "key": "direction",
+      "title": "Direction",
+      "type": "angle",
+      "defaultValue": {
+        "type": "angle",
+        "components": [
+          135
+        ]
+      },
+      "minimum": 0,
+      "maximum": 360,
+      "step": 1,
+      "unit": "°",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Emboss",
+      "visibleWhen": null
+    },
+    {
+      "key": "relief",
+      "title": "Relief",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          1
+        ]
+      },
+      "minimum": 0,
+      "maximum": 10,
+      "step": 0.1,
+      "unit": "px",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Emboss",
+      "visibleWhen": null
+    },
+    {
+      "key": "contrast",
+      "title": "Contrast",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          1
+        ]
+      },
+      "minimum": 0,
+      "maximum": 10,
+      "step": 0.1,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Emboss",
+      "visibleWhen": null
+    },
+    {
+      "key": "blendWithOriginal",
+      "title": "Blend With Original",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Emboss",
+      "visibleWhen": null
+    }
+  ],
+  "lookTools": null,
+  "inputPadding": 0,
+  "outputExpansion": 0,
+  "requiresFullFrame": false,
+  "layerInputs": []
+}

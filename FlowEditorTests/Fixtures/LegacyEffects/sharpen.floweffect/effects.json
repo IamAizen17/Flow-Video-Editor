@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.builtin.sharpen",
+  "name": "Sharpen",
+  "category": "Blur & Sharpen",
+  "version": "1.0.1",
+  "description": "Increases contrast at edges using an unsharp-mask style technique, modeled after After Effects' simple single-control Sharpen effect: Sharpen Amount is the only control. Built from the long-standing, widely documented single-parameter structure of this effect rather than a freshly verified current source.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [
+    {
+      "key": "sharpenAmount",
+      "title": "Sharpen Amount",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 400,
+      "step": 1,
+      "unit": null
+    }
+  ],
+  "typedParameters": [
+    {
+      "key": "sharpenAmount",
+      "title": "Sharpen Amount",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": 0,
+      "maximum": 400,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "group": "Sharpen"
+    }
+  ],
+  "rendering": {
+    "inputPadding": 0,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": []
+  },
+  "compatibleVersions": [
+    "1.0.0"
+  ]
+}

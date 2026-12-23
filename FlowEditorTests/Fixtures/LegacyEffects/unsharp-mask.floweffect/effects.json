@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.builtin.unsharp-mask",
+  "name": "Unsharp Mask",
+  "category": "Blur & Sharpen",
+  "version": "1.0.0",
+  "description": "Sharpens edges by adding a thresholded high-frequency detail signal from a bounded Gaussian neighborhood. Radius and range parity require reference capture.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [],
+  "typedParameters": [
+    {
+      "key": "amount",
+      "title": "Amount",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          100
+        ]
+      },
+      "minimum": 0,
+      "maximum": 500,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Unsharp Mask"
+    },
+    {
+      "key": "radius",
+      "title": "Radius",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          2
+        ]
+      },
+      "minimum": 1,
+      "maximum": 8,
+      "step": 1,
+      "unit": "px",
+      "animatable": true,
+      "group": "Unsharp Mask"
+    },
+    {
+      "key": "threshold",
+      "title": "Threshold",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": 0,
+      "maximum": 255,
+      "step": 1,
+      "unit": "levels",
+      "animatable": true,
+      "group": "Unsharp Mask"
+    }
+  ],
+  "rendering": {
+    "inputPadding": 8,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": []
+  },
+  "compatibleVersions": []
+}

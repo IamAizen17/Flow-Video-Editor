@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 1,
+  "packageKind": "effect",
+  "id": "com.flow.builtin.mirror",
+  "name": "Mirror",
+  "category": "Distort",
+  "version": "1.0.0",
+  "description": "Reflects one side of the image across a line defined by Reflection Center and Reflection Angle.",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "passes": [
+    {
+      "id": "main",
+      "entryPoint": "flow_main",
+      "scale": 1
+    }
+  ],
+  "temporal": null,
+  "parameters": [
+    {
+      "key": "reflectionCenter",
+      "title": "Reflection Center",
+      "type": "point",
+      "defaultValue": {
+        "type": "point",
+        "components": [
+          0.5,
+          0.5
+        ]
+      },
+      "minimum": 0,
+      "maximum": 1,
+      "step": 0.001,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Mirror",
+      "visibleWhen": null
+    },
+    {
+      "key": "reflectionAngle",
+      "title": "Reflection Angle",
+      "type": "angle",
+      "defaultValue": {
+        "type": "angle",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -180,
+      "maximum": 180,
+      "step": 0.1,
+      "unit": "°",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Mirror",
+      "visibleWhen": null
+    }
+  ],
+  "lookTools": null,
+  "inputPadding": 0,
+  "outputExpansion": 0,
+  "requiresFullFrame": false,
+  "layerInputs": []
+}

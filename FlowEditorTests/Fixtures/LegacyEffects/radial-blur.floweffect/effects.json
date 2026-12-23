@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.builtin.radial-blur",
+  "name": "Radial Blur",
+  "category": "Blur & Sharpen",
+  "version": "2.1.0",
+  "description": "Creates spin or zoom blur around an adjustable center point, with selectable best-quality anti-aliasing.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [
+    {
+      "key": "radius",
+      "title": "Amount",
+      "defaultValue": 18,
+      "minimum": 0,
+      "maximum": 1000,
+      "step": 1,
+      "unit": null
+    }
+  ],
+  "typedParameters": [
+    {
+      "key": "radius",
+      "title": "Amount",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          18
+        ]
+      },
+      "minimum": 0,
+      "maximum": 1000,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "group": "Radial Blur"
+    },
+    {
+      "key": "center",
+      "title": "Center",
+      "type": "point",
+      "defaultValue": {
+        "type": "point",
+        "components": [
+          0.5,
+          0.5
+        ]
+      },
+      "animatable": true,
+      "group": "Radial Blur"
+    },
+    {
+      "key": "type",
+      "title": "Type",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "spin"
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Radial Blur",
+      "options": [
+        {
+          "id": "spin",
+          "title": "Spin"
+        },
+        {
+          "id": "zoom",
+          "title": "Zoom"
+        }
+      ]
+    },
+    {
+      "key": "antialiasing",
+      "title": "Antialiasing",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "low"
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Radial Blur",
+      "options": [
+        {
+          "id": "low",
+          "title": "Low"
+        },
+        {
+          "id": "medium",
+          "title": "Medium"
+        },
+        {
+          "id": "high",
+          "title": "High"
+        }
+      ]
+    }
+  ],
+  "rendering": {
+    "inputPadding": 0,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": [],
+    "requiresFullFrame": true
+  },
+  "compatibleVersions": [
+    "2.0.0",
+    "1.0.0"
+  ]
+}

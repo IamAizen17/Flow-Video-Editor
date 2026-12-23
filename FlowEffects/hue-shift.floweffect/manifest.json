@@ -1,0 +1,774 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 1,
+  "packageKind": "effect",
+  "id": "com.flow.builtin.hue-shift",
+  "name": "Hue/Saturation",
+  "category": "Color Correction",
+  "version": "2.1.0",
+  "description": "Adjusts hue, saturation and lightness for the Master channel or an individual color range, with optional Colorize controls.",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "passes": [
+    {
+      "id": "main",
+      "entryPoint": "flow_main",
+      "scale": 1
+    }
+  ],
+  "temporal": null,
+  "parameters": [
+    {
+      "key": "channelControl",
+      "title": "Channel Control",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "master"
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": "hold",
+      "options": [
+        {
+          "id": "master",
+          "title": "Master"
+        },
+        {
+          "id": "reds",
+          "title": "Reds"
+        },
+        {
+          "id": "yellows",
+          "title": "Yellows"
+        },
+        {
+          "id": "greens",
+          "title": "Greens"
+        },
+        {
+          "id": "cyans",
+          "title": "Cyans"
+        },
+        {
+          "id": "blues",
+          "title": "Blues"
+        },
+        {
+          "id": "magenta",
+          "title": "Magentas"
+        }
+      ],
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Channel Control",
+      "visibleWhen": null
+    },
+    {
+      "key": "angle",
+      "title": "Master Hue",
+      "type": "angle",
+      "defaultValue": {
+        "type": "angle",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -180,
+      "maximum": 180,
+      "step": 1,
+      "unit": "°",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Master",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "master"
+      }
+    },
+    {
+      "key": "masterSaturation",
+      "title": "Master Saturation",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Master",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "master"
+      }
+    },
+    {
+      "key": "masterLightness",
+      "title": "Master Lightness",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Master",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "master"
+      }
+    },
+    {
+      "key": "colorize",
+      "title": "Colorize",
+      "type": "boolean",
+      "defaultValue": {
+        "type": "boolean",
+        "boolean": false
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Colorize",
+      "visibleWhen": null
+    },
+    {
+      "key": "colorizeHue",
+      "title": "Colorize Hue",
+      "type": "angle",
+      "defaultValue": {
+        "type": "angle",
+        "components": [
+          0
+        ]
+      },
+      "minimum": 0,
+      "maximum": 360,
+      "step": 1,
+      "unit": "°",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Colorize",
+      "visibleWhen": {
+        "parameter": "colorize",
+        "isEnabled": true
+      }
+    },
+    {
+      "key": "colorizeSaturation",
+      "title": "Colorize Saturation",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          25
+        ]
+      },
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Colorize",
+      "visibleWhen": {
+        "parameter": "colorize",
+        "isEnabled": true
+      }
+    },
+    {
+      "key": "colorizeLightness",
+      "title": "Colorize Lightness",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Colorize",
+      "visibleWhen": {
+        "parameter": "colorize",
+        "isEnabled": true
+      }
+    },
+    {
+      "key": "redsHue",
+      "title": "Reds Hue",
+      "type": "angle",
+      "defaultValue": {
+        "type": "angle",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -180,
+      "maximum": 180,
+      "step": 1,
+      "unit": "°",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Reds",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "reds"
+      }
+    },
+    {
+      "key": "redsSaturation",
+      "title": "Reds Saturation",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Reds",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "reds"
+      }
+    },
+    {
+      "key": "redsLightness",
+      "title": "Reds Lightness",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Reds",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "reds"
+      }
+    },
+    {
+      "key": "yellowsHue",
+      "title": "Yellows Hue",
+      "type": "angle",
+      "defaultValue": {
+        "type": "angle",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -180,
+      "maximum": 180,
+      "step": 1,
+      "unit": "°",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Yellows",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "yellows"
+      }
+    },
+    {
+      "key": "yellowsSaturation",
+      "title": "Yellows Saturation",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Yellows",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "yellows"
+      }
+    },
+    {
+      "key": "yellowsLightness",
+      "title": "Yellows Lightness",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Yellows",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "yellows"
+      }
+    },
+    {
+      "key": "greensHue",
+      "title": "Greens Hue",
+      "type": "angle",
+      "defaultValue": {
+        "type": "angle",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -180,
+      "maximum": 180,
+      "step": 1,
+      "unit": "°",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Greens",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "greens"
+      }
+    },
+    {
+      "key": "greensSaturation",
+      "title": "Greens Saturation",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Greens",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "greens"
+      }
+    },
+    {
+      "key": "greensLightness",
+      "title": "Greens Lightness",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Greens",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "greens"
+      }
+    },
+    {
+      "key": "cyansHue",
+      "title": "Cyans Hue",
+      "type": "angle",
+      "defaultValue": {
+        "type": "angle",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -180,
+      "maximum": 180,
+      "step": 1,
+      "unit": "°",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Cyans",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "cyans"
+      }
+    },
+    {
+      "key": "cyansSaturation",
+      "title": "Cyans Saturation",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Cyans",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "cyans"
+      }
+    },
+    {
+      "key": "cyansLightness",
+      "title": "Cyans Lightness",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Cyans",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "cyans"
+      }
+    },
+    {
+      "key": "bluesHue",
+      "title": "Blues Hue",
+      "type": "angle",
+      "defaultValue": {
+        "type": "angle",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -180,
+      "maximum": 180,
+      "step": 1,
+      "unit": "°",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Blues",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "blues"
+      }
+    },
+    {
+      "key": "bluesSaturation",
+      "title": "Blues Saturation",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Blues",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "blues"
+      }
+    },
+    {
+      "key": "bluesLightness",
+      "title": "Blues Lightness",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Blues",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "blues"
+      }
+    },
+    {
+      "key": "magentasHue",
+      "title": "Magentas Hue",
+      "type": "angle",
+      "defaultValue": {
+        "type": "angle",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -180,
+      "maximum": 180,
+      "step": 1,
+      "unit": "°",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Magentas",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "magenta"
+      }
+    },
+    {
+      "key": "magentasSaturation",
+      "title": "Magentas Saturation",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Magentas",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "magenta"
+      }
+    },
+    {
+      "key": "magentasLightness",
+      "title": "Magentas Lightness",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": "linear",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Magentas",
+      "visibleWhen": {
+        "parameter": "channelControl",
+        "equals": "magenta"
+      }
+    }
+  ],
+  "lookTools": null,
+  "inputPadding": 0,
+  "outputExpansion": 0,
+  "requiresFullFrame": false,
+  "layerInputs": []
+}

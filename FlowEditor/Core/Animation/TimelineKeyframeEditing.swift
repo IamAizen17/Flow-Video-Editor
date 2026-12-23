@@ -1,0 +1,106 @@
+import Foundation
+
+enum TimelineKeyframeEditing {
+    static func compositionFrame(localFrame: Int, layerStartFrame: Int) -> Int {
+        let (sum, overflow) = localFrame.addingReportingOverflow(layerStartFrame)
+        if !overflow { return sum }
+        return localFrame >= 0 && layerStartFrame >= 0 ? Int.max : Int.min
+    }
+
+    static func localFrame(compositionFrame: Int, layerStartFrame: Int) -> Int {
+        let (difference, overflow) = compositionFrame.subtractingReportingOverflow(layerStartFrame)
+        if overflow { return compositionFrame >= 0 && layerStartFrame < 0 ? Int.max : 0 }
+        return max(difference, 0)
+    }
+
+    static func canonicalized(
+        _ keyframes: [TimelineKeyframe],
+        preferring preferredIDs: Set<UUID> = []
+    ) -> [TimelineKeyframe] {
+        let groups = Dictionary(grouping: keyframes, by: { "\($0.property)|\($0.frame)" })
+        return groups.values.compactMap { group in
+            group.sorted { lhs, rhs in
+                let lhsPreferred = preferredIDs.contains(lhs.id)
+                let rhsPreferred = preferredIDs.contains(rhs.id)
+                if lhsPreferred != rhsPreferred { return lhsPreferred }
+                return lhs.id.uuidString < rhs.id.uuidString
+            }.first
+        }.sorted {
+            if $0.frame != $1.frame { return $0.frame < $1.frame }
+            if $0.property != $1.property { return $0.property < $1.property }
+            return $0.id.uuidString < $1.id.uuidString
+        }
+    }
+
+    static func resolvedFrameDelta(
+        _ keyframes: [TimelineKeyframe],
+        ids: Set<UUID>,
+        requestedDelta: Int
+    ) -> Int {
+        let moving = keyframes.filter { ids.contains($0.id) }
+        guard !moving.isEmpty, requestedDelta != 0 else { return 0 }
+
+        let minimumFrame = moving.map(\.frame).min() ?? 0
+        let maximumFrame = max(moving.map(\.frame).max() ?? 0, 0)
+        let lowerBound = -Int64(max(minimumFrame, 0))
+        let upperBound = Int64(Int.max) - Int64(maximumFrame)
+        let requested = min(max(Int64(requestedDelta), lowerBound), upperBound)
+        let movingIDs = Set(moving.map(\.id))
+        let occupiedByProperty = Dictionary(
+            grouping: keyframes.filter { !movingIDs.contains($0.id) },
+            by: \.property
+        ).mapValues { Set($0.map(\.frame)) }
+
+        var blockedDeltas = Set<Int64>()
+        for keyframe in moving {
+            for occupiedFrame in occupiedByProperty[keyframe.property] ?? [] {
+                blockedDeltas.insert(Int64(occupiedFrame) - Int64(keyframe.frame))
+            }
+        }
+        guard blockedDeltas.contains(requested) else { return Int(requested) }
+
+        let direction: Int64 = requested >= 0 ? 1 : -1
+        let searchLimit = Int64(blockedDeltas.count) + 1
+        var distance: Int64 = 1
+        while distance <= searchLimit {
+            let (forward, forwardOverflow) = requested.addingReportingOverflow(direction * distance)
+            if !forwardOverflow, forward >= lowerBound, forward <= upperBound,
+               !blockedDeltas.contains(forward) {
+                return Int(forward)
+            }
+            let (backward, backwardOverflow) = requested.subtractingReportingOverflow(direction * distance)
+            if !backwardOverflow, backward >= lowerBound, backward <= upperBound,
+               !blockedDeltas.contains(backward) {
+                return Int(backward)
+            }
+            distance += 1
+        }
+        return Int(requested)
+    }
+
+    static func moving(
+        _ keyframes: [TimelineKeyframe],
+        ids: Set<UUID>,
+        by requestedDelta: Int
+    ) -> [TimelineKeyframe] {
+        let movingIDs = Set(keyframes.filter { ids.contains($0.id) }.map(\.id))
+        let resolvedDelta = resolvedFrameDelta(keyframes, ids: movingIDs, requestedDelta: requestedDelta)
+        guard !movingIDs.isEmpty, resolvedDelta != 0 else {
+            return canonicalized(keyframes, preferring: movingIDs)
+        }
+
+        var updated = TimelineGraphEngine.offsetKeyframes(
+            keyframes,
+            ids: movingIDs,
+            frameDelta: resolvedDelta,
+            valueDelta: 0,
+            dimension: 0
+        )
+
+        let affectedProperties = Set(keyframes.filter { movingIDs.contains($0.id) }.map(\.property))
+        for property in affectedProperties.sorted() {
+            updated = TimelineGraphEngine.reflowRovingKeyframes(updated, property: property)
+        }
+        return canonicalized(updated, preferring: movingIDs)
+    }
+}

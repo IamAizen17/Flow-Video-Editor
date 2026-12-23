@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 1,
+  "packageKind": "effect",
+  "id": "com.flow.builtin.color-balance",
+  "name": "Color Balance",
+  "category": "Color Correction",
+  "version": "1.0.1",
+  "description": "Independently shifts red, green, and blue balance in shadows, midtones, and highlights, matching After Effects' classic Color Balance effect, with an optional Preserve Luminosity to hold the original brightness after the shift.",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "passes": [
+    {
+      "id": "main",
+      "entryPoint": "flow_main",
+      "scale": 1
+    }
+  ],
+  "temporal": null,
+  "parameters": [
+    {
+      "key": "shadowRed",
+      "title": "Shadow Red Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Shadows",
+      "visibleWhen": null
+    },
+    {
+      "key": "shadowGreen",
+      "title": "Shadow Green Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Shadows",
+      "visibleWhen": null
+    },
+    {
+      "key": "shadowBlue",
+      "title": "Shadow Blue Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Shadows",
+      "visibleWhen": null
+    },
+    {
+      "key": "midtoneRed",
+      "title": "Midtone Red Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Midtones",
+      "visibleWhen": null
+    },
+    {
+      "key": "midtoneGreen",
+      "title": "Midtone Green Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Midtones",
+      "visibleWhen": null
+    },
+    {
+      "key": "midtoneBlue",
+      "title": "Midtone Blue Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Midtones",
+      "visibleWhen": null
+    },
+    {
+      "key": "highlightRed",
+      "title": "Highlight Red Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Highlights",
+      "visibleWhen": null
+    },
+    {
+      "key": "highlightGreen",
+      "title": "Highlight Green Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Highlights",
+      "visibleWhen": null
+    },
+    {
+      "key": "highlightBlue",
+      "title": "Highlight Blue Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Highlights",
+      "visibleWhen": null
+    },
+    {
+      "key": "preserveLuminosity",
+      "title": "Preserve Luminosity",
+      "type": "boolean",
+      "defaultValue": {
+        "type": "boolean",
+        "boolean": true
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": "hold",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Color Balance",
+      "visibleWhen": null
+    }
+  ],
+  "lookTools": null,
+  "inputPadding": 0,
+  "outputExpansion": 0,
+  "requiresFullFrame": false,
+  "layerInputs": []
+}

@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.builtin.find-edges",
+  "name": "Find Edges",
+  "category": "Stylize",
+  "version": "1.0.0",
+  "description": "Detects luminance edges with a Sobel gradient. Invert reverses the edge polarity and Blend With Original mixes the result with the source.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [
+    {
+      "key": "blendWithOriginal",
+      "title": "Blend With Original",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%"
+    }
+  ],
+  "typedParameters": [
+    {
+      "key": "invert",
+      "title": "Invert",
+      "type": "boolean",
+      "defaultValue": {
+        "type": "boolean",
+        "boolean": false
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Find Edges"
+    },
+    {
+      "key": "blendWithOriginal",
+      "title": "Blend With Original",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Find Edges"
+    }
+  ],
+  "rendering": {
+    "inputPadding": 0,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": []
+  },
+  "compatibleVersions": []
+}

@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 1,
+  "packageKind": "effect",
+  "id": "com.flow.builtin.unsharp-mask",
+  "name": "Unsharp Mask",
+  "category": "Blur & Sharpen",
+  "version": "1.0.0",
+  "description": "Sharpens edges by adding a thresholded high-frequency detail signal from a bounded Gaussian neighborhood. Radius and range parity require reference capture.",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "passes": [
+    {
+      "id": "main",
+      "entryPoint": "flow_main",
+      "scale": 1
+    }
+  ],
+  "temporal": null,
+  "parameters": [
+    {
+      "key": "amount",
+      "title": "Amount",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          100
+        ]
+      },
+      "minimum": 0,
+      "maximum": 500,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Unsharp Mask",
+      "visibleWhen": null
+    },
+    {
+      "key": "radius",
+      "title": "Radius",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          2
+        ]
+      },
+      "minimum": 1,
+      "maximum": 8,
+      "step": 1,
+      "unit": "px",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Unsharp Mask",
+      "visibleWhen": null
+    },
+    {
+      "key": "threshold",
+      "title": "Threshold",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": 0,
+      "maximum": 255,
+      "step": 1,
+      "unit": "levels",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Unsharp Mask",
+      "visibleWhen": null
+    }
+  ],
+  "lookTools": null,
+  "inputPadding": 8,
+  "outputExpansion": 0,
+  "requiresFullFrame": false,
+  "layerInputs": []
+}

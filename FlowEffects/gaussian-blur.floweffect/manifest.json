@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 1,
+  "packageKind": "effect",
+  "id": "com.flow.builtin.gaussian-blur",
+  "name": "Gaussian Blur",
+  "category": "Blur & Sharpen",
+  "version": "2.1.0",
+  "description": "Applies a Gaussian blur with selectable horizontal or vertical dimensions and edge-pixel handling.",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "passes": [
+    {
+      "id": "main",
+      "entryPoint": "flow_main",
+      "scale": 1
+    }
+  ],
+  "temporal": null,
+  "parameters": [
+    {
+      "key": "radius",
+      "title": "Blurriness",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          8
+        ]
+      },
+      "minimum": 0,
+      "maximum": 80,
+      "step": 0.5,
+      "unit": "px",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Blur",
+      "visibleWhen": null
+    },
+    {
+      "key": "blurDimensions",
+      "title": "Blur Dimensions",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "both"
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": "hold",
+      "options": [
+        {
+          "id": "both",
+          "title": "Horizontal and Vertical"
+        },
+        {
+          "id": "horizontal",
+          "title": "Horizontal"
+        },
+        {
+          "id": "vertical",
+          "title": "Vertical"
+        }
+      ],
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Blur",
+      "visibleWhen": null
+    },
+    {
+      "key": "repeatEdgePixels",
+      "title": "Repeat Edge Pixels",
+      "type": "boolean",
+      "defaultValue": {
+        "type": "boolean",
+        "boolean": true
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": "hold",
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Blur",
+      "visibleWhen": null
+    }
+  ],
+  "lookTools": null,
+  "inputPadding": 80,
+  "outputExpansion": 0,
+  "requiresFullFrame": false,
+  "layerInputs": []
+}

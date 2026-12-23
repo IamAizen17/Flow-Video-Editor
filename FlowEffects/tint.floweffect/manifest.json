@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 1,
+  "packageKind": "effect",
+  "id": "com.flow.builtin.tint",
+  "name": "Tint",
+  "category": "Color Correction",
+  "version": "1.0.1",
+  "description": "Maps luminance to two colors and blends the result with the source image.",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "passes": [
+    {
+      "id": "main",
+      "entryPoint": "flow_main",
+      "scale": 1
+    }
+  ],
+  "temporal": null,
+  "parameters": [
+    {
+      "key": "mapBlackTo",
+      "title": "Map Black To",
+      "type": "color",
+      "defaultValue": {
+        "type": "color",
+        "components": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Tint",
+      "visibleWhen": null
+    },
+    {
+      "key": "mapWhiteTo",
+      "title": "Map White To",
+      "type": "color",
+      "defaultValue": {
+        "type": "color",
+        "components": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Tint",
+      "visibleWhen": null
+    },
+    {
+      "key": "amountToTint",
+      "title": "Amount To Tint",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          100
+        ]
+      },
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Tint",
+      "visibleWhen": null
+    }
+  ],
+  "lookTools": null,
+  "inputPadding": 0,
+  "outputExpansion": 0,
+  "requiresFullFrame": false,
+  "layerInputs": []
+}

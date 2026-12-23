@@ -1,0 +1,244 @@
+import Combine
+import Dispatch
+import Foundation
+import os
+import UIKit
+
+enum MemoryPressureLevel: String {
+    case normal
+    case warning
+    case critical
+}
+
+struct MemoryCacheBudgets: Equatable {
+    let previewFrameBytes: Int
+    let decodedFrameBytes: Int
+    let metalTextureBytes: Int
+
+    static func fallback(physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory) -> MemoryCacheBudgets {
+        let lowMemoryDevice = physicalMemory <= 4 * 1_024 * 1_024 * 1_024
+        return MemoryCacheBudgets(
+            previewFrameBytes: lowMemoryDevice ? 40 * 1_024 * 1_024 : 72 * 1_024 * 1_024,
+            decodedFrameBytes: lowMemoryDevice ? 24 * 1_024 * 1_024 : 48 * 1_024 * 1_024,
+            metalTextureBytes: lowMemoryDevice ? 32 * 1_024 * 1_024 : 64 * 1_024 * 1_024
+        )
+    }
+
+    static func live(
+        physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory,
+        availableMemoryBytes: Int?,
+        pressure: MemoryPressureLevel = .normal
+    ) -> MemoryCacheBudgets {
+        let base = fallback(physicalMemory: physicalMemory)
+        let availableScale: Double
+        if let availableMemoryBytes {
+            if availableMemoryBytes == 0 {
+                availableScale = 0.15
+            } else {
+                switch availableMemoryBytes {
+                case ..<(512 * 1_024 * 1_024): availableScale = 0.35
+                case ..<(768 * 1_024 * 1_024): availableScale = 0.50
+                case ..<(1_024 * 1_024 * 1_024): availableScale = 0.65
+                case ..<(1_536 * 1_024 * 1_024): availableScale = 0.80
+                default: availableScale = 1
+                }
+            }
+        } else {
+            availableScale = 1
+        }
+
+        let pressureScale: Double
+        switch pressure {
+        case .normal: pressureScale = 1
+        case .warning: pressureScale = 0.55
+        case .critical: pressureScale = 0.25
+        }
+        let scale = availableScale * pressureScale
+        return MemoryCacheBudgets(
+            previewFrameBytes: max(2 * 1_024 * 1_024, Int(Double(base.previewFrameBytes) * scale)),
+            decodedFrameBytes: max(2 * 1_024 * 1_024, Int(Double(base.decodedFrameBytes) * scale)),
+            metalTextureBytes: max(2 * 1_024 * 1_024, Int(Double(base.metalTextureBytes) * scale))
+        )
+    }
+}
+
+struct MemoryCacheUsage: Equatable {
+    let previewFrameBytes: Int
+    let decodedFrameBytes: Int
+    let metalTextureBytes: Int
+
+    var totalBytes: Int {
+        previewFrameBytes + decodedFrameBytes + metalTextureBytes
+    }
+
+    static let zero = MemoryCacheUsage(previewFrameBytes: 0, decodedFrameBytes: 0, metalTextureBytes: 0)
+}
+
+struct MemoryPressureParticipant {
+    let applyBudgets: @MainActor (MemoryCacheBudgets) -> Void
+    let handleWarning: @MainActor () -> Void
+    let handleCritical: @MainActor () -> Void
+    let prepareForExport: @MainActor () -> Void
+    let restoreAfterExport: @MainActor () -> Void
+    let purgePreviewCaches: @MainActor () -> Void
+    let purgeAllCaches: @MainActor () async -> Void
+    let cacheUsage: @MainActor () -> MemoryCacheUsage
+}
+
+@MainActor
+final class MemoryPressureMonitor: ObservableObject {
+    static let shared = MemoryPressureMonitor()
+
+    @Published private(set) var pressureLevel: MemoryPressureLevel = .normal
+    @Published private(set) var availableMemoryBytes: Int?
+    @Published private(set) var cacheUsage = MemoryCacheUsage.zero
+    @Published private(set) var isPreparingForExport = false
+
+    private var memoryPressureSource: DispatchSourceMemoryPressure?
+    private var foregroundObserver: NSObjectProtocol?
+    private var participants: [UUID: MemoryPressureParticipant] = [:]
+    private(set) var currentBudgets = MemoryCacheBudgets.fallback()
+
+    private init() {
+        let source = DispatchSource.makeMemoryPressureSource(
+            eventMask: [.warning, .critical],
+            queue: .main
+        )
+        memoryPressureSource = source
+        source.setEventHandler { [weak self, weak source] in
+            guard let events = source?.data else { return }
+            Task { @MainActor [weak self] in
+                self?.receive(events)
+            }
+        }
+        source.resume()
+        foregroundObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refreshMemoryAvailability()
+            }
+        }
+        refreshMemoryAvailability()
+    }
+
+    @discardableResult
+    func register(_ participant: MemoryPressureParticipant) -> UUID {
+        let id = UUID()
+        participants[id] = participant
+        participant.applyBudgets(currentBudgets)
+        refreshMetrics()
+        return id
+    }
+
+    func unregister(_ id: UUID?) {
+        guard let id else { return }
+        participants.removeValue(forKey: id)
+        refreshMetrics()
+    }
+
+    func refreshMetrics() {
+        let values = participants.values.map { $0.cacheUsage() }
+        let updated = MemoryCacheUsage(
+            previewFrameBytes: values.reduce(0) { $0 + $1.previewFrameBytes },
+            decodedFrameBytes: values.reduce(0) { $0 + $1.decodedFrameBytes },
+            metalTextureBytes: values.reduce(0) { $0 + $1.metalTextureBytes }
+        )
+        if cacheUsage != updated {
+            cacheUsage = updated
+        }
+    }
+
+    func refreshMemoryAvailability() {
+        let updatedAvailable = Int(os_proc_available_memory())
+        if availableMemoryBytes != updatedAvailable {
+            availableMemoryBytes = updatedAvailable
+        }
+        if updatedAvailable >= 1_536 * 1_024 * 1_024 {
+            pressureLevel = .normal
+        }
+        let updatedBudgets = MemoryCacheBudgets.live(
+            availableMemoryBytes: updatedAvailable,
+            pressure: pressureLevel
+        )
+        if currentBudgets != updatedBudgets {
+            currentBudgets = updatedBudgets
+            applyCurrentBudgets()
+        }
+        refreshMetrics()
+    }
+
+    func prepareForExport() -> [UUID] {
+        isPreparingForExport = true
+        let ids = Array(participants.keys)
+        for id in ids {
+            participants[id]?.prepareForExport()
+        }
+        refreshMetrics()
+        return ids
+    }
+
+    func restoreAfterExport(_ ids: [UUID]) {
+        refreshMemoryAvailability()
+        isPreparingForExport = false
+        for id in ids {
+            participants[id]?.restoreAfterExport()
+        }
+        refreshMetrics()
+    }
+
+    func handleUIKitMemoryWarning() {
+        receive(.critical)
+    }
+
+    func purgePreviewCaches() {
+        for participant in participants.values {
+            participant.purgePreviewCaches()
+        }
+        refreshMetrics()
+    }
+
+    func purgeAllCaches() async {
+        let activeParticipants = Array(participants.values)
+        for participant in activeParticipants {
+            await participant.purgeAllCaches()
+        }
+        refreshMetrics()
+    }
+
+    private func receive(_ events: DispatchSource.MemoryPressureEvent) {
+        let level: MemoryPressureLevel
+        if events.contains(.critical) {
+            level = .critical
+        } else if events.contains(.warning) {
+            level = .warning
+        } else {
+            return
+        }
+
+        pressureLevel = level
+        availableMemoryBytes = Int(os_proc_available_memory())
+        currentBudgets = .live(
+            availableMemoryBytes: availableMemoryBytes,
+            pressure: level
+        )
+        applyCurrentBudgets()
+
+        for participant in participants.values {
+            if level == .critical {
+                participant.handleCritical()
+            } else {
+                participant.handleWarning()
+            }
+        }
+        refreshMetrics()
+    }
+
+    private func applyCurrentBudgets() {
+        for participant in participants.values {
+            participant.applyBudgets(currentBudgets)
+        }
+    }
+}

@@ -1,0 +1,336 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.builtin.exposure",
+  "name": "Exposure",
+  "category": "Color Correction",
+  "version": "1.0.1",
+  "description": "Adjusts camera exposure in linear light with Master or Individual Channels mode, per-channel controls, and Bypass Linear Light Conversion.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [
+    {
+      "key": "exposure",
+      "title": "Exposure",
+      "defaultValue": 0,
+      "minimum": -10,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": "stops"
+    },
+    {
+      "key": "offset",
+      "title": "Offset",
+      "defaultValue": 0,
+      "minimum": -2,
+      "maximum": 2,
+      "step": 0.001,
+      "unit": null
+    },
+    {
+      "key": "gammaCorrection",
+      "title": "Gamma Correction",
+      "defaultValue": 1,
+      "minimum": 0.1,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": null
+    }
+  ],
+  "typedParameters": [
+    {
+      "key": "channels",
+      "title": "Channel",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "Master"
+      },
+      "animatable": false,
+      "group": "Channels",
+      "options": [
+        {
+          "id": "Master",
+          "title": "Master"
+        },
+        {
+          "id": "individualChannels",
+          "title": "Individual Channels"
+        }
+      ]
+    },
+    {
+      "key": "exposure",
+      "title": "Exposure",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -10,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": "stops",
+      "animatable": true,
+      "group": "Master",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "Master"
+      }
+    },
+    {
+      "key": "offset",
+      "title": "Offset",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -2,
+      "maximum": 2,
+      "step": 0.001,
+      "unit": null,
+      "animatable": true,
+      "group": "Master",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "Master"
+      }
+    },
+    {
+      "key": "gammaCorrection",
+      "title": "Gamma Correction",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          1
+        ]
+      },
+      "minimum": 0.1,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": null,
+      "animatable": true,
+      "group": "Master",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "Master"
+      }
+    },
+    {
+      "key": "redExposure",
+      "title": "Exposure",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -10,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": "stops",
+      "animatable": true,
+      "group": "Red",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "redOffset",
+      "title": "Offset",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -2,
+      "maximum": 2,
+      "step": 0.001,
+      "unit": null,
+      "animatable": true,
+      "group": "Red",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "redGammaCorrection",
+      "title": "Gamma Correction",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          1
+        ]
+      },
+      "minimum": 0.1,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": null,
+      "animatable": true,
+      "group": "Red",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "greenExposure",
+      "title": "Exposure",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -10,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": "stops",
+      "animatable": true,
+      "group": "Green",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "greenOffset",
+      "title": "Offset",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -2,
+      "maximum": 2,
+      "step": 0.001,
+      "unit": null,
+      "animatable": true,
+      "group": "Green",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "greenGammaCorrection",
+      "title": "Gamma Correction",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          1
+        ]
+      },
+      "minimum": 0.1,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": null,
+      "animatable": true,
+      "group": "Green",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "blueExposure",
+      "title": "Exposure",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -10,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": "stops",
+      "animatable": true,
+      "group": "Blue",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "blueOffset",
+      "title": "Offset",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -2,
+      "maximum": 2,
+      "step": 0.001,
+      "unit": null,
+      "animatable": true,
+      "group": "Blue",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "blueGammaCorrection",
+      "title": "Gamma Correction",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          1
+        ]
+      },
+      "minimum": 0.1,
+      "maximum": 10,
+      "step": 0.01,
+      "unit": null,
+      "animatable": true,
+      "group": "Blue",
+      "visibleWhen": {
+        "parameter": "channels",
+        "equals": "individualChannels"
+      }
+    },
+    {
+      "key": "bypassLinearLightConversion",
+      "title": "Bypass Linear Light Conversion",
+      "type": "boolean",
+      "defaultValue": {
+        "type": "boolean",
+        "boolean": false
+      },
+      "animatable": false,
+      "group": "Options"
+    }
+  ],
+  "rendering": {
+    "inputPadding": 0,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": []
+  },
+  "compatibleVersions": [
+    "1.0.0"
+  ]
+}

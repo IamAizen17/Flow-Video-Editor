@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 1,
+  "packageKind": "effect",
+  "id": "com.flow.builtin.curves",
+  "name": "Curves",
+  "category": "Color Correction",
+  "version": "1.0.0",
+  "description": "Adjusts tonal response with a draggable master or individual RGB curve. The editor uses a smooth, point-based curve with linear RGB processing and preserves source alpha.",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "passes": [
+    {
+      "id": "main",
+      "entryPoint": "flow_main",
+      "scale": 1
+    }
+  ],
+  "temporal": null,
+  "parameters": [
+    {
+      "key": "channel",
+      "title": "Channel",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "RGB"
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": "hold",
+      "options": [
+        {
+          "id": "RGB",
+          "title": "RGB"
+        },
+        {
+          "id": "Red",
+          "title": "Red"
+        },
+        {
+          "id": "Green",
+          "title": "Green"
+        },
+        {
+          "id": "Blue",
+          "title": "Blue"
+        }
+      ],
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Channel",
+      "visibleWhen": null
+    },
+    {
+      "key": "curve",
+      "title": "Curve",
+      "type": "path",
+      "defaultValue": {
+        "type": "path",
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.25
+          ],
+          [
+            0.5,
+            0.5
+          ],
+          [
+            0.75,
+            0.75
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Curve",
+      "visibleWhen": null
+    }
+  ],
+  "lookTools": null,
+  "inputPadding": 0,
+  "outputExpansion": 0,
+  "requiresFullFrame": false,
+  "layerInputs": []
+}

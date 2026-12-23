@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.builtin.emboss",
+  "name": "Emboss",
+  "category": "Stylize",
+  "version": "1.0.0",
+  "description": "Creates a directional embossed edge relief and blends the result with the original image.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [],
+  "typedParameters": [
+    {
+      "key": "direction",
+      "title": "Direction",
+      "type": "angle",
+      "defaultValue": { "type": "angle", "components": [135] },
+      "minimum": 0,
+      "maximum": 360,
+      "step": 1,
+      "unit": "°",
+      "animatable": true,
+      "group": "Emboss"
+    },
+    {
+      "key": "relief",
+      "title": "Relief",
+      "type": "float",
+      "defaultValue": { "type": "float", "components": [1] },
+      "minimum": 0,
+      "maximum": 10,
+      "step": 0.1,
+      "unit": "px",
+      "animatable": true,
+      "group": "Emboss"
+    },
+    {
+      "key": "contrast",
+      "title": "Contrast",
+      "type": "float",
+      "defaultValue": { "type": "float", "components": [1] },
+      "minimum": 0,
+      "maximum": 10,
+      "step": 0.1,
+      "unit": null,
+      "animatable": true,
+      "group": "Emboss"
+    },
+    {
+      "key": "blendWithOriginal",
+      "title": "Blend With Original",
+      "type": "float",
+      "defaultValue": { "type": "float", "components": [0] },
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Emboss"
+    }
+  ],
+  "rendering": {
+    "inputPadding": 0,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": []
+  },
+  "compatibleVersions": []
+}

@@ -1,0 +1,350 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 1,
+  "packageKind": "effect",
+  "id": "com.flow.soft-glow",
+  "name": "Glow",
+  "category": "Stylize",
+  "version": "2.1.0",
+  "description": "Creates a diffuse glow from bright image or alpha regions, with configurable radius, intensity, color and original-layer compositing.",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "passes": [
+    {
+      "id": "main",
+      "entryPoint": "flow_main",
+      "scale": 1
+    }
+  ],
+  "temporal": null,
+  "parameters": [
+    {
+      "key": "threshold",
+      "title": "Glow Threshold",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          60
+        ]
+      },
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Glow",
+      "visibleWhen": null
+    },
+    {
+      "key": "radius",
+      "title": "Glow Radius",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          10
+        ]
+      },
+      "minimum": 0,
+      "maximum": 100,
+      "step": 0.5,
+      "unit": "px",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Glow",
+      "visibleWhen": null
+    },
+    {
+      "key": "intensity",
+      "title": "Glow Intensity",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0.8
+        ]
+      },
+      "minimum": 0,
+      "maximum": 3,
+      "step": 0.01,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Glow",
+      "visibleWhen": null
+    },
+    {
+      "key": "glowBasedOn",
+      "title": "Glow Based On",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "colorChannels"
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": "hold",
+      "options": [
+        {
+          "id": "colorChannels",
+          "title": "Color Channels"
+        },
+        {
+          "id": "alphaChannel",
+          "title": "Alpha Channel"
+        }
+      ],
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Glow",
+      "visibleWhen": null
+    },
+    {
+      "key": "compositeOriginal",
+      "title": "Composite Original",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "onTop"
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": "hold",
+      "options": [
+        {
+          "id": "onTop",
+          "title": "On Top"
+        },
+        {
+          "id": "behind",
+          "title": "Behind"
+        },
+        {
+          "id": "none",
+          "title": "None"
+        }
+      ],
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Composite",
+      "visibleWhen": null
+    },
+    {
+      "key": "glowOperation",
+      "title": "Glow Operation",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "add"
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": "hold",
+      "options": [
+        {
+          "id": "add",
+          "title": "Add"
+        },
+        {
+          "id": "screen",
+          "title": "Screen"
+        },
+        {
+          "id": "colorDodge",
+          "title": "Color Dodge"
+        },
+        {
+          "id": "lighten",
+          "title": "Lighten"
+        },
+        {
+          "id": "multiply",
+          "title": "Multiply"
+        },
+        {
+          "id": "overlay",
+          "title": "Overlay"
+        },
+        {
+          "id": "softLight",
+          "title": "Soft Light"
+        },
+        {
+          "id": "hardLight",
+          "title": "Hard Light"
+        }
+      ],
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Composite",
+      "visibleWhen": null
+    },
+    {
+      "key": "glowDimensions",
+      "title": "Glow Dimensions",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "both"
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": "hold",
+      "options": [
+        {
+          "id": "both",
+          "title": "Horizontal and Vertical"
+        },
+        {
+          "id": "horizontal",
+          "title": "Horizontal"
+        },
+        {
+          "id": "vertical",
+          "title": "Vertical"
+        }
+      ],
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Composite",
+      "visibleWhen": null
+    },
+    {
+      "key": "glowColors",
+      "title": "Glow Colors",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "original"
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": "hold",
+      "options": [
+        {
+          "id": "original",
+          "title": "Original Colors"
+        },
+        {
+          "id": "ab",
+          "title": "A & B Colors"
+        }
+      ],
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Color",
+      "visibleWhen": null
+    },
+    {
+      "key": "colorA",
+      "title": "Color A",
+      "type": "color",
+      "defaultValue": {
+        "type": "color",
+        "components": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Color",
+      "visibleWhen": null
+    },
+    {
+      "key": "colorB",
+      "title": "Color B",
+      "type": "color",
+      "defaultValue": {
+        "type": "color",
+        "components": [
+          0.5,
+          0.75,
+          1,
+          1
+        ]
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Color",
+      "visibleWhen": null
+    }
+  ],
+  "lookTools": null,
+  "inputPadding": 100,
+  "outputExpansion": 0,
+  "requiresFullFrame": false,
+  "layerInputs": []
+}

@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.builtin.curves",
+  "name": "Curves",
+  "category": "Color Correction",
+  "version": "1.0.0",
+  "description": "Adjusts tonal response with a draggable master or individual RGB curve. The editor uses a smooth, point-based curve with linear RGB processing and preserves source alpha.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [],
+  "typedParameters": [
+    {
+      "key": "channel",
+      "title": "Channel",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "RGB"
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Channel",
+      "options": [
+        {
+          "id": "RGB",
+          "title": "RGB"
+        },
+        {
+          "id": "Red",
+          "title": "Red"
+        },
+        {
+          "id": "Green",
+          "title": "Green"
+        },
+        {
+          "id": "Blue",
+          "title": "Blue"
+        }
+      ]
+    },
+    {
+      "key": "curve",
+      "title": "Curve",
+      "type": "path",
+      "defaultValue": {
+        "type": "path",
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.25
+          ],
+          [
+            0.5,
+            0.5
+          ],
+          [
+            0.75,
+            0.75
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "animatable": false,
+      "group": "Curve"
+    }
+  ],
+  "rendering": {
+    "inputPadding": 0,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": []
+  },
+  "compatibleVersions": []
+}

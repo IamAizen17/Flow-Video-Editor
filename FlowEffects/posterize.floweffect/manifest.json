@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 1,
+  "packageKind": "effect",
+  "id": "com.flow.builtin.posterize",
+  "name": "Posterize",
+  "category": "Stylize",
+  "version": "1.0.0",
+  "description": "Reduces each RGB channel to a fixed number of tonal levels.",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "passes": [
+    {
+      "id": "main",
+      "entryPoint": "flow_main",
+      "scale": 1
+    }
+  ],
+  "temporal": null,
+  "parameters": [
+    {
+      "key": "level",
+      "title": "Level",
+      "type": "integer",
+      "defaultValue": {
+        "type": "integer",
+        "integer": 6
+      },
+      "minimum": 2,
+      "maximum": 255,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Posterize",
+      "visibleWhen": null
+    }
+  ],
+  "lookTools": null,
+  "inputPadding": 0,
+  "outputExpansion": 0,
+  "requiresFullFrame": false,
+  "layerInputs": []
+}

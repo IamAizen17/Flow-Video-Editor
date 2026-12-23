@@ -1,0 +1,17 @@
+.DS_Store
+.build/
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.xcarchive/
+*.dSYM
+*.dSYM.zip
+FlowEditor.xcodeproj/
+*.xcworkspace/
+.swiftpm/

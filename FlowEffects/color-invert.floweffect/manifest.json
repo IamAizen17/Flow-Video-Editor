@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 1,
+  "packageKind": "effect",
+  "id": "com.flow.builtin.color-invert",
+  "name": "Invert",
+  "category": "Channel",
+  "version": "2.2.0",
+  "description": "Inverts image channels in RGB, HLS or YIQ colour spaces, or the alpha channel, with an original-image blend control.",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "passes": [
+    {
+      "id": "main",
+      "entryPoint": "flow_main",
+      "scale": 1
+    }
+  ],
+  "temporal": null,
+  "parameters": [
+    {
+      "key": "channel",
+      "title": "Channel",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "rgb"
+      },
+      "minimum": null,
+      "maximum": null,
+      "step": null,
+      "unit": null,
+      "animatable": false,
+      "interpolation": "hold",
+      "options": [
+        {
+          "id": "rgb",
+          "title": "RGB"
+        },
+        {
+          "id": "red",
+          "title": "Red"
+        },
+        {
+          "id": "green",
+          "title": "Green"
+        },
+        {
+          "id": "blue",
+          "title": "Blue"
+        },
+        {
+          "id": "hls",
+          "title": "HLS"
+        },
+        {
+          "id": "hue",
+          "title": "Hue"
+        },
+        {
+          "id": "lightness",
+          "title": "Lightness"
+        },
+        {
+          "id": "saturation",
+          "title": "Saturation"
+        },
+        {
+          "id": "yiq",
+          "title": "YIQ"
+        },
+        {
+          "id": "luminance",
+          "title": "Luminance"
+        },
+        {
+          "id": "inPhase",
+          "title": "In Phase Chrominance"
+        },
+        {
+          "id": "quadrature",
+          "title": "Quadrature Chrominance"
+        },
+        {
+          "id": "alpha",
+          "title": "Alpha"
+        }
+      ],
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Invert",
+      "visibleWhen": null
+    },
+    {
+      "key": "blendWithOriginal",
+      "title": "Blend With Original",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "interpolation": null,
+      "options": null,
+      "children": null,
+      "collapsedByDefault": null,
+      "enableToggle": null,
+      "curveInterpolation": null,
+      "lutFile": null,
+      "group": "Invert",
+      "visibleWhen": null
+    }
+  ],
+  "lookTools": null,
+  "inputPadding": 0,
+  "outputExpansion": 0,
+  "requiresFullFrame": false,
+  "layerInputs": []
+}

@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.builtin.color-invert",
+  "name": "Invert",
+  "category": "Channel",
+  "version": "2.2.0",
+  "description": "Inverts image channels in RGB, HLS or YIQ colour spaces, or the alpha channel, with an original-image blend control.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [],
+  "typedParameters": [
+    {
+      "key": "channel",
+      "title": "Channel",
+      "type": "enumeration",
+      "defaultValue": {
+        "type": "enumeration",
+        "string": "rgb"
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Invert",
+      "options": [
+        {
+          "id": "rgb",
+          "title": "RGB"
+        },
+        {
+          "id": "red",
+          "title": "Red"
+        },
+        {
+          "id": "green",
+          "title": "Green"
+        },
+        {
+          "id": "blue",
+          "title": "Blue"
+        },
+        {
+          "id": "hls",
+          "title": "HLS"
+        },
+        {
+          "id": "hue",
+          "title": "Hue"
+        },
+        {
+          "id": "lightness",
+          "title": "Lightness"
+        },
+        {
+          "id": "saturation",
+          "title": "Saturation"
+        },
+        {
+          "id": "yiq",
+          "title": "YIQ"
+        },
+        {
+          "id": "luminance",
+          "title": "Luminance"
+        },
+        {
+          "id": "inPhase",
+          "title": "In Phase Chrominance"
+        },
+        {
+          "id": "quadrature",
+          "title": "Quadrature Chrominance"
+        },
+        {
+          "id": "alpha",
+          "title": "Alpha"
+        }
+      ]
+    },
+    {
+      "key": "blendWithOriginal",
+      "title": "Blend With Original",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Invert"
+    }
+  ],
+  "rendering": {
+    "inputPadding": 0,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": []
+  },
+  "compatibleVersions": [
+    "2.1.0",
+    "2.0.0",
+    "1.0.0"
+  ]
+}

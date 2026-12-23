@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.builtin.color-balance",
+  "name": "Color Balance",
+  "category": "Color Correction",
+  "version": "1.0.1",
+  "description": "Independently shifts red, green, and blue balance in shadows, midtones, and highlights, matching After Effects' classic Color Balance effect, with an optional Preserve Luminosity to hold the original brightness after the shift.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [
+    {
+      "key": "shadowRed",
+      "title": "Shadow Red Balance",
+      "defaultValue": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null
+    },
+    {
+      "key": "shadowGreen",
+      "title": "Shadow Green Balance",
+      "defaultValue": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null
+    },
+    {
+      "key": "shadowBlue",
+      "title": "Shadow Blue Balance",
+      "defaultValue": 0,
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null
+    }
+  ],
+  "typedParameters": [
+    {
+      "key": "shadowRed",
+      "title": "Shadow Red Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "group": "Shadows"
+    },
+    {
+      "key": "shadowGreen",
+      "title": "Shadow Green Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "group": "Shadows"
+    },
+    {
+      "key": "shadowBlue",
+      "title": "Shadow Blue Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "group": "Shadows"
+    },
+    {
+      "key": "midtoneRed",
+      "title": "Midtone Red Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "group": "Midtones"
+    },
+    {
+      "key": "midtoneGreen",
+      "title": "Midtone Green Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "group": "Midtones"
+    },
+    {
+      "key": "midtoneBlue",
+      "title": "Midtone Blue Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "group": "Midtones"
+    },
+    {
+      "key": "highlightRed",
+      "title": "Highlight Red Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "group": "Highlights"
+    },
+    {
+      "key": "highlightGreen",
+      "title": "Highlight Green Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "group": "Highlights"
+    },
+    {
+      "key": "highlightBlue",
+      "title": "Highlight Blue Balance",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": -100,
+      "maximum": 100,
+      "step": 1,
+      "unit": null,
+      "animatable": true,
+      "group": "Highlights"
+    },
+    {
+      "key": "preserveLuminosity",
+      "title": "Preserve Luminosity",
+      "type": "boolean",
+      "defaultValue": {
+        "type": "boolean",
+        "boolean": true
+      },
+      "animatable": false,
+      "interpolation": "hold",
+      "group": "Color Balance"
+    }
+  ],
+  "rendering": {
+    "inputPadding": 0,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": []
+  },
+  "compatibleVersions": [
+    "1.0.0"
+  ]
+}

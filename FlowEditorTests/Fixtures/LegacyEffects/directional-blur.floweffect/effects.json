@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.builtin.directional-blur",
+  "name": "Directional Blur",
+  "category": "Blur & Sharpen",
+  "version": "1.0.0",
+  "description": "Applies a directional, symmetric blur to a layer. Parameter labels follow the documented After Effects controls.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [],
+  "typedParameters": [
+    {
+      "key": "blurLength",
+      "title": "Blur Length",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          0
+        ]
+      },
+      "minimum": 0,
+      "maximum": 1000,
+      "step": 0.1,
+      "unit": "px",
+      "animatable": true,
+      "group": "Directional Blur"
+    },
+    {
+      "key": "direction",
+      "title": "Direction",
+      "type": "angle",
+      "defaultValue": {
+        "type": "angle",
+        "components": [
+          0
+        ]
+      },
+      "minimum": 0,
+      "maximum": 360,
+      "step": 1,
+      "unit": "°",
+      "animatable": true,
+      "group": "Directional Blur"
+    }
+  ],
+  "rendering": {
+    "inputPadding": 0,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": []
+  },
+  "compatibleVersions": []
+}

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "shaderContractVersion": 2,
+  "id": "com.flow.builtin.tint",
+  "name": "Tint",
+  "category": "Color Correction",
+  "version": "1.0.1",
+  "description": "Maps luminance to two colors and blends the result with the source image.",
+  "entryPoint": "flow_main",
+  "shaderFile": "shader.metal",
+  "previewFile": null,
+  "parameters": [],
+  "typedParameters": [
+    {
+      "key": "mapBlackTo",
+      "title": "Map Black To",
+      "type": "color",
+      "defaultValue": {
+        "type": "color",
+        "components": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "animatable": true,
+      "group": "Tint"
+    },
+    {
+      "key": "mapWhiteTo",
+      "title": "Map White To",
+      "type": "color",
+      "defaultValue": {
+        "type": "color",
+        "components": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "animatable": true,
+      "group": "Tint"
+    },
+    {
+      "key": "amountToTint",
+      "title": "Amount To Tint",
+      "type": "float",
+      "defaultValue": {
+        "type": "float",
+        "components": [
+          100
+        ]
+      },
+      "minimum": 0,
+      "maximum": 100,
+      "step": 1,
+      "unit": "%",
+      "animatable": true,
+      "group": "Tint"
+    }
+  ],
+  "rendering": {
+    "inputPadding": 0,
+    "outputExpansion": 0,
+    "temporalFrameOffsets": [],
+    "layerInputs": []
+  },
+  "compatibleVersions": [
+    "1.0.0"
+  ]
+}
