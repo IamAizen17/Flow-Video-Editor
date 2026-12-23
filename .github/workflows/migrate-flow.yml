@@ -104,10 +104,10 @@ jobs:
 
           panel_path = root / "FlowEditor" / "Core" / "DesignSystem" / "FlowPropertyPanel.swift"
           panel = panel_path.read_text(encoding="utf-8")
-          overlay_marker = "                    .overlay {\\n                        Circle()"
+          overlay_marker = "                    .overlay {\n                        Circle()"
           overlay_start = panel.index(overlay_marker)
           overlay_end = panel.index("                    .contentShape(Rectangle())", overlay_start)
-          overlay_replacement = "\\n".join([
+          overlay_replacement = "\n".join([
               "                    .overlay {",
               "                        trackpadIndicator(size: size)",
               "                    }",
@@ -115,14 +115,14 @@ jobs:
           ])
           panel = panel[:overlay_start] + overlay_replacement + panel[overlay_end:]
 
-          trackpad_end = "\\n".join([
+          trackpad_end = "\n".join([
               '        .accessibilityLabel("Position trackpad")',
               "    }",
               "}",
               "",
               "struct FlowPairedRulerSlider",
           ])
-          trackpad_replacement = "\\n".join([
+          trackpad_replacement = "\n".join([
               '        .accessibilityLabel("Position trackpad")',
               "    }",
               "",
