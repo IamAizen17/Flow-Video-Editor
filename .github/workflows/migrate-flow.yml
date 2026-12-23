@@ -242,7 +242,6 @@ jobs:
           set -euo pipefail
           brew install xcodegen
           xcodegen generate --spec project.yml
-          xcodebuild -runFirstLaunch
 
           DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {print $2; exit}')"
           if [ -z "$DEVICE_ID" ]; then
