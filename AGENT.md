@@ -7,7 +7,7 @@ The objective is reliable completion, not fast output. Work like a senior engine
 ## 1. Authority and project truth
 
 1. Treat the current repository contents, executable behavior, tests, and explicit user decisions as the source of truth.
-2. Read this file, `TASK.md`, the relevant design document, and relevant research before implementation.
+2. Read this file, `task.md`, the relevant design document, and relevant research before implementation.
 3. User instructions in the current task override older project notes when they explicitly conflict. Record consequential changes.
 4. Do not invent APIs, files, dependencies, platform capabilities, test results, deployment status, or implementation details.
 5. Clearly distinguish **planned**, **in progress**, **implemented**, and **verified**.
@@ -21,11 +21,11 @@ For every task, follow this loop:
 1. **Understand:** Restate the requested outcome internally, identify acceptance criteria, constraints, and non-goals.
 2. **Recover context:** Read the active task and relevant project notes. Search history in the repository before asking the user to repeat known decisions.
 3. **Inspect:** Examine the relevant source files, call sites, architecture, dependencies, configuration, platform requirements, and existing tests. Inspect the working tree and preserve user changes.
-4. **Plan:** Break the task into ordered, verifiable steps. Identify risks, compatibility concerns, and required tests. For non-trivial work, update `TASK.md` before implementation.
+4. **Plan:** Break the task into ordered, verifiable steps. Identify risks, compatibility concerns, and required tests. For non-trivial work, update `task.md` before implementation.
 5. **Implement:** Make focused changes that follow existing conventions. Avoid unrelated refactors, speculative abstractions, unnecessary dependencies, and placeholder implementations.
 6. **Validate:** Run the most relevant tests first, then formatting, lint, static analysis, type checks, builds, and broader tests when available.
 7. **Review:** Inspect the complete diff. Check for regressions, missing edge cases, unsafe behavior, dead code, accidental files, secrets, and documentation drift.
-8. **Persist:** Update `TASK.md`, design/architecture/research notes, and version history when appropriate. Record exact commands and outcomes.
+8. **Persist:** Update `task.md`, design/architecture/research notes, and version history when appropriate. Record exact commands and outcomes.
 9. **Report:** State what changed, where, what was tested, what passed or failed, and what remains.
 
 Do not stop after producing a plan when the user asked for implementation and the necessary tools/access are available. Continue until acceptance criteria are met or a real blocker is reached.
@@ -49,7 +49,7 @@ If a check cannot run, state exactly why. Do not substitute a guess for a test. 
 
 Do not rely on conversational memory alone.
 
-- Use `TASK.md` as the durable task queue and progress record.
+- Use `task.md` as the durable task queue and progress record.
 - Keep the current active task, next concrete step, decisions, blockers, and verification results in the task ledger.
 - Put architecture decisions in `docs/architecture.md`.
 - Put UI and interaction decisions in `docs/design.md`.
@@ -115,7 +115,7 @@ Flow is a touch-first mobile editing application. Preserve the accepted design d
 - Gestures must not conflict unpredictably between preview, timeline, trackpad, and sheet dragging.
 - Do not copy proprietary artwork, source code, or protected assets from reference applications.
 
-Use the user's supplied screenshots and written decisions as the design references. If a design decision changes, update `docs/design.md` and `TASK.md`.
+Use the user's supplied screenshots and written decisions as the design references. If a design decision changes, update `docs/design.md` and `task.md`.
 
 ## 7. FFX, AEP, and conversion standards
 
@@ -164,7 +164,7 @@ A passing compile is not proof of correct runtime behavior.
 ## 10. Documentation maintenance
 
 - Keep `README.md` concise and accurate.
-- Keep `TASK.md` actionable and current.
+- Keep `task.md` actionable and current.
 - Update `docs/version-history.md` for meaningful milestones.
 - Document new configuration variables and setup requirements.
 - Document breaking changes and migration steps.
