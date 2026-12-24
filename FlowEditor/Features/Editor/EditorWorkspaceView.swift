@@ -735,6 +735,7 @@ struct EditorWorkspaceView: View {
                     .opacity(isPropertyPanelPresented ? 0 : 1)
                     .allowsHitTesting(!isPropertyPanelPresented)
                     .accessibilityHidden(isPropertyPanelPresented)
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("editor.bottomDock")
             }
             .padding(.bottom, 8)
@@ -2675,6 +2676,7 @@ struct EditorWorkspaceView: View {
         .overlay(alignment: .top) {
             Rectangle().fill(FlowTheme.separator).frame(height: 0.8)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("editor.transport")
     }
 
@@ -2726,6 +2728,7 @@ struct EditorWorkspaceView: View {
         }
         .padding(.horizontal, 13).padding(.vertical, 6)
         .frame(height: EditorWorkspaceLayoutMetrics.timelineHeaderHeight)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("editor.timeline.header")
         .overlay(alignment: .top) { Capsule().fill(FlowTheme.secondaryText.opacity(0.32)).frame(width: 34, height: 3).padding(.top, 2) }
         .background(FlowTheme.surface)
