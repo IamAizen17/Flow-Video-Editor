@@ -115,6 +115,16 @@ struct EditorPreviewCanvasMetrics: Equatable {
     }
 }
 
+struct EditorPreviewGesturePolicy {
+    static func allowsCanvasNavigation(
+        isNavigationEnabled: Bool,
+        isScaleLocked: Bool,
+        hasEditingOverlay: Bool
+    ) -> Bool {
+        isNavigationEnabled && !isScaleLocked && !hasEditingOverlay
+    }
+}
+
 enum EditorMotionPathHandle: Equatable {
     case incoming
     case outgoing
@@ -160,6 +170,14 @@ struct EditorPreviewCanvas: View {
     @State private var selectedMotionPathPointID: UUID?
     @State private var pinchStartScale: Double?
     @State private var panStartOffset: CGSize?
+
+    private var canNavigateCanvas: Bool {
+        EditorPreviewGesturePolicy.allowsCanvasNavigation(
+            isNavigationEnabled: isNavigationEnabled,
+            isScaleLocked: isScaleLocked,
+            hasEditingOverlay: anchorPointCrosshair != nil || !motionPathPoints.isEmpty
+        )
+    }
 
     private var contentMode: EditorPreviewContentMode {
         EditorPreviewContentMode.resolve(
@@ -260,10 +278,10 @@ struct EditorPreviewCanvas: View {
                 .accessibilityLabel("Composition canvas")
                 .accessibilityIdentifier("editor.preview.composition")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .gesture(
+                .simultaneousGesture(
                     MagnificationGesture()
                         .onChanged { amount in
-                            guard !isScaleLocked else { return }
+                            guard canNavigateCanvas else { return }
                             if pinchStartScale == nil { pinchStartScale = scale }
                             scale = min(max((pinchStartScale ?? scale) * Double(amount), 0.25), 2.0)
                         }
@@ -272,9 +290,7 @@ struct EditorPreviewCanvas: View {
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 2)
                         .onChanged { value in
-                            guard isNavigationEnabled, !isScaleLocked,
-                                  anchorPointCrosshair == nil,
-                                  motionPathPoints.isEmpty else { return }
+                            guard canNavigateCanvas else { return }
                             if panStartOffset == nil { panStartOffset = panOffset }
                             let start = panStartOffset ?? panOffset
                             panOffset = EditorPreviewPanMetrics.clampedOffset(
@@ -299,7 +315,7 @@ struct EditorPreviewCanvas: View {
                     if mode == .fit { panOffset = .zero }
                 }
                 .onTapGesture(count: 2) {
-                    guard !isScaleLocked else { return }
+                    guard canNavigateCanvas else { return }
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
                         scaleMode = .actual
                         scale = 1.0
