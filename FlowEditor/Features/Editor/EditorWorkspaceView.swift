@@ -906,10 +906,74 @@ struct EditorWorkspaceView: View {
         previewCache.configure(projectID: project.id, diskCacheEnabled: diskCacheEnabled)
         registerMemoryPressureResources()
         ensureTimelineClips()
+        restoreWorkspaceSession()
         configurePlayer()
         refreshAudioMix()
         inspectMediaDurations(project.media)
         schedulePrecompositionPrefetch(idle: false)
+    }
+
+    private var workspaceSessionDefaultsKey: String {
+        "flow.editor.session.\(project.id.uuidString)"
+    }
+
+    private func saveWorkspaceSession() {
+        let snapshot = EditorWorkspaceSessionState(
+            projectID: project.id,
+            activeCompositionID: activeCompositionID,
+            selectedAssetID: selectedAssetID,
+            selectedAssetIDs: selectedAssetIDs,
+            selectedClipID: selectedTimelineClipID,
+            currentTime: currentTime,
+            timelineViewport: timelineViewport,
+            previewScale: compositionScale,
+            previewScaleMode: compositionPreviewScaleMode.rawValue,
+            previewPanOffset: compositionPreviewPanOffset,
+            selectedTool: selectedTool.rawValue,
+            workspaceMode: timelineWorkspaceMode.rawValue
+        )
+        guard let data = try? JSONEncoder().encode(snapshot) else { return }
+        UserDefaults.standard.set(data, forKey: workspaceSessionDefaultsKey)
+    }
+
+    private func restoreWorkspaceSession() {
+        guard let data = UserDefaults.standard.data(forKey: workspaceSessionDefaultsKey),
+              let snapshot = try? JSONDecoder().decode(EditorWorkspaceSessionState.self, from: data),
+              snapshot.projectID == project.id else { return }
+
+        let composition = project.compositions.first(where: { $0.id == snapshot.activeCompositionID })
+            ?? project.compositions.first(where: { $0.id == project.rootCompositionID })
+        activeCompositionID = composition?.id
+
+        let validLayerIDs = Set((composition?.layers ?? []).flatMap { layer in
+            [layer.id, layer.sourceMediaID].compactMap { $0 }
+        })
+        selectedAssetID = snapshot.selectedAssetID.flatMap { validLayerIDs.contains($0) ? $0 : nil }
+        selectedAssetIDs = Set(snapshot.selectedAssetIDs.filter(validLayerIDs.contains))
+        if let selectedAssetID, !selectedAssetIDs.isEmpty, !selectedAssetIDs.contains(selectedAssetID) {
+            self.selectedAssetID = selectedAssetIDs.first
+        }
+        selectedTimelineClipID = timelineClips.contains(where: { $0.id == snapshot.selectedClipID })
+            ? snapshot.selectedClipID
+            : nil
+
+        let frameRate = activeComposition?.frameRate ?? project.frameRate
+        let maximumTime = max(timelineDuration, 0)
+        currentTime = min(max(snapshot.currentTime.isFinite ? snapshot.currentTime : 0, 0), maximumTime)
+        timelineViewport = TimelineViewportModel(
+            centerTime: snapshot.timelineCenterTime,
+            zoomScale: snapshot.timelineZoomScale,
+            playheadFrame: TimelineTimebase.frame(for: currentTime, frameRate: frameRate),
+            followMode: snapshot.timelineFollowMode
+        )
+        compositionScale = min(max(snapshot.previewScale.isFinite ? snapshot.previewScale : 1, 0.1), 8)
+        compositionPreviewScaleMode = EditorPreviewScaleMode(rawValue: snapshot.previewScaleMode) ?? .fit
+        compositionPreviewPanOffset = CGSize(
+            width: snapshot.previewPanX.isFinite ? snapshot.previewPanX : 0,
+            height: snapshot.previewPanY.isFinite ? snapshot.previewPanY : 0
+        )
+        selectedTool = EditorTool(rawValue: snapshot.selectedTool) ?? .select
+        timelineWorkspaceMode = TimelineWorkspaceMode(rawValue: snapshot.workspaceMode) ?? .compact
     }
 
     private func registerMemoryPressureResources() {
@@ -1057,6 +1121,7 @@ struct EditorWorkspaceView: View {
     }
 
     private func closeWorkspace() {
+        saveWorkspaceSession()
         projectAutosaveTask?.cancel()
         commitPendingHistoryTransaction()
         historyCommitTask?.cancel()
@@ -1142,6 +1207,7 @@ struct EditorWorkspaceView: View {
 
     private func handleScenePhase(_ phase: ScenePhase) {
         if phase == .inactive {
+            saveWorkspaceSession()
             commitPendingHistoryTransaction()
             projectAutosaveTask?.cancel()
             projectAutosaveTask = nil
@@ -1152,6 +1218,7 @@ struct EditorWorkspaceView: View {
                 await store.flushPendingSaves(project)
             }
         } else if phase == .background {
+            saveWorkspaceSession()
             commitPendingHistoryTransaction()
             projectAutosaveTask?.cancel()
             projectAutosaveTask = nil
