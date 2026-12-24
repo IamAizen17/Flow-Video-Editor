@@ -5037,7 +5037,10 @@ struct EditorWorkspaceView: View {
         let sortedKeyframes = editedKeyframes.sorted {
             $0.frame == $1.frame ? $0.property < $1.property : $0.frame < $1.frame
         }
-        guard layer.transform != transform || layer.keyframes != sortedKeyframes else { return }
+        guard layer.transform != transform || layer.keyframes != sortedKeyframes else {
+            store.save(project)
+            return
+        }
         layer.transform = transform
         layer.keyframes = sortedKeyframes
         project.compositions[compositionIndex].layers[layerIndex] = layer
