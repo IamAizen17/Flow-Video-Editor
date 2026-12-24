@@ -17,6 +17,7 @@ struct AppRootView: View {
     @AppStorage("flow.customization.reduceMotion") private var reduceInterfaceMotion = false
     @State private var selectedSection: AppSection = .home
     @State private var showingNewProject = false
+    @State private var showingDeveloperMenu = false
     @State private var activeProject: EditorProject?
     @State private var selectedProjectIDs: Set<UUID> = []
     @State private var showingBulkDeleteConfirmation = false
@@ -30,7 +31,7 @@ struct AppRootView: View {
             ZStack {
                 FlowTheme.background.ignoresSafeArea()
                 VStack(spacing: 0) {
-                    FlowBrandHeader().id(activeTheme)
+                    FlowBrandHeader(onDeveloperMenuRequested: { showingDeveloperMenu = true }).id(activeTheme)
                     Group {
                     switch selectedSection {
                     case .home: HomeView(onCreate: presentNewProject, onOpen: openProject, onOpenAI: { selectedSection = .ai }, onOpenProjects: { selectedSection = .projects })
@@ -70,6 +71,9 @@ struct AppRootView: View {
                 Text("This permanently deletes the selected project files and imported media. This action cannot be undone.")
             }
             )
+        }
+        .sheet(isPresented: $showingDeveloperMenu) {
+            DeveloperMenuView()
         }
         .tint(FlowTheme.accent)
         .transaction { transaction in
@@ -249,11 +253,16 @@ private struct AIFeaturesView: View {
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(FlowTheme.background)
+        .contentShape(Rectangle())
+        .onTapGesture(count: 10, perform: onDeveloperMenuRequested)
+        .accessibilityLabel("FLOW Video Editor. Tap ten times for developer options.")
     }
 }
 
 
 private struct FlowBrandHeader: View {
+    let onDeveloperMenuRequested: () -> Void
+
     var body: some View {
         HStack(spacing: 9) {
             Image("FlowIcon")
