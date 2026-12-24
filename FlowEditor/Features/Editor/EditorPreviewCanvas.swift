@@ -57,6 +57,18 @@ struct EditorPreviewPanMetrics {
 }
 
 struct EditorPreviewCanvasMetrics: Equatable {
+    static let horizontalInset: CGFloat = 12
+    static let verticalInset: CGFloat = 8
+
+    static func contentSize(for outerSize: CGSize) -> CGSize {
+        let width = outerSize.width.isFinite ? max(outerSize.width, 0) : 0
+        let height = outerSize.height.isFinite ? max(outerSize.height, 0) : 0
+        return CGSize(
+            width: max(width - horizontalInset * 2, 0),
+            height: max(height - verticalInset * 2, 0)
+        )
+    }
+
     let size: CGSize
 
     init(
@@ -158,8 +170,9 @@ struct EditorPreviewCanvas: View {
 
     var body: some View {
         GeometryReader { proxy in
+            let canvasContainerSize = EditorPreviewCanvasMetrics.contentSize(for: proxy.size)
             let canvasMetrics = EditorPreviewCanvasMetrics(
-                containerSize: proxy.size,
+                containerSize: canvasContainerSize,
                 compositionWidth: project.width,
                 compositionHeight: project.height,
                 scaleMode: scaleMode,
@@ -169,7 +182,7 @@ struct EditorPreviewCanvas: View {
             )
             let boundedPanOffset = EditorPreviewPanMetrics.clampedOffset(
                 panOffset,
-                containerSize: proxy.size,
+                containerSize: canvasContainerSize,
                 canvasSize: canvasMetrics.size
             )
             ZStack {
@@ -289,8 +302,8 @@ struct EditorPreviewCanvas: View {
                     }
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.horizontal, EditorPreviewCanvasMetrics.horizontalInset)
+            .padding(.vertical, EditorPreviewCanvasMetrics.verticalInset)
             .background(FlowTheme.background)
             .clipped()
         }
