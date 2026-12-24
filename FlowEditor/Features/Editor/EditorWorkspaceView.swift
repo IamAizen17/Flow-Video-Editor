@@ -1779,6 +1779,7 @@ struct EditorWorkspaceView: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(accessibility)
+        .buttonStyle(FlowEditorControlButtonStyle())
     }
 
     private var compositionHeader: some View {
@@ -1867,6 +1868,7 @@ struct EditorWorkspaceView: View {
                     .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 10))
             }
             .accessibilityLabel("Back to composition")
+            .buttonStyle(FlowEditorControlButtonStyle())
             Button {
                 renameValue = selectedAsset?.originalName ?? ""
                 isRenamingLayer = true
@@ -1888,6 +1890,7 @@ struct EditorWorkspaceView: View {
                 Image(systemName: "plus.circle").frame(width: 31, height: 34)
             }
             .accessibilityLabel("Select multiple layers")
+            .buttonStyle(FlowEditorControlButtonStyle())
             Menu {
                 Button { createNullParentForSelectedLayer() } label: { Label("Create Null and Parent", systemImage: "point.3.connected.trianglepath.dotted") }
                 Button { unparentSelectedLayers() } label: { Label("Unparent Layer", systemImage: "arrow.uturn.backward") }
