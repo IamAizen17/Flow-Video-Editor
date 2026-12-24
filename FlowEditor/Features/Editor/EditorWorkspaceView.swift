@@ -998,7 +998,7 @@ struct EditorWorkspaceView: View {
         let maximumTime = max(timelineDuration, 0)
         currentTime = min(max(snapshot.currentTime.isFinite ? snapshot.currentTime : 0, 0), maximumTime)
         timelineViewport = TimelineViewportModel(
-            centerTime: snapshot.timelineCenterTime,
+            centerTime: snapshot.timelineOffset,
             zoomScale: snapshot.timelineZoomScale,
             playheadFrame: TimelineTimebase.frame(for: currentTime, frameRate: frameRate),
             followMode: snapshot.timelineFollowMode
