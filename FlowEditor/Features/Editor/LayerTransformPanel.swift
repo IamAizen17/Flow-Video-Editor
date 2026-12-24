@@ -114,6 +114,23 @@ struct LayerTransformPanel: View {
         }
     }
 
+    private var animationState: TimelineKeyframeAnimationState {
+        guard let property = activeProperty else { return .staticValue }
+        return TimelineKeyframeAnimationState.resolve(
+            keyframes: keyframes,
+            property: property,
+            frame: currentFrame
+        )
+    }
+
+    private var animationStateTint: Color {
+        switch animationState {
+        case .keyed: return FlowTheme.accent
+        case .interpolated: return .cyan
+        case .staticValue: return FlowTheme.secondaryText
+        }
+    }
+
     private var activeValues: [Double] {
         switch selectedTab {
         case "move": return [transform.positionX, transform.positionY]
@@ -275,7 +292,8 @@ struct LayerTransformPanel: View {
     }
 
     private var valueDisplay: some View {
-        HStack(spacing: 0) {
+        VStack(spacing: 4) {
+            HStack(spacing: 0) {
             ForEach(readouts) { item in
                 VStack(spacing: 3) {
                     Text(item.title)
@@ -331,6 +349,22 @@ struct LayerTransformPanel: View {
                 .frame(maxWidth: .infinity)
             }
         }
+            HStack(spacing: 5) {
+                Text("ANIMATION")
+                    .font(.system(size: 6, weight: .bold, design: .monospaced))
+                    .tracking(0.7)
+                    .foregroundStyle(FlowTheme.subtleText)
+                Spacer(minLength: 0)
+                Circle()
+                    .fill(animationStateTint)
+                    .frame(width: 5, height: 5)
+                Text(animationState.title)
+                    .font(.system(size: 6, weight: .bold, design: .monospaced))
+                    .tracking(0.6)
+                    .foregroundStyle(animationStateTint)
+                    .accessibilityIdentifier("editor.transform.animationState")
+            }
+            .padding(.horizontal, 18)
         .padding(.horizontal, 18)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
