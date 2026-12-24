@@ -277,7 +277,7 @@ struct EditorPreviewCanvas: View {
                                     width: start.width + value.translation.width,
                                     height: start.height + value.translation.height
                                 ),
-                                containerSize: proxy.size,
+                                containerSize: canvasContainerSize,
                                 canvasSize: canvasMetrics.size
                             )
                         }
@@ -286,7 +286,7 @@ struct EditorPreviewCanvas: View {
                 .onChange(of: canvasMetrics.size) { size in
                     panOffset = EditorPreviewPanMetrics.clampedOffset(
                         panOffset,
-                        containerSize: proxy.size,
+                        containerSize: canvasContainerSize,
                         canvasSize: size
                     )
                 }
