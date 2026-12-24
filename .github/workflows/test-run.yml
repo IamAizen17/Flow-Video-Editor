@@ -72,20 +72,42 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild -version
-          DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {print $2; exit}')"
+          SIMULATORS="$(xcrun simctl list devices available)"
+          SMALL_IPHONE_ID="$(printf '%s\n' "$SIMULATORS" | awk -F '[()]' '/iPhone SE|iPhone 16e|iPhone 17 \(/ {print $2; exit}')"
+          LARGE_IPHONE_ID="$(printf '%s\n' "$SIMULATORS" | awk -F '[()]' '/iPhone.*Pro Max/ {print $2; exit}')"
+          DEVICE_ID="$(printf '%s\n' "$SIMULATORS" | awk -F '[()]' '/iPhone/ {print $2; exit}')"
+          IPAD_DEVICE_ID="$(printf '%s\n' "$SIMULATORS" | awk -F '[()]' '/iPad/ {print $2; exit}')"
           if [ -z "$DEVICE_ID" ]; then
             mkdir -p "$RUNNER_TEMP/ios-simulator-runtime"
             xcodebuild -downloadPlatform iOS -exportPath "$RUNNER_TEMP/ios-simulator-runtime"
             PLATFORM_PACKAGE="$(find "$RUNNER_TEMP/ios-simulator-runtime" -maxdepth 2 \( -name '*.dmg' -o -name '*.exportedBundle' \) -print -quit)"
             test -n "$PLATFORM_PACKAGE"
             xcodebuild -importPlatform "$PLATFORM_PACKAGE"
-            DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {print $2; exit}')"
+            SIMULATORS="$(xcrun simctl list devices available)"
+            SMALL_IPHONE_ID="$(printf '%s\n' "$SIMULATORS" | awk -F '[()]' '/iPhone SE|iPhone 16e|iPhone 17 \(/ {print $2; exit}')"
+            LARGE_IPHONE_ID="$(printf '%s\n' "$SIMULATORS" | awk -F '[()]' '/iPhone.*Pro Max/ {print $2; exit}')"
+            DEVICE_ID="$(printf '%s\n' "$SIMULATORS" | awk -F '[()]' '/iPhone/ {print $2; exit}')"
+            IPAD_DEVICE_ID="$(printf '%s\n' "$SIMULATORS" | awk -F '[()]' '/iPad/ {print $2; exit}')"
           fi
           test -n "$DEVICE_ID"
+          SMALL_IPHONE_ID="${SMALL_IPHONE_ID:-$DEVICE_ID}"
+          LARGE_IPHONE_ID="${LARGE_IPHONE_ID:-$DEVICE_ID}"
+          DESTINATION_ARGS=()
+          DESTINATION_IDS=()
+          add_destination() {
+            local candidate="$1"
+            [ -n "$candidate" ] || return 0
+            case " ${DESTINATION_IDS[*]} " in *" $candidate "*) return 0 ;; esac
+            DESTINATION_IDS+=("$candidate")
+            DESTINATION_ARGS+=(-destination "platform=iOS Simulator,id=$candidate")
+          }
+          add_destination "$SMALL_IPHONE_ID"
+          add_destination "$LARGE_IPHONE_ID"
+          add_destination "$IPAD_DEVICE_ID"
           DERIVED_DATA="$RUNNER_TEMP/FlowEditor-DerivedData"
           RESULT_BUNDLE="$RUNNER_TEMP/FlowEditor-TestResults.xcresult"
           rm -rf "$DERIVED_DATA" "$RESULT_BUNDLE"
-          xcodebuild clean test -project FlowEditor.xcodeproj -scheme FlowEditor -destination "platform=iOS Simulator,id=$DEVICE_ID" -derivedDataPath "$DERIVED_DATA" -parallel-testing-enabled NO -resultBundlePath "$RESULT_BUNDLE" CODE_SIGNING_ALLOWED=NO
+          xcodebuild clean test -project FlowEditor.xcodeproj -scheme FlowEditor "${DESTINATION_ARGS[@]}" -derivedDataPath "$DERIVED_DATA" -parallel-testing-enabled NO -resultBundlePath "$RESULT_BUNDLE" CODE_SIGNING_ALLOWED=NO
       - name: Print XCTest failure diagnostics
         if: failure()
         run: |
