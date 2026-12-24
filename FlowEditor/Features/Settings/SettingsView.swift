@@ -33,6 +33,7 @@ struct SettingsView: View {
     @AppStorage("flow.customization.accent") private var customizationAccent = "#FF5A79"
     @AppStorage("flow.customization.reduceMotion") private var reduceMotion = false
     @AppStorage("flow.customization.haptics") private var interfaceHaptics = true
+    @AppStorage("flow.home.animatedWelcomeBanner") private var animatedWelcomeBanner = true
     @State private var expandedSettingsSections: Set<String> = ["PROJECT DEFAULTS", "APP CUSTOMIZATION"]
     @State private var showingPurgePreviewCache = false
     @State private var showingPurgeAllCaches = false
@@ -143,6 +144,14 @@ struct SettingsView: View {
                 }
 
                 section("APP CUSTOMIZATION", "Typography, accent colours, density, motion and interaction preferences.") {
+                    Toggle(isOn: $animatedWelcomeBanner) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Animated Welcome Banner").font(.system(size: 11, weight: .semibold)).foregroundStyle(FlowTheme.primaryText)
+                            Text("Use the looping GIF on Home. Turn this off to use the static PNG instead.").font(.system(size: 9)).foregroundStyle(FlowTheme.secondaryText)
+                        }
+                    }
+                    .tint(FlowTheme.accent)
+                    divider
                     settingRow("Interface Font", detail: "Choose an installed iOS font family") {
                         Picker("Interface Font", selection: $interfaceFontFamily) {
                             Text("System").tag("System")
