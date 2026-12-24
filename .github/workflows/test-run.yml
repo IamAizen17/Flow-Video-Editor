@@ -10,9 +10,9 @@ on:
 permissions:
   contents: read
 
-# Preserve active simulator runs; only the newest queued run for a branch is retained.
+# Keep each simulator run independent so active and queued validation is not superseded by later pushes.
 concurrency:
-  group: flow-tests-${{ github.ref_name }}
+  group: flow-tests-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
