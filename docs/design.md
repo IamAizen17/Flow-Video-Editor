@@ -346,3 +346,12 @@ The editor's bottom tool/layer dock participates in the vertical stack instead o
 ## 22. Editor workspace layout tokens (2026-12-24)
 
 The editor uses EditorWorkspaceLayoutMetrics for the workspace's vertical budget and shared geometry: transport and resize heights, timeline header/ruler/row sizes, label/reorder/track-control widths, marker hit targets, transport group widths and button targets, and tool-dock dimensions. Preview insets and aspect calculations live in EditorPreviewCanvasMetrics. Global color, typography and spacing continue to come from FlowTheme and FlowSpacing. Workspace sizing is measured from the safe-area-constrained content after the bottom dock, rather than assuming a device-specific screen height.
+
+
+## 20. Toolbar responsiveness, ruler density and editor session state
+
+The project title remains the primary toolbar label. Composition dimensions and frame rate use a width-aware metadata fallback so compact iPhone widths retain the settings and export actions without horizontal overflow. Toolbar actions expose stable accessibility identifiers; exact icon ordering and pixel spacing must still be compared with a current Alight Motion capture before claiming visual parity.
+
+Ruler intervals follow a 1-2-5 progression. At high zoom, divisions are integer frame multiples; at lower zoom, divisions use readable time intervals. The target minimum label separation is 64 points, and every division maps to a frame boundary at the active composition frame rate.
+
+Editor presentation state is separate from the project document. A project-scoped session snapshot preserves the active composition, selection, playhead, timeline viewport/follow mode, preview viewport, selected tool, workspace mode and active inspector. The snapshot is saved on scene inactivity/background and workspace close, then restored after the project timeline is initialized. Stale selections are discarded. Transient gestures and in-flight edits are never restored as active operations.
