@@ -48,7 +48,7 @@ enum FlowTheme {
             return storedColor("flow.theme.accent", fallback: "#FF5A79")
         }
         return theme == "White Theme" || theme == "Eye Protection"
-            ? Color(hex: "#D83E61")
+            ? Color(hex: "#C92F55")
             : Color(hex: "#FF5A79")
     }
 
