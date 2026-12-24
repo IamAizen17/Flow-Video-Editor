@@ -108,6 +108,8 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 # P1 - Timeline interaction and layer editing
 
+> **P1 implementation status:** P1.1–P1.3 are in the implementation-pending-verification state. Existing timeline playback-follow, scrubbing, pan/pinch, frame/timecode navigation, fit-range, marker editing, clip/track commands, snapping, and gesture transactions were audited and retained. Two-finger pan now has its own gesture owner and cancellation snapshot. The shared Flow button system and electric-blue default are being rolled out as P1.4. Per the current user instruction, automated tests and simulator runs are intentionally deferred until all P1 implementation and visual redesign tasks are implemented. Do not mark P1 complete before that verification pass.
+
 ## P1.1 Playback and navigation
 
 - [~] **FLOW-P1-001** Implement fixed-centre playhead playback: move timeline content underneath the stationary playhead.

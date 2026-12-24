@@ -28,12 +28,12 @@ struct SettingsView: View {
     @AppStorage("flow.theme.background") private var customThemeBackground = "#0B0716"
     @AppStorage("flow.theme.surface") private var customThemeSurface = "#151021"
     @AppStorage("flow.theme.elevated") private var customThemeElevated = "#211A30"
-    @AppStorage("flow.theme.accent") private var customThemeAccent = "#FF5A79"
+    @AppStorage("flow.theme.accent") private var customThemeAccent = "#3185FF"
     @AppStorage("flow.customization.fontFamily") private var interfaceFontFamily = "System"
     @AppStorage("flow.customization.pendingFontFamily") private var pendingFontFamily = ""
     @AppStorage("flow.customization.fontScale") private var interfaceFontScale = 1.0
     @AppStorage("flow.customization.density") private var interfaceDensity = "Default"
-    @AppStorage("flow.customization.accent") private var customizationAccent = "#FF5A79"
+    @AppStorage("flow.customization.accent") private var customizationAccent = "#3185FF"
     @AppStorage("flow.customization.reduceMotion") private var reduceMotion = false
     @AppStorage("flow.customization.haptics") private var interfaceHaptics = true
     @State private var expandedSettingsSections: Set<String> = []
@@ -236,7 +236,7 @@ struct SettingsView: View {
                         interfaceFontFamily = "System"
                         interfaceFontScale = 1.0
                         interfaceDensity = "Comfortable"
-                        customizationAccent = "#FF5A79"
+                        customizationAccent = "#3185FF"
                         reduceMotion = false
                         interfaceHaptics = true
                     } label: {
