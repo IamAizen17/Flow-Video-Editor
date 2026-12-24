@@ -109,7 +109,7 @@ struct EditorToolDock: View {
         VStack(spacing: 3) {
             ZStack(alignment: .topTrailing) {
                 Image(systemName: tool.symbol)
-                    .font(.system(size: 20, weight: .regular))
+                    .font(.system(size: EditorWorkspaceLayoutMetrics.toolDockIconSize, weight: .regular))
                     .frame(width: 28, height: 23)
                 if !tool.isAvailable {
                     Image(systemName: "lock.fill")
@@ -123,7 +123,7 @@ struct EditorToolDock: View {
                 .minimumScaleFactor(0.7)
         }
         .foregroundStyle(selection == tool ? FlowTheme.accent : FlowTheme.secondaryText)
-        .frame(width: 58, height: 54)
+        .frame(width: EditorWorkspaceLayoutMetrics.toolDockButtonWidth, height: EditorWorkspaceLayoutMetrics.toolDockButtonHeight)
         .background(selection == tool ? FlowTheme.accent.opacity(0.15) : Color.clear, in: Capsule())
         .contentShape(Rectangle())
     }
