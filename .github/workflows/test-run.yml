@@ -29,6 +29,20 @@ jobs:
           test -s AGENTS.md
           test -s FlowEditor/App/FlowEditorApp.swift
           test ! -e FlowEditor.xcodeproj
+          if git ls-files | grep -Eiq 'astra|aether'; then
+            echo "Legacy product branding remains in tracked paths."
+            git ls-files | grep -Ein 'astra|aether'
+            exit 1
+          fi
+          if git grep -nI -i -E 'astra|aether|\\.astrapjf|\\.astraeffect|com\\.toxxic\\.astra' -- .; then
+            echo "Legacy product branding remains in tracked file contents."
+            exit 1
+          fi
+          grep -Fq 'com.toxxic.floweditor' project.yml
+          grep -Fq 'FLOWPROJ' FlowEditor/Core/Storage/ProjectPackageService.swift
+          grep -Fq '.flowproj' FlowEditor/Features/Projects/ProjectsView.swift
+          grep -Fq '.floweffect' FlowEditor/Core/Rendering/FlowEffectPackageArchiveService.swift
+          ! grep -Fq 'flowpjf' FlowEditor/Features/Projects/ProjectsView.swift
           ruby -e 'require "yaml"; p=YAML.load_file("project.yml"); abort "missing app target" unless p.dig("targets","FlowEditor","type")=="application"; abort "missing test target" unless p.dig("targets","FlowEditorTests","type")=="bundle.unit-test"; abort "missing scheme" unless p.dig("schemes","FlowEditor"); puts "XcodeGen spec is valid"'
       - name: Validate workflow shell syntax
         run: |
