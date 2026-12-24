@@ -26,7 +26,7 @@ struct SettingsView: View {
     @AppStorage("flow.theme.background") private var customThemeBackground = "#090B0F"
     @AppStorage("flow.theme.surface") private var customThemeSurface = "#10141B"
     @AppStorage("flow.theme.elevated") private var customThemeElevated = "#171D26"
-    @AppStorage("flow.theme.accent") private var customThemeAccent = "#3185FF"
+    @AppStorage("flow.theme.accent") private var customThemeAccent = "#FF5A79"
     @State private var showingPurgePreviewCache = false
     @State private var showingPurgeAllCaches = false
     @State private var showingSupport = false
@@ -47,7 +47,7 @@ struct SettingsView: View {
                         .font(.system(size: 10)).foregroundStyle(FlowTheme.secondaryText)
                 }
 
-                section("WORKSPACE", "Defaults used when creating a new composition.") {
+                section("PROJECT DEFAULTS", "Starting settings for every new composition.") {
                     settingRow("Aspect Ratio", detail: "Default composition shape") {
                         Picker("Aspect Ratio", selection: $aspect) {
                             ForEach(["16:9", "9:16", "4:5", "1:1", "4:3", "Custom"], id: \.self) { Text($0).tag($0) }
@@ -135,7 +135,7 @@ struct SettingsView: View {
                     }
                 }
 
-                section("EDITING & PREFERENCES", "Timeline behavior and application-level display preferences.") {
+                section("EDITOR BEHAVIOR", "Timeline interaction, language and feedback preferences.") {
                     Toggle(isOn: $showAllLayersWhenSelected) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Show All Layers")
@@ -186,7 +186,7 @@ struct SettingsView: View {
                 }
 
 
-                section("PERFORMANCE", "Control preview decoding and temporary frame storage.") {
+                section("PLAYBACK & PERFORMANCE", "Preview quality, caching and live device memory.") {
                     Toggle(isOn: $cacheFramesWhenIdle) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Cache Frames When Idle")
@@ -252,7 +252,7 @@ struct SettingsView: View {
                     }
                 }
 
-                section("STORAGE", "Project files and disposable cache are stored separately.") {
+                section("STORAGE & CACHE", "Project data and disposable preview resources.") {
                     settingRow("Project Storage", detail: "Manifests and imported media") {
                         Text(formattedSize(store.storageSize()))
                             .font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(FlowTheme.accent)
@@ -288,7 +288,7 @@ struct SettingsView: View {
                     }
                 }
 
-                section("DEVICE DIAGNOSTICS", "Run separate CPU and Metal GPU workloads on this device.") {
+                section("DIAGNOSTICS", "Run local CPU, GPU and memory checks.") {
                     diagnosticRow("Run CPU Test", detail: "Measure a local processor workload", symbol: "cpu",
                                   running: isRunningCPU, result: cpuResult) { runCPUTest() }
                     divider
@@ -311,9 +311,9 @@ struct SettingsView: View {
                         .font(.system(size: 10)).foregroundStyle(FlowTheme.subtleText)
                 }
 
-                section("ABOUT", "Application identity and project information.") {
+                section("ABOUT & SUPPORT", "Version information, release notes and assistance.") {
                     settingRow("Version", detail: "Flow Editor") {
-                        Text("0.1.0").font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(FlowTheme.accent)
+                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0").font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(FlowTheme.accent)
                     }
                     divider
                     NavigationLink { PatchNotesView() } label: {
@@ -377,7 +377,7 @@ struct SettingsView: View {
         case "Dark Theme (OLED)": return "True black surfaces for OLED displays"
         case "Eye Protection": return "Soft green-tinted low-glare surfaces"
         case "Custom": return "Choose your own interface colours"
-        default: return "Flow's technical dark interface with electric-blue accents"
+        default: return "Flow's dark interface with accents drawn from the Flow icon"
         }
     }
 
@@ -713,7 +713,7 @@ private struct HelpSupportView: View {
     }
 }
 
-private struct PatchNoteRelease: Identifiable {
+private struct PatchNoteRelease: Decodable, Identifiable {
     let version: String
     let date: String
     let title: String
@@ -721,19 +721,13 @@ private struct PatchNoteRelease: Identifiable {
     var id: String { version }
 }
 
+private struct PatchNotesDocument: Decodable {
+    let releases: [PatchNoteRelease]
+}
+
 private struct PatchNotesView: View {
-    private let releases = [
-        PatchNoteRelease(version: "0.2.0", date: "December 2026", title: "Flow identity", changes: [
-            "Rebranded the application, project format and development tooling as Flow.",
-            "Introduced the Flow project format and editor foundation.",
-            "Established the modular preview and multi-layer editing foundations."
-        ]),
-        PatchNoteRelease(version: "0.1.0", date: "Foundation", title: "The first editing workspace", changes: [
-            "Initial Flow workspace and project library.",
-            "Project persistence, media import and composition presets.",
-            "Preview and multi-layer timeline foundations."
-        ])
-    ]
+    @State private var releases: [PatchNoteRelease] = []
+    @State private var loadingError: String?
 
     var body: some View {
         ScrollView {
@@ -742,32 +736,50 @@ private struct PatchNotesView: View {
                     Text("What’s new").font(.system(size: 27, weight: .bold, design: .rounded)).foregroundStyle(FlowTheme.primaryText)
                     Text("Release history and product changes.").font(.system(size: 12)).foregroundStyle(FlowTheme.secondaryText)
                 }
-                ForEach(releases) { release in
-                    VStack(alignment: .leading, spacing: 13) {
-                        HStack {
-                            Text(release.version).font(.system(size: 12, weight: .bold, design: .monospaced))
-                                .foregroundStyle(FlowTheme.background).padding(.horizontal, 10).padding(.vertical, 6)
-                                .background(FlowTheme.accent, in: Capsule())
-                            Spacer()
-                            Text(release.date.uppercased()).font(.system(size: 9, weight: .semibold)).tracking(1)
-                                .foregroundStyle(FlowTheme.subtleText)
-                        }
-                        Text(release.title).font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(FlowTheme.primaryText)
-                        ForEach(release.changes, id: \.self) { change in
-                            HStack(alignment: .top, spacing: 9) {
-                                Image(systemName: "checkmark.circle.fill").font(.system(size: 12)).foregroundStyle(FlowTheme.accent).padding(.top, 2)
-                                Text(change).font(.system(size: 11)).foregroundStyle(FlowTheme.secondaryText).fixedSize(horizontal: false, vertical: true)
+                if let loadingError {
+                    Text(loadingError).font(.system(size: 11)).foregroundStyle(FlowTheme.secondaryText)
+                } else {
+                    ForEach(releases) { release in
+                        VStack(alignment: .leading, spacing: 13) {
+                            HStack {
+                                Text(release.version).font(.system(size: 12, weight: .bold, design: .monospaced))
+                                    .foregroundStyle(FlowTheme.background).padding(.horizontal, 10).padding(.vertical, 6)
+                                    .background(FlowTheme.accent, in: Capsule())
+                                Spacer()
+                                Text(release.date.uppercased()).font(.system(size: 9, weight: .semibold)).tracking(1)
+                                    .foregroundStyle(FlowTheme.subtleText)
+                            }
+                            Text(release.title).font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(FlowTheme.primaryText)
+                            ForEach(release.changes, id: \.self) { change in
+                                HStack(alignment: .top, spacing: 9) {
+                                    Image(systemName: "checkmark.circle.fill").font(.system(size: 12)).foregroundStyle(FlowTheme.accent).padding(.top, 2)
+                                    Text(change).font(.system(size: 11)).foregroundStyle(FlowTheme.secondaryText).fixedSize(horizontal: false, vertical: true)
+                                }
                             }
                         }
+                        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(FlowTheme.separator, lineWidth: 1))
                     }
-                    .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(FlowTheme.separator, lineWidth: 1))
                 }
             }
             .padding(18).frame(maxWidth: 760).frame(maxWidth: .infinity)
         }
         .background(FlowTheme.background)
         .navigationTitle("Patch Notes").navigationBarTitleDisplayMode(.inline)
+        .task(perform: loadReleases)
+    }
+
+    private func loadReleases() {
+        guard let url = Bundle.main.url(forResource: "PatchNotes", withExtension: "json") else {
+            loadingError = "Release notes are not available in this build."
+            return
+        }
+        do {
+            let data = try Data(contentsOf: url)
+            releases = try JSONDecoder().decode(PatchNotesDocument.self, from: data).releases
+        } catch {
+            loadingError = "Release notes could not be loaded."
+        }
     }
 }
