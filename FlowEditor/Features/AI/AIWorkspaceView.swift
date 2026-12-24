@@ -808,7 +808,7 @@ private struct FlowAIToolWorkspace: View {
                             reportSummary = "Transparent PNG created. Original dimensions preserved where supported by the source image."
                         }
                     } else {
-                        let result = try await vision.analyzeImage(image)
+                        let result = try await vision.analyzeImage(image, modules: Self.analysisModules(for: tool))
                         let url = try FlowAIExportService.writeJSON(result, name: "FLOW-Image-Analysis")
                         await MainActor.run {
                             outputURL = url
@@ -856,14 +856,46 @@ private struct FlowAIToolWorkspace: View {
             return "\(result.faces.count) face(s) detected. Facial landmarks and face bounds are included in the JSON output."
         case .bodyPose:
             return "\(result.bodyPose.count) body pose(s) detected. \(result.bodyPose.reduce(0) { $0 + $1.count }) joint points exported."
+        case .bodyPose3D:
+            return "\(result.bodyPose3D.count) 3D joint points exported. Coordinates are relative to the camera."
+        case .animalPose:
+            return "\(result.animalPose.count) animal pose(s) detected. \(result.animalPose.reduce(0) { $0 + $1.count }) joint points exported."
         case .handPose:
             return "\(result.handPose.count) hand(s) detected. \(result.handPose.reduce(0) { $0 + $1.count }) joint points exported."
         case .barcodeDetection:
             return result.barcodes.isEmpty ? "No supported barcode detected." : result.barcodes.map { "• \($0.symbology): \($0.payload ?? "No text payload")" }.joined(separator: "\n")
         case .shapeDetection:
-            return "\(result.rectangles.count) rectangles detected. \(result.contourCount) contours. Horizon angle: \(result.horizonAngle.map { String(format: "%.3f rad", $0) } ?? "not detected")."
+            return "\(result.rectangles.count) rectangles detected. \(result.documentRectangles.count) document regions. \(result.contourCount) contours. Horizon angle: \(result.horizonAngle.map { String(format: "%.3f rad", $0) } ?? "not detected")."
         default:
-            return "\(result.classifications.count) classifications\n\(result.text.count) text regions\n\(result.faces.count) faces\n\(result.barcodes.count) barcodes\n\(result.rectangles.count) rectangles\n\(result.contourCount) contours\n\(result.bodyPose.count) body poses\n\(result.handPose.count) hand poses\nAttention regions: \(result.attentionRegions.count)\nObjectness regions: \(result.objectnessRegions.count)\nAesthetics score: \(result.aestheticsScore.map { String(format: "%.3f", $0) } ?? "unavailable")"
+            return "\(result.classifications.count) classifications\n\(result.text.count) text regions\n\(result.faces.count) faces\n\(result.barcodes.count) barcodes\n\(result.rectangles.count) rectangles\n\(result.documentRectangles.count) document regions\n\(result.contourCount) contours\n\(result.bodyPose.count) body poses\n\(result.bodyPose3D.count) 3D joints\n\(result.handPose.count) hand poses\n\(result.animalPose.count) animal poses\nAttention regions: \(result.attentionRegions.count)\nObjectness regions: \(result.objectnessRegions.count)\nAesthetics score: \(result.aestheticsScore.map { String(format: "%.3f", $0) } ?? "unavailable")"
+        }
+    }
+
+
+    private static func analysisModules(for tool: FlowAITool) -> Set<FlowVisionAnalysisModule> {
+        switch tool {
+        case .textRecognition:
+            return [.textRecognition]
+        case .objectClassification:
+            return [.classification]
+        case .faceAnalysis:
+            return [.faces]
+        case .bodyPose:
+            return [.bodyPose]
+        case .bodyPose3D:
+            return [.bodyPose3D]
+        case .animalPose:
+            return [.animalPose]
+        case .handPose:
+            return [.handPose]
+        case .barcodeDetection:
+            return [.barcodes]
+        case .shapeDetection:
+            return [.rectangles, .documents, .contours, .horizon]
+        case .imageAnalysis:
+            return FlowVisionAnalysisModule.all
+        case .personCutout, .foregroundCutout, .personVideoCutout, .videoAnalysis, .objectTracking:
+            return FlowVisionAnalysisModule.all
         }
     }
 
