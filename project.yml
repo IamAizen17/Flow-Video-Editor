@@ -51,6 +51,7 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         NSPhotoLibraryUsageDescription: "Flow uses your selected media to build editing projects."
         NSPhotoLibraryAddUsageDescription: "Flow saves exported images and videos to your Photos library."
+        NSCameraUsageDescription: "Flow uses the camera for document scanning and live text recognition."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.toxxictech.floweditor

@@ -19,6 +19,8 @@ Adding an output to a project copies it into that project's Media directory and 
 - `Core/AI/FlowVisionModels.swift`: typed normalized observations and video report models.
 - `Core/AI/FlowVisionEngine.swift`: still-image segmentation, OCR, classification, face analysis, barcode detection, rectangle/document/contour/horizon detection, human/animal pose, saliency, aesthetics, feature-print comparison and optical flow.
 - `Core/AI/FlowVisionVideoTracker.swift`: bounded manual-ROI object tracking across sampled video frames.
+- `Core/AI/FlowVisionAdvancedEngine.swift`: rectangle tracking, trajectory detection, translation/homography registration, Core ML inference, lens-smudge confidence, and sampled optical-flow vectors.
+- `docs/ai/advanced-vision-task.md`: advanced engine and UI acceptance checklist.
 - `Core/AI/FlowVisionVideoCutoutExporter.swift`: frame-by-frame person segmentation and transparent HEVC-with-alpha MOV export.
 - `Core/AI/FlowAIExportService.swift`: PNG/JSON output files and Photos save operations.
 - `Core/AI/FlowAIHistoryStore.swift`: persistent bounded activity history.
@@ -27,7 +29,7 @@ Adding an output to a project copies it into that project's Media directory and 
 ## Export formats and limitations
 
 - Person and foreground cutouts export as transparent PNG.
-- Video person cutout exports as a transparent HEVC-with-alpha QuickTime MOV when the device encoder supports it. The initial implementation exports video without audio.
+- Video person cutout exports as a transparent HEVC-with-alpha QuickTime MOV when the device encoder supports it. Audio passthrough remains an open implementation task.
 - Image/video analysis and tracking export as JSON reports.
 - Photos saving is offered for compatible image and video artifacts. JSON is shared/exported or added to project media storage.
 - Video analysis is sampled, not run at every source frame. The current workspace caps frame analysis to 90 samples.
@@ -36,6 +38,6 @@ Adding an output to a project copies it into that project's Media directory and 
 
 ## Availability and privacy
 
-The deployment target is iOS/iPadOS 17. Newer APIs and device-specific encoder support must be availability/capability checked. Apple Vision runs locally; selected source media is copied into app-owned temporary storage for video processing. Original media is never overwritten.
+The deployment target is iOS/iPadOS 17. Newer APIs and device-specific encoder support must be availability/capability checked. Lens-smudge detection is gated to iOS 26+ and supported hardware (A14 Bionic or M1 and later). Optical flow is resource-intensive and is sampled into a bounded vector grid. Apple Vision runs locally; selected source media is copied into app-owned temporary storage for video processing. Original media is never overwritten.
 
 Vision does not provide speech transcription, generative fill, generative video, denoising or super-resolution. Those require separate frameworks/models and are outside this Apple Vision engine.
