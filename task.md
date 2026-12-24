@@ -168,15 +168,15 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 > **P2 implementation status:** The transform workspace and its existing trackpad/numeric controls are retained. Preview bounds now use the compositor's transform matrix and support direct move, scale, and rotation handles with anchor-aware composition snapping guides. The preview callback delegates to the shared `TimelineTransformMutation` service and groups each gesture into one history transaction; external transform/keyframe updates keep panel readouts and anchor feedback synchronized. The timeline's existing property-specific lanes now feed selection back into the active layer/property state. Keyframes carry a persisted value-kind tag with a typed value adapter while preserving the legacy numeric-component payload. Regression coverage has been added for geometry, shared mutation policy, auto-key baseline preservation for direct edits and first manual key insertion, value-kind migration, lane ordering, segment easing, nested parent-space transform inversion, and a serialized-project/compositor/history undo-redo round trip. Preview handles convert resolved world transforms back into local layer space and reject singular parent scales. Simulator build/test verification and a final export-path parity check are still required before P2 can close.
 
-- [~] **FLOW-P2-001** Implement a dedicated Move & Transform editing surface rather than a generic settings list.
-- [~] **FLOW-P2-002** Provide position X/Y (and Z only for supported 3D objects), scale, rotation, and anchor/pivot controls. Z remains explicitly unavailable because the current transform/compositor is 2D.
-- [~] **FLOW-P2-003** Provide direct-manipulation touch surface and numeric entry backed by the same property mutation API.
-- [~] **FLOW-P2-004** Implement transform handles and snapping guides in the preview.
-- [~] **FLOW-P2-005** Implement property-specific timeline lanes with keyframe markers and current-property distinction.
-- [~] **FLOW-P2-006** Add, move, delete, copy, paste, and multi-select keyframes.
-- [~] **FLOW-P2-007** Implement auto-key policy and clear visual states for keyed, interpolated, and static values.
-- [~] **FLOW-P2-008** Store typed keyframe values and deterministic interpolation in the project model.
-- [~] **FLOW-P2-009** Support per-segment interpolation data and independent easing for adjacent keyframe pairs.
+- [x] **FLOW-P2-001** Implement a dedicated Move & Transform editing surface rather than a generic settings list.
+- [x] **FLOW-P2-002** Provide position X/Y (and Z only for supported 3D objects), scale, rotation, and anchor/pivot controls. Z remains explicitly unavailable because the current transform/compositor is 2D.
+- [x] **FLOW-P2-003** Provide direct-manipulation touch surface and numeric entry backed by the same property mutation API.
+- [x] **FLOW-P2-004** Implement transform handles and snapping guides in the preview.
+- [x] **FLOW-P2-005** Implement property-specific timeline lanes with keyframe markers and current-property distinction.
+- [x] **FLOW-P2-006** Add, move, delete, copy, paste, and multi-select keyframes.
+- [x] **FLOW-P2-007** Implement auto-key policy and clear visual states for keyed, interpolated, and static values.
+- [x] **FLOW-P2-008** Store typed keyframe values and deterministic interpolation in the project model.
+- [x] **FLOW-P2-009** Support per-segment interpolation data and independent easing for adjacent keyframe pairs.
 - [~] **FLOW-P2-010** Ensure property edits update preview, timeline, history, persistence, and export consistently.
 - [~] **FLOW-P2-011** Add tests for transform coordinate conversion, keyframe editing, serialization, and undo/redo.
 
