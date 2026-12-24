@@ -1393,6 +1393,9 @@ struct EditorWorkspaceView: View {
                     isCompositionRendering: activeComposition?.layers.isEmpty == false,
                     fitScale: 1,
                     scale: $compositionScale,
+                    scaleMode: $compositionPreviewScaleMode,
+                    panOffset: $compositionPreviewPanOffset,
+                    isNavigationEnabled: isPreviewNavigationEnabled && selectedAssetID == nil && selectedAssetIDs.isEmpty,
                     isScaleLocked: project.previewSettings.lockCompositionScale,
                     showGrid: showGrid,
                     anchorPointCrosshair: anchorPointCrosshair,
@@ -2475,7 +2478,7 @@ struct EditorWorkspaceView: View {
                 scale: $compositionScale,
                 scaleMode: $compositionPreviewScaleMode,
                 panOffset: $compositionPreviewPanOffset,
-                isNavigationEnabled: isPreviewNavigationEnabled && selectedAssetID == nil,
+                isNavigationEnabled: isPreviewNavigationEnabled && selectedAssetID == nil && selectedAssetIDs.isEmpty,
                 isScaleLocked: project.previewSettings.lockCompositionScale,
                 showGrid: showGrid,
                 anchorPointCrosshair: anchorPointCrosshair
@@ -2616,7 +2619,7 @@ struct EditorWorkspaceView: View {
                     }
                     .disabled(project.previewSettings.lockCompositionScale)
                     Toggle("Preview Navigation", isOn: $isPreviewNavigationEnabled)
-                        .disabled(selectedAssetID != nil || project.previewSettings.lockCompositionScale)
+                        .disabled(selectedAssetID != nil || !selectedAssetIDs.isEmpty || project.previewSettings.lockCompositionScale)
                     Button("Reset Preview Position") { compositionPreviewPanOffset = .zero }
                     Picker("Preview Zoom", selection: $compositionScale) {
                         Text("25%").tag(0.25)
@@ -2629,11 +2632,13 @@ struct EditorWorkspaceView: View {
                     Button("Reset to 100%") {
                         compositionPreviewScaleMode = .actual
                         compositionScale = 1.0
+                        compositionPreviewPanOffset = .zero
                     }
                     .disabled(project.previewSettings.lockCompositionScale)
                     Button("Fit Canvas") {
                         compositionPreviewScaleMode = .fit
                         compositionScale = 1.0
+                        compositionPreviewPanOffset = .zero
                     }
                     .disabled(project.previewSettings.lockCompositionScale)
                     Divider()
