@@ -10,6 +10,9 @@ struct AppRootView: View {
     @AppStorage("flow.theme.surface") private var customThemeSurface = "#151021"
     @AppStorage("flow.theme.elevated") private var customThemeElevated = "#211A30"
     @AppStorage("flow.theme.accent") private var customThemeAccent = "#FF5A79"
+    @AppStorage("flow.customization.fontFamily") private var interfaceFontFamily = "System"
+    @AppStorage("flow.customization.fontScale") private var interfaceFontScale = 1.0
+    @AppStorage("flow.customization.density") private var interfaceDensity = "Comfortable"
     @State private var selectedSection: AppSection = .home
     @State private var showingNewProject = false
     @State private var activeProject: EditorProject?
@@ -67,7 +70,8 @@ struct AppRootView: View {
         .tint(FlowTheme.accent)
         .preferredColorScheme(activeTheme == "White Theme" || activeTheme == "Eye Protection" ? .light : .dark)
         .environment(\.locale, Locale(identifier: appLanguage == "system" ? Locale.current.identifier : appLanguage))
-        .environment(\.font, FlowTheme.interfaceFont(size: 14))
+         .environment(\.font, FlowTheme.interfaceFont(size: 14))
+        .id("\(activeTheme)-\(interfaceFontFamily)-\(interfaceFontScale)-\(interfaceDensity)")
         .onChange(of: selectedSection) { section in
             if section != .projects { selectedProjectIDs.removeAll() }
         }
