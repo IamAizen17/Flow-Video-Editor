@@ -1669,9 +1669,18 @@ struct EditorWorkspaceView: View {
                     Text(project.name)
                         .font(.system(size: 12, weight: .semibold))
                         .lineLimit(1)
-                    Text("\(project.width) × \(project.height) · \(project.frameRate) FPS")
-                        .font(.system(size: 8, weight: .medium, design: .monospaced))
-                        .foregroundStyle(FlowTheme.secondaryText)
+                        .minimumScaleFactor(0.82)
+                        .accessibilityIdentifier("editor.header.projectTitle")
+                    ViewThatFits(in: .horizontal) {
+                        Text("\(project.width) × \(project.height) · \(project.frameRate) FPS")
+                        Text("\(project.width) × \(project.height)")
+                        Text("\(project.frameRate) FPS")
+                    }
+                    .font(.system(size: 8, weight: .medium, design: .monospaced))
+                    .foregroundStyle(FlowTheme.secondaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .accessibilityIdentifier("editor.header.projectMetadata")
                 }
                 .foregroundStyle(FlowTheme.primaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1679,6 +1688,7 @@ struct EditorWorkspaceView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Rename composition")
+            .accessibilityIdentifier("editor.header.renameProject")
             Menu {
                 Button {
                     renameValue = project.name
@@ -1703,12 +1713,15 @@ struct EditorWorkspaceView: View {
                     .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 8))
             }
             .accessibilityLabel("Project actions")
+            .accessibilityIdentifier("editor.header.projectActions")
             FlowCompactIconButton(symbol: "gearshape", accessibilityLabel: "Project settings") {
                 showingSettings = true
             }
+            .accessibilityIdentifier("editor.header.projectSettings")
             FlowCompactIconButton(symbol: "square.and.arrow.up", accessibilityLabel: "Render", isEmphasized: true) {
                 showingExportSheet = true
             }
+            .accessibilityIdentifier("editor.header.export")
         }
         .foregroundStyle(FlowTheme.primaryText)
         .padding(.horizontal, 10)
