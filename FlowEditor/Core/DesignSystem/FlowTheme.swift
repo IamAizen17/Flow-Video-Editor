@@ -55,7 +55,7 @@ enum FlowTheme {
     private static var lightSurface: Bool {
         if theme == "White Theme" || theme == "Eye Protection" { return true }
         guard theme == "Custom" else { return false }
-        let hex = UserDefaults.standard.string(forKey: "flow.theme.background") ?? "#090B0F"
+        let hex = UserDefaults.standard.string(forKey: "flow.theme.background") ?? "#0B0716"
         let value = UInt64(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0x090B0F
         let red = Double((value >> 16) & 0xFF) / 255
         let green = Double((value >> 8) & 0xFF) / 255
