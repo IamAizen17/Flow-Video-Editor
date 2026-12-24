@@ -246,3 +246,16 @@ The project creation sheet is titled "New Composition". Its aspect preview remai
 Patch notes are maintained in `FlowEditor/Resources/PatchNotes.json` and decoded at runtime. Updating release notes must not require editing Swift source. Settings should be grouped by purpose: project defaults, editor behavior, appearance, playback/performance, export, storage/cache, diagnostics, and about/support.
 
 Timeline sizing must account for the available workspace height exactly once. Do not subtract the top editor header twice when calculating the maximum timeline height.
+
+
+## Home welcome banner asset
+
+Add the supplied 2400 × 1200 banner image at:
+
+`FlowEditor/Assets.xcassets/WelcomeBanner.imageset/WelcomeBanner.png`
+
+The asset catalog entry already exists at `FlowEditor/Assets.xcassets/WelcomeBanner.imageset/Contents.json`. Keep the filename exactly `WelcomeBanner.png`. Xcode compiles the image through the asset catalog; do not add it as a separate project resource. The Home welcome card displays it in a compact 112 × 56 point frame using aspect-fill cropping.
+
+## App customization
+
+Settings now groups preferences into collapsible categories: Create, Customize, Edit, Export, Playback, Manage, System, and About. App Customization includes installed font family selection, global inherited text sizing, compact/comfortable spacing tokens, app accent presets and a custom accent colour, reduced motion, and interface haptics. These preferences are stored in UserDefaults using the `flow.customization.*` keys and persist across launches. Shared typography tokens and inherited SwiftUI text use the selected font; explicit one-off font declarations may continue to use their declared face until migrated to the shared typography system.
