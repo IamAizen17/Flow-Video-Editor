@@ -1,48 +1,63 @@
 import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 import UIKit
 
-private enum FlowAITool: String, Identifiable {
-    case personCutout, objectTracking, smartReframe, textRecognition, faceTracking, poseDetection, imageAnalysis
-    var id: String { rawValue }
+private enum FlowAITool: String, CaseIterable, Identifiable {
+    case personCutout, foregroundCutout, imageAnalysis, textRecognition, objectClassification
+    case faceAnalysis, bodyPose, handPose, barcodeDetection, shapeDetection, videoAnalysis, objectTracking
 
+    var id: String { rawValue }
     var title: String {
         switch self {
         case .personCutout: return "Person Cutout"
-        case .objectTracking: return "Object Tracking"
-        case .smartReframe: return "Smart Reframe"
+        case .foregroundCutout: return "Object Cutout"
+        case .imageAnalysis: return "Image Intelligence"
         case .textRecognition: return "Text Recognition"
-        case .faceTracking: return "Face Tracking"
-        case .poseDetection: return "Pose Detection"
-        case .imageAnalysis: return "Image Analysis"
+        case .objectClassification: return "Scene Recognition"
+        case .faceAnalysis: return "Face Analysis"
+        case .bodyPose: return "Body Pose"
+        case .handPose: return "Hand Pose"
+        case .barcodeDetection: return "Barcode Scanner"
+        case .shapeDetection: return "Shape Detection"
+        case .videoAnalysis: return "Video Analysis"
+        case .objectTracking: return "Object Tracking"
         }
     }
-
     var detail: String {
         switch self {
-        case .personCutout: return "Isolate people from a photo with a transparent result."
-        case .objectTracking: return "Track an object's position across video."
-        case .smartReframe: return "Keep an important subject inside a new aspect ratio."
-        case .textRecognition: return "Recognise and extract text from images and video frames."
-        case .faceTracking: return "Detect faces and follow facial landmarks."
-        case .poseDetection: return "Analyse body and hand pose for motion-driven edits."
-        case .imageAnalysis: return "Inspect composition, saliency and visual similarity."
+        case .personCutout: return "Create a transparent cutout of people in a photo."
+        case .foregroundCutout: return "Separate noticeable foreground objects from the background."
+        case .imageAnalysis: return "Run a broad visual analysis of an image."
+        case .textRecognition: return "Extract readable text and its location from an image."
+        case .objectClassification: return "Identify visual categories and likely subjects."
+        case .faceAnalysis: return "Detect faces and facial feature landmarks."
+        case .bodyPose: return "Detect human body joints and normalized pose points."
+        case .handPose: return "Detect hand joints and finger landmarks."
+        case .barcodeDetection: return "Read QR codes and supported barcode formats."
+        case .shapeDetection: return "Find rectangles, contours and horizon alignment."
+        case .videoAnalysis: return "Sample a video and analyse selected frames."
+        case .objectTracking: return "Track a selected region through a video."
         }
     }
-
     var symbol: String {
         switch self {
         case .personCutout: return "person.crop.rectangle"
-        case .objectTracking: return "viewfinder"
-        case .smartReframe: return "crop.rotate"
+        case .foregroundCutout: return "cube.transparent"
+        case .imageAnalysis: return "sparkle.magnifyingglass"
         case .textRecognition: return "text.viewfinder"
-        case .faceTracking: return "face.smiling"
-        case .poseDetection: return "figure.stand"
-        case .imageAnalysis: return "photo.badge.magnifyingglass"
+        case .objectClassification: return "viewfinder"
+        case .faceAnalysis: return "face.smiling"
+        case .bodyPose: return "figure.stand"
+        case .handPose: return "hand.raised"
+        case .barcodeDetection: return "barcode.viewfinder"
+        case .shapeDetection: return "scribble.variable"
+        case .videoAnalysis: return "film"
+        case .objectTracking: return "scope"
         }
     }
-
-    var isAvailable: Bool { self == .personCutout }
+    var isVideoTool: Bool { self == .videoAnalysis || self == .objectTracking }
+    var isImageOutput: Bool { self == .personCutout || self == .foregroundCutout }
 }
 
 private enum FlowAICategory: String, CaseIterable, Identifiable {
@@ -52,17 +67,15 @@ private enum FlowAICategory: String, CaseIterable, Identifiable {
     case pose = "Pose & Movement"
     case intelligence = "Image Intelligence"
     var id: String { rawValue }
-
     var detail: String {
         switch self {
-        case .cutout: return "Person isolation, foreground masks and background separation."
-        case .motion: return "Object, face and rectangle tracking plus optical flow."
-        case .recognition: return "Text, faces, objects, barcodes and document structure."
-        case .pose: return "Human body, hand and animal pose estimation."
-        case .intelligence: return "Saliency, image similarity, aesthetics and quality analysis."
+        case .cutout: return "Isolate people and foreground objects."
+        case .motion: return "Analyse video frames and track moving subjects."
+        case .recognition: return "Read text, faces, barcodes and visual categories."
+        case .pose: return "Extract human body and hand landmarks."
+        case .intelligence: return "Inspect composition, shape, saliency and image quality."
         }
     }
-
     var symbol: String {
         switch self {
         case .cutout: return "person.crop.rectangle"
@@ -72,14 +85,13 @@ private enum FlowAICategory: String, CaseIterable, Identifiable {
         case .intelligence: return "sparkle.magnifyingglass"
         }
     }
-
     var tools: [FlowAITool] {
         switch self {
-        case .cutout: return [.personCutout]
-        case .motion: return [.objectTracking, .faceTracking]
-        case .recognition: return [.textRecognition]
-        case .pose: return [.poseDetection]
-        case .intelligence: return [.smartReframe, .imageAnalysis]
+        case .cutout: return [.personCutout, .foregroundCutout]
+        case .motion: return [.objectTracking, .videoAnalysis]
+        case .recognition: return [.textRecognition, .objectClassification, .faceAnalysis, .barcodeDetection]
+        case .pose: return [.bodyPose, .handPose]
+        case .intelligence: return [.imageAnalysis, .shapeDetection]
         }
     }
 }
@@ -97,16 +109,20 @@ private enum FlowAISheet: Identifiable {
 
 struct AIWorkspaceView: View {
     @State private var activeSheet: FlowAISheet?
+    @State private var activity: [FlowAIActivityRecord] = []
+    @State private var historyError: String?
+
+    private let historyStore = FlowAIHistoryStore()
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 21) {
                 introduction
                 featuredTool
                 quickTools
                 categoryLibrary
                 activitySection
-                platformNote
+                privacyNote
             }
             .padding(.horizontal, 15)
             .padding(.top, 12)
@@ -118,8 +134,10 @@ struct AIWorkspaceView: View {
         .sheet(item: $activeSheet) { destination in
             switch destination {
             case .tool(let tool):
-                FlowAIToolSheet(tool: tool)
-                    .presentationDetents(tool.isAvailable ? [.large] : [.medium])
+                FlowAIToolWorkspace(tool: tool) {
+                    Task { await reloadHistory() }
+                }
+                .presentationDetents([.large])
             case .category(let category):
                 FlowAICategorySheet(category: category) { tool in
                     activeSheet = .tool(tool)
@@ -128,6 +146,7 @@ struct AIWorkspaceView: View {
             }
         }
         .presentationDragIndicator(.visible)
+        .task { await reloadHistory() }
     }
 
     private var introduction: some View {
@@ -149,7 +168,7 @@ struct AIWorkspaceView: View {
                 .font(.system(size: 29, weight: .bold, design: .rounded))
                 .tracking(-0.8)
                 .foregroundStyle(FlowTheme.primaryText)
-            Text("Visual intelligence tools built into your editing workflow.")
+            Text("Apple Vision tools for images, video and motion analysis.")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(FlowTheme.secondaryText)
         }
@@ -171,10 +190,9 @@ struct AIWorkspaceView: View {
                         Text("AI Person\nCutout")
                             .font(.system(size: 23, weight: .bold, design: .rounded))
                             .foregroundStyle(FlowTheme.primaryText)
-                        Text("Separate a person from the background in a few taps.")
+                        Text("Create a transparent PNG from a photo.")
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(FlowTheme.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     ZStack {
@@ -194,20 +212,10 @@ struct AIWorkspaceView: View {
                 }
                 .padding(15)
                 .background(FlowTheme.elevated)
-                .overlay(alignment: .topTrailing) {
-                    Text("FEATURED")
-                        .font(.system(size: 7, weight: .heavy, design: .monospaced))
-                        .tracking(0.8)
-                        .foregroundStyle(FlowTheme.background)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(FlowTheme.accent, in: Capsule())
-                        .padding(10)
-                }
                 HStack {
                     Label("Apple Vision", systemImage: "viewfinder")
                     Spacer()
-                    Text("TRY TOOL")
+                    Text("OPEN TOOL")
                     Image(systemName: "arrow.up.right")
                 }
                 .font(.system(size: 9, weight: .semibold))
@@ -220,14 +228,14 @@ struct AIWorkspaceView: View {
             .overlay(RoundedRectangle(cornerRadius: 13).stroke(FlowTheme.separator, lineWidth: 0.8))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Featured tool, AI Person Cutout. Available now.")
+        .accessibilityLabel("Featured tool, AI Person Cutout")
     }
 
     private var quickTools: some View {
         VStack(alignment: .leading, spacing: 10) {
-            FlowSectionLabel(title: "Quick tools", trailing: "1 AVAILABLE")
+            FlowSectionLabel(title: "Quick tools", trailing: "12 TOOLS")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 9), GridItem(.flexible(), spacing: 9)], spacing: 9) {
-                ForEach([FlowAITool.personCutout, .objectTracking, .smartReframe, .textRecognition]) { tool in
+                ForEach([FlowAITool.personCutout, .foregroundCutout, .objectTracking, .textRecognition]) { tool in
                     FlowAIToolCard(tool: tool) { activeSheet = .tool(tool) }
                 }
             }
@@ -277,73 +285,108 @@ struct AIWorkspaceView: View {
 
     private var activitySection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            FlowSectionLabel(title: "Recent activity", trailing: "HISTORY")
-            HStack(spacing: 11) {
-                Image(systemName: "clock.arrow.circlepath")
-                    .font(.system(size: 17, weight: .light))
-                    .foregroundStyle(FlowTheme.secondaryText)
-                    .frame(width: 38, height: 38)
-                    .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 8))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("No AI activity yet")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(FlowTheme.primaryText)
-                    Text("Completed operations will appear here.")
-                        .font(.system(size: 9))
-                        .foregroundStyle(FlowTheme.secondaryText)
-                }
+            HStack {
+                FlowSectionLabel(title: "Recent activity", trailing: "HISTORY")
                 Spacer()
+                Button("Refresh") { Task { await reloadHistory() } }
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(FlowTheme.accent)
             }
-            .padding(11)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(FlowTheme.separator, lineWidth: 0.8))
+            if activity.isEmpty {
+                HStack(spacing: 11) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.system(size: 17, weight: .light))
+                        .foregroundStyle(FlowTheme.secondaryText)
+                        .frame(width: 38, height: 38)
+                        .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 8))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("No AI activity yet")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(FlowTheme.primaryText)
+                        Text(historyError ?? "Completed operations will appear here.")
+                            .font(.system(size: 9))
+                            .foregroundStyle(FlowTheme.secondaryText)
+                    }
+                    Spacer()
+                }
+                .padding(11)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 10))
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(activity.prefix(8)) { record in
+                        HStack(spacing: 10) {
+                            Image(systemName: record.status == .completed ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                                .foregroundStyle(record.status == .completed ? FlowTheme.accent : .red)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(record.toolName).font(.system(size: 10, weight: .semibold)).foregroundStyle(FlowTheme.primaryText)
+                                Text(record.sourceName).font(.system(size: 8)).foregroundStyle(FlowTheme.secondaryText).lineLimit(1)
+                            }
+                            Spacer()
+                            Text(record.createdAt, style: .relative)
+                                .font(.system(size: 8, weight: .medium, design: .monospaced))
+                                .foregroundStyle(FlowTheme.subtleText)
+                        }
+                        .padding(10)
+                        if record.id != activity.prefix(8).last?.id {
+                            Divider().overlay(FlowTheme.separator)
+                        }
+                    }
+                }
+                .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 10))
+            }
         }
     }
 
-    private var platformNote: some View {
+    private var privacyNote: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "lock.shield").foregroundStyle(FlowTheme.accent)
-            Text("Image analysis runs on your device. Your original media is not modified.")
+            Text("Analysis runs on-device. Results are saved separately. Source media is never overwritten.")
                 .foregroundStyle(FlowTheme.secondaryText)
         }
         .font(.system(size: 9, weight: .medium))
         .padding(.horizontal, 2)
+    }
+
+    @MainActor
+    private func reloadHistory() async {
+        do {
+            activity = try await historyStore.records()
+            historyError = nil
+        } catch {
+            historyError = "Activity history could not be loaded."
+        }
     }
 }
 
 private struct FlowAIToolCard: View {
     let tool: FlowAITool
     let action: () -> Void
-
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 9) {
                 HStack {
                     Image(systemName: tool.symbol)
                         .font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(tool.isAvailable ? FlowTheme.accent : FlowTheme.secondaryText)
+                        .foregroundStyle(FlowTheme.accent)
                     Spacer()
-                    Circle()
-                        .fill(tool.isAvailable ? Color.green : FlowTheme.subtleText)
-                        .frame(width: 6, height: 6)
+                    Circle().fill(Color.green).frame(width: 6, height: 6)
                 }
                 Text(tool.title)
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(FlowTheme.primaryText)
-                Text(tool.isAvailable ? "AVAILABLE" : "PLANNED")
+                Text(tool.isVideoTool ? "VIDEO" : "IMAGE")
                     .font(.system(size: 7, weight: .bold, design: .monospaced))
                     .tracking(0.8)
-                    .foregroundStyle(tool.isAvailable ? FlowTheme.accent : FlowTheme.subtleText)
+                    .foregroundStyle(FlowTheme.secondaryText)
             }
             .padding(11)
             .frame(maxWidth: .infinity, minHeight: 90, alignment: .leading)
             .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(FlowTheme.separator, lineWidth: 0.8))
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(tool.title), \(tool.isAvailable ? "available" : "planned"). \(tool.detail)")
+        .accessibilityLabel("\(tool.title). \(tool.detail)")
     }
 }
 
@@ -357,20 +400,14 @@ private struct FlowAICategorySheet: View {
             List(category.tools) { tool in
                 Button { onSelect(tool) } label: {
                     HStack(spacing: 11) {
-                        Image(systemName: tool.symbol)
-                            .foregroundStyle(tool.isAvailable ? FlowTheme.accent : FlowTheme.secondaryText)
-                            .frame(width: 30)
+                        Image(systemName: tool.symbol).foregroundStyle(FlowTheme.accent).frame(width: 30)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(tool.title).foregroundStyle(FlowTheme.primaryText)
-                            Text(tool.detail)
-                                .font(.caption)
-                                .foregroundStyle(FlowTheme.secondaryText)
+                            Text(tool.detail).font(.caption).foregroundStyle(FlowTheme.secondaryText)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer()
-                        Text(tool.isAvailable ? "AVAILABLE" : "PLANNED")
-                            .font(.system(size: 8, weight: .bold, design: .monospaced))
-                            .foregroundStyle(tool.isAvailable ? FlowTheme.accent : FlowTheme.subtleText)
+                        Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(FlowTheme.subtleText)
                     }
                 }
                 .listRowBackground(FlowTheme.surface)
@@ -380,219 +417,466 @@ private struct FlowAICategorySheet: View {
             .navigationTitle(category.rawValue)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
-                }
+                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
             }
         }
         .tint(FlowTheme.accent)
     }
 }
 
-private struct FlowAIToolSheet: View {
+private struct FlowAIToolWorkspace: View {
     let tool: FlowAITool
+    let onCompleted: () -> Void
+
+    @EnvironmentObject private var projectStore: ProjectStore
     @Environment(\.dismiss) private var dismiss
+    @State private var photoItem: PhotosPickerItem?
+    @State private var image: UIImage?
+    @State private var videoURL: URL?
+    @State private var outputImage: UIImage?
+    @State private var outputURL: URL?
+    @State private var reportSummary: String?
+    @State private var isProcessing = false
+    @State private var isSaving = false
+    @State private var errorMessage: String?
+    @State private var statusMessage: String?
+    @State private var showingVideoImporter = false
+    @State private var seedX = 0.25
+    @State private var seedY = 0.25
+    @State private var seedWidth = 0.5
+    @State private var seedHeight = 0.5
+
+    private let vision = FlowVisionEngine()
+    private let tracker = FlowVisionVideoTracker()
+    private let history = FlowAIHistoryStore()
 
     var body: some View {
         NavigationStack {
-            Group {
-                if tool == .personCutout {
-                    FlowPersonCutoutWorkspace()
-                } else {
-                    plannedToolView
+            ScrollView {
+                VStack(alignment: .leading, spacing: 15) {
+                    toolHeader
+                    sourcePicker
+                    if tool == .objectTracking { trackingRegion }
+                    if let image {
+                        preview(image, title: "SOURCE")
+                    }
+                    if let outputImage {
+                        preview(outputImage, title: "AI RESULT")
+                    }
+                    if let reportSummary {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text("ANALYSIS RESULTS")
+                                .font(.system(size: 8, weight: .bold, design: .monospaced))
+                                .tracking(1)
+                                .foregroundStyle(FlowTheme.secondaryText)
+                            Text(reportSummary)
+                                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                                .foregroundStyle(FlowTheme.primaryText)
+                                .textSelection(.enabled)
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 10))
+                    }
+                    if isProcessing {
+                        HStack(spacing: 10) {
+                            ProgressView().tint(FlowTheme.accent)
+                            Text("Running Apple Vision analysis…")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(FlowTheme.secondaryText)
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 9))
+                    }
+                    if let errorMessage {
+                        Label(errorMessage, systemImage: "exclamationmark.triangle")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(.red)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(11)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 9))
+                    }
+                    if let statusMessage {
+                        Label(statusMessage, systemImage: "checkmark.circle.fill")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(FlowTheme.accent)
+                            .padding(10)
+                    }
+                    if image != nil || videoURL != nil {
+                        Button(action: runTool) {
+                            Label(isProcessing ? "Processing…" : "Run \(tool.title)", systemImage: "sparkles")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(FlowTheme.background)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 46)
+                                .background(FlowTheme.accent, in: RoundedRectangle(cornerRadius: 9))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isProcessing)
+                    }
+                    if let outputURL {
+                        outputActions(outputURL)
+                    }
                 }
+                .padding(16)
             }
             .background(FlowTheme.background)
             .navigationTitle(tool.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) { Button("Close") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
+                    Button("Reset") { reset() }.disabled(isProcessing)
                 }
+            }
+            .fileImporter(
+                isPresented: $showingVideoImporter,
+                allowedContentTypes: [.movie, .mpeg4Movie, .quickTimeMovie],
+                allowsMultipleSelection: false,
+                onCompletion: handleVideoImport
+            )
+            .onChange(of: photoItem) { _, item in
+                guard let item else { return }
+                Task { await loadPhoto(item) }
             }
         }
         .tint(FlowTheme.accent)
     }
 
-    private var plannedToolView: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: tool.symbol)
-                .font(.system(size: 30, weight: .light))
-                .foregroundStyle(FlowTheme.accent)
-            Text(tool.title)
-                .font(.title2.bold())
-                .foregroundStyle(FlowTheme.primaryText)
-            Text(tool.detail)
-                .font(.subheadline)
-                .foregroundStyle(FlowTheme.secondaryText)
-            Label("Not implemented yet", systemImage: "clock")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(FlowTheme.secondaryText)
-                .padding(10)
-                .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 9))
-            Spacer()
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private struct FlowPersonCutoutWorkspace: View {
-    @State private var selectedPhoto: PhotosPickerItem?
-    @State private var originalImage: UIImage?
-    @State private var resultImage: UIImage?
-    @State private var isProcessing = false
-    @State private var errorMessage: String?
-    private let vision = FlowVisionService()
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 15) {
-                Text("Remove the background from a photo while keeping the original untouched.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(FlowTheme.secondaryText)
-
-                if let originalImage {
-                    imagePreview(originalImage, title: "SOURCE")
-                } else {
-                    PhotosPicker(selection: $selectedPhoto, matching: .images, photoLibrary: .shared()) {
-                        VStack(spacing: 10) {
-                            Image(systemName: "photo.badge.plus")
-                                .font(.system(size: 30, weight: .light))
-                                .foregroundStyle(FlowTheme.accent)
-                            Text("Choose a photo")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(FlowTheme.primaryText)
-                            Text("Select an image from your library")
-                                .font(.system(size: 10))
-                                .foregroundStyle(FlowTheme.secondaryText)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 190)
-                        .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(FlowTheme.separator, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                if let resultImage {
-                    imagePreview(resultImage, title: "TRANSPARENT CUTOUT")
-                    ShareLink(
-                        item: Image(uiImage: resultImage),
-                        preview: SharePreview("FLOW Person Cutout", image: Image(uiImage: resultImage))
-                    ) {
-                        Label("Share cutout", systemImage: "square.and.arrow.up")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(FlowTheme.background)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 46)
-                            .background(FlowTheme.accent, in: RoundedRectangle(cornerRadius: 9))
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                if isProcessing {
-                    HStack(spacing: 10) {
-                        ProgressView().tint(FlowTheme.accent)
-                        Text("Analysing person with Apple Vision…")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(FlowTheme.secondaryText)
-                    }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 9))
-                }
-
-                if let errorMessage {
-                    Label(errorMessage, systemImage: "exclamationmark.triangle")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(.red)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(11)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 9))
-                }
-
-                if originalImage != nil {
-                    HStack(spacing: 9) {
-                        Button("Choose another") {
-                            originalImage = nil
-                            resultImage = nil
-                            selectedPhoto = nil
-                            errorMessage = nil
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(FlowTheme.secondaryText)
-                        Button {
-                            runCutout()
-                        } label: {
-                            Label("Create cutout", systemImage: "person.crop.rectangle")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(FlowTheme.accent)
-                        .disabled(isProcessing)
-                    }
-                }
-            }
-            .padding(16)
-        }
-        .background(FlowTheme.background)
-        .onChange(of: selectedPhoto) { item in
-            guard let item else { return }
-            Task { await loadPhoto(item) }
-        }
-    }
-
-    private func imagePreview(_ image: UIImage, title: String) -> some View {
+    private var toolHeader: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title)
+            HStack(spacing: 8) {
+                Image(systemName: tool.symbol).foregroundStyle(FlowTheme.accent)
+                Text("APPLE VISION")
+                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                    .tracking(1.2)
+                    .foregroundStyle(FlowTheme.secondaryText)
+                Spacer()
+                Text(tool.isVideoTool ? "VIDEO WORKFLOW" : "IMAGE WORKFLOW")
+                    .font(.system(size: 7, weight: .bold, design: .monospaced))
+                    .foregroundStyle(FlowTheme.subtleText)
+            }
+            Text(tool.title).font(.system(size: 21, weight: .bold, design: .rounded)).foregroundStyle(FlowTheme.primaryText)
+            Text(tool.detail).font(.system(size: 11)).foregroundStyle(FlowTheme.secondaryText)
+        }
+    }
+
+    private var sourcePicker: some View {
+        Group {
+            if tool.isVideoTool {
+                Button { showingVideoImporter = true } label: {
+                    sourcePickerLabel(
+                        title: videoURL?.lastPathComponent ?? "Choose a video",
+                        detail: videoURL == nil ? "Select a video from Files to analyse." : "Video selected. Tap to change it.",
+                        symbol: "film"
+                    )
+                }
+                .buttonStyle(.plain)
+            } else if image == nil {
+                PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
+                    sourcePickerLabel(title: "Choose a photo", detail: "Select an image from your Photos library.", symbol: "photo.badge.plus")
+                }
+                .buttonStyle(.plain)
+            } else {
+                Button {
+                    photoItem = nil
+                    image = nil
+                    clearOutput()
+                } label: {
+                    Label("Choose another photo", systemImage: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(FlowTheme.accent)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func sourcePickerLabel(title: String, detail: String, symbol: String) -> some View {
+        HStack(spacing: 11) {
+            Image(systemName: symbol).font(.system(size: 22, weight: .light)).foregroundStyle(FlowTheme.accent)
+                .frame(width: 42, height: 42).background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 9))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(FlowTheme.primaryText).lineLimit(1)
+                Text(detail).font(.system(size: 9)).foregroundStyle(FlowTheme.secondaryText)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(FlowTheme.subtleText)
+        }
+        .padding(12)
+        .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 11))
+        .overlay(RoundedRectangle(cornerRadius: 11).stroke(FlowTheme.separator, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+    }
+
+    private var trackingRegion: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("TRACK REGION")
                 .font(.system(size: 8, weight: .bold, design: .monospaced))
                 .tracking(1)
                 .foregroundStyle(FlowTheme.secondaryText)
+            Text("The tracker uses this normalized rectangle as its starting region in the first frame.")
+                .font(.system(size: 9))
+                .foregroundStyle(FlowTheme.secondaryText)
+            seedSlider("Horizontal position", value: $seedX, range: 0...(1 - seedWidth))
+            seedSlider("Vertical position", value: $seedY, range: 0...(1 - seedHeight))
+            seedSlider("Region width", value: $seedWidth, range: 0.1...0.8)
+            seedSlider("Region height", value: $seedHeight, range: 0.1...0.8)
+        }
+        .padding(12)
+        .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func seedSlider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text(title).font(.system(size: 9, weight: .medium)).foregroundStyle(FlowTheme.primaryText)
+                Spacer()
+                Text("\(Int(value.wrappedValue * 100))%")
+                    .font(.system(size: 9, design: .monospaced)).foregroundStyle(FlowTheme.secondaryText)
+            }
+            Slider(value: value, in: range)
+                .tint(FlowTheme.accent)
+        }
+    }
+
+    private func preview(_ image: UIImage, title: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.system(size: 8, weight: .bold, design: .monospaced)).tracking(1).foregroundStyle(FlowTheme.secondaryText)
             Image(uiImage: image)
                 .resizable()
                 .scaledToFit()
                 .frame(maxWidth: .infinity)
-                .frame(maxHeight: 300)
+                .frame(maxHeight: 310)
                 .background(FlowTheme.elevated)
                 .clipShape(RoundedRectangle(cornerRadius: 9))
         }
     }
 
+    private func outputActions(_ url: URL) -> some View {
+        VStack(spacing: 9) {
+            if ["png", "jpg", "jpeg", "heic", "tif", "tiff", "mov", "mp4", "m4v"].contains(url.pathExtension.lowercased()) {
+                Button {
+                    Task { await saveToPhotos(url) }
+                } label: {
+                    Label("Save to Photos", systemImage: "photo.on.rectangle.angled")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(FlowTheme.background)
+                        .frame(maxWidth: .infinity).frame(height: 43)
+                        .background(FlowTheme.accent, in: RoundedRectangle(cornerRadius: 9))
+                }
+                .buttonStyle(.plain)
+                .disabled(isSaving)
+            }
+            Menu {
+                ForEach(projectStore.projects) { project in
+                    Button(project.name) {
+                        Task { await addToProject(url, project: project) }
+                    }
+                }
+                if projectStore.projects.isEmpty {
+                    Text("Create a project first")
+                }
+            } label: {
+                Label("Add result to a Project", systemImage: "square.stack.3d.up")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(FlowTheme.primaryText)
+                    .frame(maxWidth: .infinity).frame(height: 43)
+                    .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 9))
+            }
+            ShareLink(item: url) {
+                Label("Export / Share result", systemImage: "square.and.arrow.up")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(FlowTheme.primaryText)
+                    .frame(maxWidth: .infinity).frame(height: 43)
+                    .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 9))
+            }
+        }
+    }
+
     @MainActor
     private func loadPhoto(_ item: PhotosPickerItem) async {
-        errorMessage = nil
-        resultImage = nil
+        resetMessages()
+        clearOutput()
         do {
             guard let data = try await item.loadTransferable(type: Data.self),
-                  let image = UIImage(data: data) else {
-                throw FlowVisionError.unsupportedImage
+                  let loaded = UIImage(data: data) else {
+                throw FlowVisionEngineError.unsupportedImage
             }
-            originalImage = image
+            image = loaded
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
-    private func runCutout() {
-        guard let originalImage else { return }
+    private func handleVideoImport(_ result: Result<[URL], Error>) {
+        switch result {
+        case .success(let urls):
+            guard let source = urls.first else { return }
+            let hasAccess = source.startAccessingSecurityScopedResource()
+            defer { if hasAccess { source.stopAccessingSecurityScopedResource() } }
+            do {
+                let directory = try FlowAIExportService.outputDirectory()
+                let destination = directory.appendingPathComponent("source-\(UUID().uuidString).\(source.pathExtension)")
+                try FileManager.default.copyItem(at: source, to: destination)
+                videoURL = destination
+                clearOutput()
+                resetMessages()
+            } catch {
+                errorMessage = "Could not prepare the selected video: \(error.localizedDescription)"
+            }
+        case .failure(let error):
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func runTool() {
+        guard !isProcessing else { return }
         isProcessing = true
-        errorMessage = nil
-        resultImage = nil
+        resetMessages()
+        clearOutput()
         Task {
             do {
-                let output = try await vision.createPersonCutout(from: originalImage)
+                if tool.isVideoTool {
+                    guard let videoURL else { throw FlowVisionEngineError.invalidVideo }
+                    if tool == .videoAnalysis {
+                        let report = try await vision.analyzeVideo(at: videoURL, framesPerSecond: 1, maximumFrames: 90)
+                        let url = try FlowAIExportService.writeJSON(report, name: "FLOW-Video-Analysis")
+                        await MainActor.run {
+                            outputURL = url
+                            reportSummary = "\(report.frames.count) frames analysed across \(String(format: "%.2f", report.durationSeconds)) seconds.\nSampling: \(report.samplingRate) fps.\nThe JSON report contains per-frame text, classification, face, pose, barcode and shape observations."
+                        }
+                    } else {
+                        let seed = CGRect(x: seedX, y: seedY, width: min(seedWidth, 1 - seedX), height: min(seedHeight, 1 - seedY))
+                        let points = try await tracker.trackObject(in: videoURL, normalizedSeed: seed, framesPerSecond: 10, maximumFrames: 900)
+                        let url = try FlowAIExportService.writeJSON(points, name: "FLOW-Object-Track")
+                        await MainActor.run {
+                            outputURL = url
+                            reportSummary = "\(points.count) tracking samples.\nFirst: \(String(format: "%.2f", points.first?.timeSeconds ?? 0))s\nLast: \(String(format: "%.2f", points.last?.timeSeconds ?? 0))s\nEach sample contains a normalized bounding box and confidence score."
+                        }
+                    }
+                    try await history.append(FlowAIActivityRecord(
+                        toolID: tool.id,
+                        toolName: tool.title,
+                        sourceName: videoURL.lastPathComponent,
+                        outputURL: outputURL,
+                        status: .completed
+                    ))
+                } else {
+                    guard let image else { throw FlowVisionEngineError.unsupportedImage }
+                    if tool == .personCutout || tool == .foregroundCutout {
+                        let result = try await (tool == .personCutout
+                            ? vision.createPersonCutout(from: image)
+                            : vision.createForegroundCutout(from: image))
+                        let url = try FlowAIExportService.writePNG(result, name: tool == .personCutout ? "FLOW-Person-Cutout" : "FLOW-Foreground-Cutout")
+                        await MainActor.run {
+                            outputImage = result
+                            outputURL = url
+                            reportSummary = "Transparent PNG created. Original dimensions preserved where supported by the source image."
+                        }
+                    } else {
+                        let result = try await vision.analyzeImage(image)
+                        let url = try FlowAIExportService.writeJSON(result, name: "FLOW-Image-Analysis")
+                        await MainActor.run {
+                            outputURL = url
+                            reportSummary = Self.summary(for: result, tool: tool)
+                        }
+                    }
+                    try await history.append(FlowAIActivityRecord(
+                        toolID: tool.id,
+                        toolName: tool.title,
+                        sourceName: "Selected photo",
+                        outputURL: outputURL,
+                        status: .completed
+                    ))
+                }
                 await MainActor.run {
-                    resultImage = output
                     isProcessing = false
+                    statusMessage = "AI result created. The original media was not changed."
+                    onCompleted()
                 }
             } catch {
+                try? await history.append(FlowAIActivityRecord(
+                    toolID: tool.id,
+                    toolName: tool.title,
+                    sourceName: videoURL?.lastPathComponent ?? "Selected photo",
+                    outputURL: nil,
+                    status: .failed,
+                    message: error.localizedDescription
+                ))
                 await MainActor.run {
-                    errorMessage = error.localizedDescription
                     isProcessing = false
+                    errorMessage = error.localizedDescription
+                    onCompleted()
                 }
             }
         }
+    }
+
+    private static func summary(for result: FlowVisionAnalysisResult, tool: FlowAITool) -> String {
+        switch tool {
+        case .textRecognition:
+            return result.text.isEmpty ? "No readable text detected." : result.text.map { "• \($0.text)  [\(Int($0.confidence * 100))%]" }.joined(separator: "\n")
+        case .objectClassification:
+            return result.classifications.isEmpty ? "No classifications returned." : result.classifications.prefix(8).map { "• \($0.identifier)  [\(Int($0.confidence * 100))%]" }.joined(separator: "\n")
+        case .faceAnalysis:
+            return "\(result.faces.count) face(s) detected. Facial landmarks and face bounds are included in the JSON output."
+        case .bodyPose:
+            return "\(result.bodyPose.count) body pose(s) detected. \(result.bodyPose.reduce(0) { $0 + $1.count }) joint points exported."
+        case .handPose:
+            return "\(result.handPose.count) hand(s) detected. \(result.handPose.reduce(0) { $0 + $1.count }) joint points exported."
+        case .barcodeDetection:
+            return result.barcodes.isEmpty ? "No supported barcode detected." : result.barcodes.map { "• \($0.symbology): \($0.payload ?? "No text payload")" }.joined(separator: "\n")
+        case .shapeDetection:
+            return "\(result.rectangles.count) rectangles detected. \(result.contourCount) contours. Horizon angle: \(result.horizonAngle.map { String(format: "%.3f rad", $0) } ?? "not detected")."
+        default:
+            return "\(result.classifications.count) classifications\n\(result.text.count) text regions\n\(result.faces.count) faces\n\(result.barcodes.count) barcodes\n\(result.rectangles.count) rectangles\n\(result.contourCount) contours\n\(result.bodyPose.count) body poses\n\(result.handPose.count) hand poses\nAttention regions: \(result.attentionRegions.count)\nObjectness regions: \(result.objectnessRegions.count)\nAesthetics score: \(result.aestheticsScore.map { String(format: "%.3f", $0) } ?? "unavailable")"
+        }
+    }
+
+    @MainActor
+    private func saveToPhotos(_ url: URL) async {
+        isSaving = true
+        resetMessages()
+        do {
+            try await FlowAIExportService.saveToPhotos(url)
+            statusMessage = "Saved to Photos."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        isSaving = false
+    }
+
+    @MainActor
+    private func addToProject(_ url: URL, project: EditorProject) async {
+        isSaving = true
+        resetMessages()
+        do {
+            _ = try await projectStore.addGeneratedMedia(from: url, to: project)
+            statusMessage = "Added to \(project.name)'s media bin. No timeline layer was created."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        isSaving = false
+    }
+
+    private func reset() {
+        photoItem = nil
+        image = nil
+        videoURL = nil
+        clearOutput()
+        resetMessages()
+    }
+
+    private func clearOutput() {
+        outputImage = nil
+        outputURL = nil
+        reportSummary = nil
+    }
+
+    private func resetMessages() {
+        errorMessage = nil
+        statusMessage = nil
     }
 }
