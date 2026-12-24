@@ -31,6 +31,42 @@ enum TimelineKeyframeLaneLayout {
 }
 
 enum TimelineKeyframeEditing {
+    struct PasteResult: Equatable {
+        let keyframes: [TimelineKeyframe]
+        let pastedKeyframes: [TimelineKeyframe]
+
+        var pastedIDs: Set<UUID> { Set(pastedKeyframes.map(\.id)) }
+    }
+
+    static func copying(_ keyframes: [TimelineKeyframe], ids: Set<UUID>) -> [TimelineKeyframe] {
+        keyframes.filter { ids.contains($0.id) }
+    }
+
+    static func pasting(
+        _ copied: [TimelineKeyframe],
+        into existing: [TimelineKeyframe],
+        at localFrame: Int
+    ) -> PasteResult {
+        guard !copied.isEmpty else {
+            return PasteResult(keyframes: canonicalized(existing), pastedKeyframes: [])
+        }
+        let origin = copied.map(\.frame).min() ?? 0
+        let pasteFrame = max(localFrame, 0)
+        let pasted = copied.map { source -> TimelineKeyframe in
+            var copy = source
+            copy.id = UUID()
+            copy.frame = TimelineEngine.destinationFrame(startFrame: pasteFrame, offset: source.frame - origin)
+            return copy
+        }
+        let pastedIDs = Set(pasted.map(\.id))
+        let pastedAddresses = Set(pasted.map { "\\($0.property)|\\($0.frame)" })
+        let retained = existing.filter { !pastedAddresses.contains("\\($0.property)|\\($0.frame)") }
+        return PasteResult(
+            keyframes: canonicalized(retained + pasted, preferring: pastedIDs),
+            pastedKeyframes: pasted
+        )
+    }
+
     static func compositionFrame(localFrame: Int, layerStartFrame: Int) -> Int {
         let (sum, overflow) = localFrame.addingReportingOverflow(layerStartFrame)
         if !overflow { return sum }
