@@ -4246,9 +4246,13 @@ struct EditorWorkspaceView: View {
 
     private func addMarker() {
         beginTimelineHistoryTransaction()
-        if let existing = project.markers.first(where: { $0.frame == currentFrame }) {
-            project.markers.removeAll { $0.frame == currentFrame }
-            if selectedTimelineMarkerID == existing.id { selectedTimelineMarkerID = nil }
+        let markersAtPlayhead = project.markers.filter { $0.frame == currentFrame }
+        if !markersAtPlayhead.isEmpty {
+            let removedIDs = Set(markersAtPlayhead.map(\.id))
+            project.markers.removeAll { removedIDs.contains($0.id) }
+            if let selectedTimelineMarkerID, removedIDs.contains(selectedTimelineMarkerID) {
+                self.selectedTimelineMarkerID = nil
+            }
         } else {
             let marker = TimelineMarker(
                 frame: currentFrame,
