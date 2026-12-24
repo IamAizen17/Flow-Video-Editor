@@ -524,9 +524,9 @@ struct TimelinePanel: View {
                         onSeek(viewport.centerTime)
                     }
             )
-            .frame(width: layout.laneWidth, height: 25)
+            .frame(width: layout.laneWidth, height: EditorWorkspaceLayoutMetrics.timelineRulerHeight)
             .overlay(alignment: .bottom) { Rectangle().fill(FlowTheme.separator).frame(height: 1) }
-            Color.clear.frame(width: reorderControlWidth, height: 25)
+            Color.clear.frame(width: reorderControlWidth, height: EditorWorkspaceLayoutMetrics.timelineRulerHeight)
         }
         .frame(height: EditorWorkspaceLayoutMetrics.timelineRulerHeight)
         .background(FlowTheme.surface)
