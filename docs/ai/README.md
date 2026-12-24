@@ -1,22 +1,41 @@
 # FLOW Intelligence
 
-FLOW Intelligence is the app's on-device visual-analysis workspace. The initial implementation uses Apple Vision and keeps analysis services separate from SwiftUI, project persistence and timeline mutation.
+FLOW Intelligence is a standalone on-device visual-analysis workspace. It uses Apple's Vision framework for image and video analysis, while keeping request execution independent from SwiftUI and project/timeline mutation.
 
-## Initial capability
+## User workflow
 
-The first enabled workflow is still-image Person Cutout. It uses VNGeneratePersonSegmentationRequest and returns a transparent image. The source image is never overwritten. The result can be shared from the tool workspace.
+1. Open AI from the app dock.
+2. Choose a tool from its category.
+3. Select a photo from Photos or a video from Files, depending on the tool.
+4. Configure the tool where required and run processing.
+5. Review the result and its analysis summary.
+6. Save supported PNG/MOV outputs to Photos, share/export any result, or add the generated file to a selected FLOW project's media bin.
 
-## Architecture
+Adding an output to a project copies it into that project's Media directory and updates the project manifest. It does not create a layer, clip, keyframe, effect or timeline edit. Main-editor integration is a later phase.
 
-- Features/AI/AIWorkspaceView.swift: AI page, category browser and tool workspaces.
-- Core/AI/FlowVisionService.swift: Vision request execution and image result generation.
-- Future video analysis belongs in Core/AI and should use bounded AVFoundation frame sampling.
-- Timeline changes must go through the existing command/history boundary; Vision services must not mutate projects directly.
+## Current implementation
 
-## Availability policy
+- `Features/AI/AIWorkspaceView.swift`: tool catalogue, categories, source selection, processing UI, preview, history and export actions.
+- `Core/AI/FlowVisionModels.swift`: typed normalized observations and video report models.
+- `Core/AI/FlowVisionEngine.swift`: still-image segmentation, OCR, classification, face analysis, barcode detection, rectangle/document/contour/horizon detection, human/animal pose, saliency, aesthetics, feature-print comparison and optical flow.
+- `Core/AI/FlowVisionVideoTracker.swift`: bounded manual-ROI object tracking across sampled video frames.
+- `Core/AI/FlowVisionVideoCutoutExporter.swift`: frame-by-frame person segmentation and transparent HEVC-with-alpha MOV export.
+- `Core/AI/FlowAIExportService.swift`: PNG/JSON output files and Photos save operations.
+- `Core/AI/FlowAIHistoryStore.swift`: persistent bounded activity history.
+- `ProjectStore.addGeneratedMedia`: project media-bin import without timeline mutation.
 
-The app targets iOS/iPadOS 17. Use compatible VN request APIs for the baseline. Newer Swift Vision APIs must be availability-gated. A Vision request being available in the SDK does not mean its FLOW workflow is implemented.
+## Export formats and limitations
 
-## Performance and privacy
+- Person and foreground cutouts export as transparent PNG.
+- Video person cutout exports as a transparent HEVC-with-alpha QuickTime MOV when the device encoder supports it. The initial implementation exports video without audio.
+- Image/video analysis and tracking export as JSON reports.
+- Photos saving is offered for compatible image and video artifacts. JSON is shared/exported or added to project media storage.
+- Video analysis is sampled, not run at every source frame. The current workspace caps frame analysis to 90 samples.
+- Object tracking starts from a normalized user-selected region and reports bounding boxes/confidence. It does not yet generate editor keyframes.
+- Saliency, pose, detection and OCR are analysis results, not generative edits.
 
-Run analysis away from the main actor, bound concurrent work, support cancellation, avoid running expensive inference on every playback frame, and cache only with stable source/request identity. Image analysis is performed on-device. Original media remains unchanged.
+## Availability and privacy
+
+The deployment target is iOS/iPadOS 17. Newer APIs and device-specific encoder support must be availability/capability checked. Apple Vision runs locally; selected source media is copied into app-owned temporary storage for video processing. Original media is never overwritten.
+
+Vision does not provide speech transcription, generative fill, generative video, denoising or super-resolution. Those require separate frameworks/models and are outside this Apple Vision engine.
