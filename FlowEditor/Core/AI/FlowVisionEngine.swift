@@ -3,6 +3,7 @@ import CoreImage
 import CoreImage.CIFilterBuiltins
 import ImageIO
 import CoreVideo
+import simd
 import UIKit
 import Vision
 
@@ -309,6 +310,7 @@ actor FlowVisionEngine {
         let seconds = CMTimeGetSeconds(duration)
         guard seconds.isFinite, seconds > 0 else { throw FlowVisionEngineError.invalidVideo }
         let frameCount = min(maximumFrames, max(1, Int(ceil(seconds * framesPerSecond))))
+        let sampleInterval = seconds / Double(frameCount)
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 1280, height: 1280)
@@ -317,7 +319,7 @@ actor FlowVisionEngine {
 
         for index in 0..<frameCount {
             try Task.checkCancellation()
-            let time = min(Double(index) / framesPerSecond, max(seconds - 0.001, 0))
+            let time = min(Double(index) * sampleInterval, max(seconds - 0.001, 0))
             let cgImage = try generator.copyCGImage(at: CMTime(seconds: time, preferredTimescale: 600), actualTime: nil)
             let frame = UIImage(cgImage: cgImage)
             let analysis = try analyzeImage(frame, modules: modules)
@@ -327,7 +329,7 @@ actor FlowVisionEngine {
         return FlowVisionVideoReport(
             sourceName: url.lastPathComponent,
             durationSeconds: seconds,
-            samplingRate: framesPerSecond,
+            samplingRate: Double(frameCount) / seconds,
             frames: frames
         )
     }
