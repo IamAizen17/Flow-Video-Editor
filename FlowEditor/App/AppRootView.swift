@@ -247,11 +247,11 @@ private struct FlowBrandHeader: View {
         HStack(spacing: 9) {
             ZStack {
                 RoundedRectangle(cornerRadius: 8, style: .continuous).fill(FlowTheme.accent).frame(width: 30, height: 30)
-                Image(systemName: "a.square.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
+                Text("F").font(.system(size: 17, weight: .black, design: .rounded)).foregroundStyle(.white)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text("FLOW").font(.custom("AvenirNext-DemiBold", size: 15)).tracking(2.1).foregroundStyle(FlowTheme.primaryText)
-                Text("MOTION DESIGN").font(.system(size: 8, weight: .semibold, design: .monospaced)).tracking(1.2).foregroundStyle(FlowTheme.secondaryText)
+                Text("VIDEO EDITOR").font(.system(size: 8, weight: .semibold, design: .monospaced)).tracking(1.2).foregroundStyle(FlowTheme.secondaryText)
             }
             Spacer(minLength: 0)
         }
