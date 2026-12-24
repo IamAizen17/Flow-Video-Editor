@@ -87,6 +87,7 @@ schemes:
       targets:
         FlowEditor: all
         FlowEditorTests: [test]
+        FlowEditorUITests: [test]
     test:
       config: Debug
       targets:
