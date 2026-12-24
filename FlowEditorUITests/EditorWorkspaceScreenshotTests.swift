@@ -4,7 +4,7 @@ import XCTest
 final class EditorWorkspaceScreenshotTests: XCTestCase {
     func testWorkspaceFitsPortraitAndLandscapeAndCapturesScreenshots() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-flow.onboarding.completed", "YES"]
+        app.launchArguments = ["-flow.onboarding.completed", "YES", "-flow.customization.reduceMotion", "YES"]
         app.launch()
 
         let createProject = app.buttons["New project"]
@@ -15,6 +15,10 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         XCTAssertTrue(projectName.waitForExistence(timeout: 10), "The new-project sheet did not appear.")
         projectName.tap()
         projectName.typeText("P0 Workspace")
+        let keyboardDone = app.keyboards.buttons.matching(
+            NSPredicate(format: "label == 'Done' OR label == 'Return'")
+        ).firstMatch
+        if keyboardDone.waitForExistence(timeout: 2) { keyboardDone.tap() }
 
         let createComposition = app.buttons.matching(
             NSPredicate(format: "label CONTAINS[c] %@", "Create Composition")
