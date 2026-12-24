@@ -81,6 +81,32 @@ final class EditorPreviewCanvasMetricsTests: XCTestCase {
     }
 
 
+    func testCanvasNavigationRequiresExplicitNavigationMode() {
+        XCTAssertFalse(EditorPreviewGesturePolicy.allowsCanvasNavigation(
+            isNavigationEnabled: false,
+            isScaleLocked: false,
+            hasEditingOverlay: false
+        ))
+        XCTAssertTrue(EditorPreviewGesturePolicy.allowsCanvasNavigation(
+            isNavigationEnabled: true,
+            isScaleLocked: false,
+            hasEditingOverlay: false
+        ))
+    }
+
+    func testCanvasNavigationYieldsWhenScaleIsLockedOrEditingOverlayIsActive() {
+        XCTAssertFalse(EditorPreviewGesturePolicy.allowsCanvasNavigation(
+            isNavigationEnabled: true,
+            isScaleLocked: true,
+            hasEditingOverlay: false
+        ))
+        XCTAssertFalse(EditorPreviewGesturePolicy.allowsCanvasNavigation(
+            isNavigationEnabled: true,
+            isScaleLocked: false,
+            hasEditingOverlay: true
+        ))
+    }
+
     func testPreviewPanIsClampedToCanvasOverflow() {
         let offset = EditorPreviewPanMetrics.clampedOffset(
             CGSize(width: 500, height: -500),
