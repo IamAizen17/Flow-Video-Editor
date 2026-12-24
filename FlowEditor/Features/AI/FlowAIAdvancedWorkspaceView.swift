@@ -540,7 +540,6 @@ struct FlowAIAdvancedWorkspaceView: View {
             outputURL = urls.first
             outputText = "\(urls.count) selected person cutout(s) exported as transparent PNG files."
             statusMessage = "Selected people are ready to save, share or add to a project."
-            onCompleted()
             Task {
                 try? await history.append(FlowAIActivityRecord(
                     toolID: "advanced.personInstances",
@@ -550,6 +549,7 @@ struct FlowAIAdvancedWorkspaceView: View {
                     status: .completed,
                     sourceURL: firstSourceURL
                 ))
+                await MainActor.run { onCompleted() }
             }
         } catch { errorMessage = error.localizedDescription }
     }
@@ -762,8 +762,8 @@ private struct FlowOpticalFlowPreview: View {
                                 y: Double(vector.y) / maxY * size.height
                             )
                             let end = CGPoint(
-                                x: start.x + vector.dx * 0.6,
-                                y: start.y + vector.dy * 0.6
+                                x: start.x + vector.dx * size.width / maxX * 0.6,
+                                y: start.y + vector.dy * size.height / maxY * 0.6
                             )
                             var path = Path()
                             path.move(to: start)
