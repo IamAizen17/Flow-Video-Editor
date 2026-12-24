@@ -20,17 +20,33 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("WELCOME TO FLOW EDITOR").font(.custom("AvenirNext-DemiBold", size: 11)).tracking(1.1)
+                        Text("WELCOME TO FLOW EDITOR")
+                            .font(FlowTheme.interfaceFont(size: 11, weight: .bold))
+                            .tracking(1.1)
                             .foregroundStyle(welcomeEmphasis ? FlowTheme.primaryText : FlowTheme.accent)
-                        Text("Your next composition starts here.").font(.system(size: 10, weight: .medium)).foregroundStyle(FlowTheme.secondaryText)
+                        Text("Your next composition starts here.")
+                            .font(FlowTheme.interfaceFont(size: 10, weight: .medium))
+                            .foregroundStyle(FlowTheme.secondaryText)
+                        Text("CREATE · EDIT · MAKE IT MOVE")
+                            .font(.system(size: 8, weight: .bold, design: .monospaced))
+                            .tracking(0.9)
+                            .foregroundStyle(FlowTheme.accent)
                     }
                     Spacer(minLength: 0)
-                    Image(systemName: "sparkles").font(.system(size: 21, weight: .medium)).foregroundStyle(FlowTheme.accent)
+                    Image("WelcomeBanner")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 112, height: 56)
+                        .clipped()
+                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 7).stroke(FlowTheme.separator, lineWidth: 0.8))
+                        .accessibilityLabel("Flow Editor welcome artwork")
                 }
-                .padding(.horizontal, 14).frame(height: 66)
-                .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .padding(.horizontal, 13)
+                .frame(height: 82)
+                .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 .overlay(alignment: .leading) { RoundedRectangle(cornerRadius: 2).fill(FlowTheme.accent).frame(width: 3).padding(.vertical, 10) }
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(FlowTheme.separator, lineWidth: 0.8))
+                .overlay(RoundedRectangle(cornerRadius: 11).stroke(FlowTheme.separator, lineWidth: 0.8))
                 .onAppear { withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { welcomeEmphasis = true } }
 
                 HStack(alignment: .center) {
