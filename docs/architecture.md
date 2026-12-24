@@ -83,7 +83,7 @@ During playback, the workspace keeps a bounded look-ahead window sized to the me
 
 
 ## Layer visibility, solo and opacity
-The composition scheduler filters hidden layers and can restrict a preview request to one solo layer. Solo and hide states are transient workspace preview modes; their layer IDs are included in both the render-request identity and precomposition cache variant so results cannot leak between visibility states. The compositor processes active layers in descending track order and applies evaluated transform opacity while drawing each layer. Blend modes are not implemented yet.
+The composition scheduler filters hidden layers and can restrict a preview request to one solo layer. Solo and hide states are transient workspace preview modes; their layer IDs are included in both the render-request identity and precomposition cache variant so results cannot leak between visibility states. The compositor processes active layers in deterministic stack order, applies evaluated transform opacity, and composites each layer with its declared `TimelineBlendMode`. The supported blend modes are Normal, Multiply, Screen, Overlay, Darken, Lighten, Difference and Add; broader Adobe blend-mode parity remains outside the current engine contract.
 
 
 ## Source-duration bounds
