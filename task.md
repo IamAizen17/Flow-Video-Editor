@@ -301,3 +301,18 @@ Implementation evidence is tracked separately from final verification. The Home 
 - [ ] Add the 2400 × 1200 Home welcome banner asset and tune its compact display size.
 - [ ] Reorganize Settings into fewer, clearly nested groups and review the information hierarchy.
 - [ ] Run the full CI build and test workflow; inspect iPhone and iPad screenshots for layout regressions.
+
+
+## Settings and app customization refinement (2026-12-24)
+
+- [x] Add the Home banner asset-catalog slot and image display code.
+- [x] Document the exact banner image path and required filename.
+- [x] Convert Settings categories into collapsible groups with clear Create, Customize, Edit, Export, Playback, Manage, System and About labels.
+- [x] Add installed font-family selection and global inherited font sizing.
+- [x] Add compact/comfortable shared spacing density.
+- [x] Add Flow Pink, Violet, Blue, Orange and Mint accent presets plus a custom accent picker.
+- [x] Add app-wide reduced-motion behavior and configurable task-feedback haptics.
+- [ ] Migrate remaining explicitly styled SwiftUI text to shared typography tokens so custom fonts apply consistently to every screen.
+- [ ] Verify font availability, contrast for custom accent colours, and layout at both compact and large text sizes on iPhone and iPad.
+- [ ] Run the full CI test workflow and fix any compile or validation failures.
+- [ ] Add the actual 2400 × 1200 `WelcomeBanner.png` image to the documented asset path.
