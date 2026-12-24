@@ -127,8 +127,8 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 - [~] **FLOW-P1-011** Implement stable layer/clip selection and deselection.
 - [~] **FLOW-P1-012** Implement multi-selection with explicit supported-operation rules.
-- [~] **FLOW-P1-013** Implement clip move with frame snapping and clear insertion feedback; update the preview during drag and persist/rebuild the audio mix once on commit.
-- [~] **FLOW-P1-014** Implement independent left/right trim handles and source in/out preservation; defer project persistence and audio-mix rebuild until the drag commits.
+- [~] **FLOW-P1-013** Implement clip move with frame snapping, clear insertion feedback, and duration-bounded edge auto-scroll; update the preview during drag and persist/rebuild the audio mix once on commit.
+- [~] **FLOW-P1-014** Implement independent left/right trim handles, frame-accurate edge auto-scroll, and source in/out preservation; defer project persistence and audio-mix rebuild until the drag commits.
 - [~] **FLOW-P1-015** Implement split at playhead without destructive source modification.
 - [~] **FLOW-P1-016** Implement duplicate, delete, rename, and reorder.
 - [~] **FLOW-P1-017** Implement layer visibility, lock, solo/isolate, mute, and audio state independently.
