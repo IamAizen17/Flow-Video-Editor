@@ -12,12 +12,15 @@ private enum FlowAITool: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .personCutout: return "Person Cutout"
-        case .foregroundCutout: return "Object Cutout"\n        case .personVideoCutout: return "Video Person Cutout"
+        case .foregroundCutout: return "Object Cutout"
+        case .personVideoCutout: return "Video Person Cutout"
         case .imageAnalysis: return "Image Intelligence"
         case .textRecognition: return "Text Recognition"
         case .objectClassification: return "Scene Recognition"
         case .faceAnalysis: return "Face Analysis"
-        case .bodyPose: return "Body Pose"\n        case .bodyPose3D: return "3D Body Pose"\n        case .animalPose: return "Animal Pose"
+        case .bodyPose: return "Body Pose"
+        case .bodyPose3D: return "3D Body Pose"
+        case .animalPose: return "Animal Pose"
         case .handPose: return "Hand Pose"
         case .barcodeDetection: return "Barcode Scanner"
         case .shapeDetection: return "Shape Detection"
@@ -28,12 +31,15 @@ private enum FlowAITool: String, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .personCutout: return "Create a transparent cutout of people in a photo."
-        case .foregroundCutout: return "Separate noticeable foreground objects from the background."\n        case .personVideoCutout: return "Remove the background from video and export a transparent HEVC movie."
+        case .foregroundCutout: return "Separate noticeable foreground objects from the background."
+        case .personVideoCutout: return "Remove the background from video and export a transparent HEVC movie."
         case .imageAnalysis: return "Run a broad visual analysis of an image."
         case .textRecognition: return "Extract readable text and its location from an image."
         case .objectClassification: return "Identify visual categories and likely subjects."
         case .faceAnalysis: return "Detect faces and facial feature landmarks."
-        case .bodyPose: return "Detect human body joints and normalized pose points."\n        case .bodyPose3D: return "Estimate human joint positions in 3D camera-relative space."\n        case .animalPose: return "Detect animal body joints and pose landmarks."
+        case .bodyPose: return "Detect human body joints and normalized pose points."
+        case .bodyPose3D: return "Estimate human joint positions in 3D camera-relative space."
+        case .animalPose: return "Detect animal body joints and pose landmarks."
         case .handPose: return "Detect hand joints and finger landmarks."
         case .barcodeDetection: return "Read QR codes and supported barcode formats."
         case .shapeDetection: return "Find rectangles, contours and horizon alignment."
@@ -44,12 +50,15 @@ private enum FlowAITool: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .personCutout: return "person.crop.rectangle"
-        case .foregroundCutout: return "cube.transparent"\n        case .personVideoCutout: return "person.crop.rectangle.stack"
+        case .foregroundCutout: return "cube.transparent"
+        case .personVideoCutout: return "person.crop.rectangle.stack"
         case .imageAnalysis: return "sparkle.magnifyingglass"
         case .textRecognition: return "text.viewfinder"
         case .objectClassification: return "viewfinder"
         case .faceAnalysis: return "face.smiling"
-        case .bodyPose: return "figure.stand"\n        case .bodyPose3D: return "figure.3"\n        case .animalPose: return "pawprint"
+        case .bodyPose: return "figure.stand"
+        case .bodyPose3D: return "figure.3"
+        case .animalPose: return "pawprint"
         case .handPose: return "hand.raised"
         case .barcodeDetection: return "barcode.viewfinder"
         case .shapeDetection: return "scribble.variable"
@@ -445,7 +454,8 @@ private struct FlowAIToolWorkspace: View {
     @State private var seedX = 0.25
     @State private var seedY = 0.25
     @State private var seedWidth = 0.5
-    @State private var seedHeight = 0.5\n    @State private var progressValue = 0.0
+    @State private var seedHeight = 0.5
+    @State private var progressValue = 0.0
 
     private let vision = FlowVisionEngine()
     private let tracker = FlowVisionVideoTracker()
