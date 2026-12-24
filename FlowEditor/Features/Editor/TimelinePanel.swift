@@ -325,6 +325,7 @@ struct TimelinePanel: View {
             }
             .onChange(of: isMarkerMoveGestureActive) { active in
                 guard !active, draggingMarkerID != nil, markerDragStartFrame != nil else { return }
+                if let original = editViewportTransaction.cancel() { viewport = original }
                 _ = interactionController.cancel(.markerMove)
                 onCancelEditTransaction()
                 draggingMarkerID = nil
@@ -535,6 +536,7 @@ struct TimelinePanel: View {
                                 if draggingMarkerID != marker.id {
                                     guard interactionController.begin(.markerMove) else { return }
                                     onBeginEditTransaction()
+                                    _ = editViewportTransaction.begin(with: viewport)
                                     draggingMarkerID = marker.id
                                     markerDragStartFrame = marker.frame
                                     markerDragStartX = layout.x(forFrame: marker.frame, frameRate: frameRate)
@@ -561,6 +563,7 @@ struct TimelinePanel: View {
                             .onEnded { _ in
                                 guard draggingMarkerID == marker.id else { return }
                                 _ = interactionController.commit(.markerMove)
+                                _ = editViewportTransaction.commit()
                                 onCommitMarkerMove()
                                 draggingMarkerID = nil
                                 markerDragStartFrame = nil
