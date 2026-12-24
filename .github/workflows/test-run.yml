@@ -54,6 +54,10 @@ jobs:
           ruby <<'RUBY'
           require "yaml"
           require "open3"
+          Dir[".github/workflows/*.yml"].each do |workflow_path|
+            YAML.load_file(workflow_path)
+            puts "YAML valid: #{workflow_path}"
+          end
           path = ".github/workflows/test-run.yml"
           workflow = YAML.load_file(path)
           workflow.fetch("jobs").each do |job_name, job|
