@@ -37,7 +37,8 @@ struct EditorWorkspaceLayoutMetrics: Equatable {
         workspaceHeight: CGFloat,
         isCompactViewport: Bool,
         requestedTimelineHeight: CGFloat? = nil,
-        preferredTimelineFraction: CGFloat = 0.40
+        preferredTimelineFraction: CGFloat = 0.40,
+        targetPreviewReduction: CGFloat = 0
     ) {
         let safeWorkspaceHeight = workspaceHeight.isFinite ? max(workspaceHeight, 0) : 0
         let isShortWorkspace = safeWorkspaceHeight < 360
@@ -49,7 +50,17 @@ struct EditorWorkspaceLayoutMetrics: Equatable {
         let fraction = preferredTimelineFraction.isFinite
             ? min(max(preferredTimelineFraction, 0), 1)
             : 0.40
-        let preferred = safeWorkspaceHeight * fraction
+        let reduction = targetPreviewReduction.isFinite
+            ? min(max(targetPreviewReduction, 0), 1)
+            : 0
+        let baselineTimeline = min(max(safeWorkspaceHeight * 0.19, minimumTimeline), maximumTimeline)
+        let baselinePreview = max(safeWorkspaceHeight - baselineTimeline - fixedNonPreviewChrome, 0)
+        let targetPreview = max(previewMinimum, baselinePreview * (1 - reduction))
+        let timelineForPreviewTarget = min(
+            max(safeWorkspaceHeight - fixedNonPreviewChrome - targetPreview, minimumTimeline),
+            maximumTimeline
+        )
+        let preferred = max(safeWorkspaceHeight * fraction, timelineForPreviewTarget)
         let requested = requestedTimelineHeight.flatMap { $0.isFinite ? max($0, 0) : nil } ?? preferred
         let resolvedTimeline = min(max(requested, minimumTimeline), maximumTimeline)
 
