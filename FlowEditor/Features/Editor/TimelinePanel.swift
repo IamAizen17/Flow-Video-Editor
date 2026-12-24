@@ -332,7 +332,14 @@ struct TimelinePanel: View {
             }
             )
         }
-        .modifier(TimelinePinchZoomModifier(viewport: $viewport, interactionController: $interactionController, leadingInset: Double(labelWidth), trailingInset: Double(reorderControlWidth)))
+        .modifier(TimelinePinchZoomModifier(
+            viewport: $viewport,
+            interactionController: $interactionController,
+            leadingInset: Double(labelWidth),
+            trailingInset: Double(reorderControlWidth),
+            isPlaybackActive: playbackState.isPlaying,
+            frameRate: frameRate
+        ))
         .background(FlowTheme.background)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("editor.timeline.panel")
@@ -1656,6 +1663,8 @@ private struct TimelinePinchZoomModifier: ViewModifier {
     @Binding var interactionController: TimelineInteractionController
     let leadingInset: Double
     let trailingInset: Double
+    let isPlaybackActive: Bool
+    let frameRate: Int
     @State private var lastMagnification: CGFloat?
     @State private var pinchViewportSnapshot: TimelineViewportModel?
     @GestureState private var isMagnifying = false
@@ -1675,8 +1684,14 @@ private struct TimelinePinchZoomModifier: ViewModifier {
                             let previous = lastMagnification ?? 1
                             let magnification = max(value.magnification, 0.01)
                             let panelWidth = viewport.laneWidth + leadingInset + trailingInset
-                            let anchorX = Double(value.startAnchor.x) * panelWidth - leadingInset
+                            let keepPlayheadCentered = isPlaybackActive && viewport.followMode == .centered
+                            let anchorX = keepPlayheadCentered
+                                ? viewport.laneWidth / 2
+                                : Double(value.startAnchor.x) * panelWidth - leadingInset
                             viewport.zoom(by: Double(magnification / max(previous, 0.01)), anchorX: anchorX)
+                            if keepPlayheadCentered {
+                                viewport.setFollowMode(.centered, frameRate: frameRate)
+                            }
                             lastMagnification = magnification
                         }
                         .onEnded { _ in
