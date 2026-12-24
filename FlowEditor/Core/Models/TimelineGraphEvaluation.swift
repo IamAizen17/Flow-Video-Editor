@@ -1098,6 +1098,22 @@ enum TimelineGraphEngine {
         return TimelineKeyframeEditing.canonicalized(result)
     }
 
+    static func addKeyframe(
+        _ keyframes: [TimelineKeyframe],
+        property: String,
+        frame: Int,
+        value: TimelineKeyframeValue,
+        interpolation: TimelineInterpolation = .linear
+    ) -> [TimelineKeyframe] {
+        addKeyframe(
+            keyframes,
+            property: property,
+            frame: frame,
+            values: value.components,
+            interpolation: interpolation
+        )
+    }
+
     private static func value(_ values: [Double], _ dimension: Int) -> Double? {
         values.indices.contains(dimension) ? values[dimension] : nil
     }
