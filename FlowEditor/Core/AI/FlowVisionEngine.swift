@@ -221,14 +221,13 @@ actor FlowVisionEngine {
                 result.bodyPose3D = (pose3DRequest.results ?? []).flatMap { observation in
                     observation.availableJointNames.compactMap { name in
                         guard let point = try? observation.recognizedPoint(name) else { return nil }
-                        let position = point.localPosition.columns.3
+                        let position = (try? observation.cameraRelativePosition(name))?.columns.3 ?? point.localPosition.columns.3
                         return FlowVisionPoint3D(
                             name: String(describing: name),
                             x: Double(position.x),
                             y: Double(position.y),
                             z: Double(position.z),
-                            confidence: Double(point.confidence)
-                        )
+                            )
                     }
                 }
             }
