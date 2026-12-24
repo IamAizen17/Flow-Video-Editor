@@ -45,6 +45,7 @@ actor FlowVisionVideoTracker {
         let seconds = CMTimeGetSeconds(duration)
         guard seconds.isFinite, seconds > 0 else { throw FlowVisionTrackingError.noFrames }
         let count = min(maximumFrames, max(1, Int(ceil(seconds * framesPerSecond))))
+        let effectiveFrameRate = Double(count) / seconds
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 1280, height: 1280)
@@ -55,7 +56,7 @@ actor FlowVisionVideoTracker {
 
         for index in 0..<count {
             try Task.checkCancellation()
-            let time = min(Double(index) / framesPerSecond, max(seconds - 0.001, 0))
+            let time = min(Double(index) / effectiveFrameRate, max(seconds - 0.001, 0))
             let frame = try generator.copyCGImage(at: CMTime(seconds: time, preferredTimescale: 600), actualTime: nil)
             let request = VNTrackObjectRequest(detectedObjectObservation: seed)
             request.trackingLevel = .accurate
