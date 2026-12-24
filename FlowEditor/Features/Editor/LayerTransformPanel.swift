@@ -170,6 +170,7 @@ struct LayerTransformPanel: View {
             guard updated != keyframes else { return }
             keyframes = updated
             refreshTransformFromKeyframes()
+            updateAnchorPointOverlay(for: transform, keyframes: updated)
             hasUserEdits = true
             didCommit = false
         })
