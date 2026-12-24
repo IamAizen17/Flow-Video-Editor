@@ -125,7 +125,7 @@ actor FlowVisionAdvancedEngine {
             let frame = try generator.copyCGImage(at: CMTime(seconds: time, preferredTimescale: 600), actualTime: nil)
             request.isLastFrame = index == count - 1
             try sequence.perform([request], on: frame)
-            guard let observation = request.results?.first else { continue }
+            guard let observation = request.results?.first as? VNRectangleObservation else { continue }
             let box = observation.boundingBox
             output.append(.init(frameIndex: index, timeSeconds: time,
                 boundingBox: .init(x: Double(box.minX), y: Double(box.minY), width: Double(box.width), height: Double(box.height)),
