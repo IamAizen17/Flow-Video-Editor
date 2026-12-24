@@ -735,9 +735,9 @@ struct EditorWorkspaceView: View {
                     .padding(.bottom, 10)
                     .opacity(isPropertyPanelPresented ? 0 : 1)
                     .allowsHitTesting(!isPropertyPanelPresented)
-                    .accessibilityHidden(isPropertyPanelPresented)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("editor.bottomDock")
+                    .accessibilityHidden(isPropertyPanelPresented)
             }
             .padding(.bottom, 8)
 
