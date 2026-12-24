@@ -1250,7 +1250,11 @@ struct EditorWorkspaceView: View {
     private func handleScenePhase(_ phase: ScenePhase) {
         if phase == .inactive {
             saveWorkspaceSession()
-            commitPendingHistoryTransaction()
+            if isTimelineGestureTransactionActive {
+                cancelPendingHistoryTransaction()
+            } else {
+                commitPendingHistoryTransaction()
+            }
             projectAutosaveTask?.cancel()
             projectAutosaveTask = nil
             compositionSideEffectTask?.cancel()
@@ -1261,7 +1265,11 @@ struct EditorWorkspaceView: View {
             }
         } else if phase == .background {
             saveWorkspaceSession()
-            commitPendingHistoryTransaction()
+            if isTimelineGestureTransactionActive {
+                cancelPendingHistoryTransaction()
+            } else {
+                commitPendingHistoryTransaction()
+            }
             projectAutosaveTask?.cancel()
             projectAutosaveTask = nil
             compositionSideEffectTask?.cancel()
