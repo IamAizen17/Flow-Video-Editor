@@ -123,7 +123,7 @@ struct FlowEditorControlButtonStyle: ButtonStyle {
 }
 
 
-enum FlowActionButtonAppearance {
+enum FlowActionButtonAppearance: Equatable {
     case primary
     case secondary
     case destructive
