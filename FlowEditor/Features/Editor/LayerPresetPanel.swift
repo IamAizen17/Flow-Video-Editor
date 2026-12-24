@@ -23,15 +23,14 @@ struct LayerPresetPanel: View {
                                 .font(.system(size: 12, weight: .medium))
                                 .padding(11)
                                 .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 10))
-                            Button(action: saveCurrent) {
-                                Image(systemName: "plus")
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(FlowTheme.background)
-                                    .frame(width: 40, height: 40)
-                                    .background(FlowTheme.accent, in: RoundedRectangle(cornerRadius: 10))
-                            }
-                            .buttonStyle(FlowEditorControlButtonStyle())
-                            .disabled(presetName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            FlowActionButton(
+                                title: "Save",
+                                symbol: "plus",
+                                appearance: .primary,
+                                height: 40,
+                                isDisabled: presetName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                                action: saveCurrent
+                            )
                         }
                     }
                     .padding(13)

@@ -98,12 +98,16 @@ struct VectorDrawingPanel: View {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add Path") {
+                    FlowActionButton(
+                        title: "Add Path",
+                        symbol: "plus",
+                        appearance: .primary,
+                        height: 34,
+                        isDisabled: points.count < 2
+                    ) {
                         onFinish(points.map { [Double($0.x), Double($0.y)] })
                         dismiss()
                     }
-                    .disabled(points.count < 2)
-                    .foregroundStyle(FlowTheme.accent)
                 }
             }
         }
