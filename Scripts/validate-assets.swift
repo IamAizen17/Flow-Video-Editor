@@ -1,10 +1,6 @@
 #!/usr/bin/env swift
 import Foundation
 
-struct ValidationFailure: Error, CustomStringConvertible {
-    let description: String
-}
-
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
 let manager = FileManager.default
 var checked = 0
@@ -30,6 +26,33 @@ func validateJSON(_ url: URL) {
     }
 }
 
+let swiftRoots = ["FlowEditor", "FlowEditorTests", "Scripts"].map {
+    root.appendingPathComponent($0, isDirectory: true)
+}
+let swiftSources = swiftRoots.flatMap { files(at: $0, matching: "swift") }
+guard !swiftSources.isEmpty else {
+    fail("No Swift source files were found")
+}
+for source in swiftSources {
+    let process = Process()
+    let errors = Pipe()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/swiftc")
+    process.arguments = ["-frontend", "-parse", source.path]
+    process.standardOutput = FileHandle.nullDevice
+    process.standardError = errors
+    do {
+        try process.run()
+        let diagnostic = String(data: errors.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else {
+            fail("Swift syntax error in \(source.path):\n\(diagnostic)")
+        }
+    } catch {
+        fail("Could not run Swift parser for \(source.path): \(error)")
+    }
+    checked += 1
+}
+
 let assetCatalogs = files(at: root.appendingPathComponent("FlowEditor"), matching: "xcassets")
     .filter { $0.lastPathComponent.hasSuffix(".xcassets") }
 
@@ -47,8 +70,6 @@ for catalog in assetCatalogs {
                     fail("\(manifest.path): missing asset \(filename)")
                 }
             }
-        } catch let error as ValidationFailure {
-            fail(error.description)
         } catch {
             fail("\(manifest.path): could not inspect asset manifest: \(error)")
         }
@@ -80,4 +101,4 @@ for manifest in effectManifests {
     validateJSON(manifest)
 }
 
-print("Swift validation passed: \(checked) JSON manifests and asset references; AppIcon is a valid 1024x1024 PNG; \(effectManifests.count) effect packages inspected.")
+print("Swift validation passed: \(swiftSources.count) Swift files parsed, \(checked - swiftSources.count - 1) JSON manifests and asset references checked; AppIcon is a valid 1024x1024 PNG; \(effectManifests.count) effect packages inspected.")
