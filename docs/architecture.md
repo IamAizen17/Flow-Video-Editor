@@ -220,3 +220,12 @@ Audio gain keyframes and fade envelopes are evaluated against composition-frame 
 Core/AI owns Apple Vision request execution and typed analysis results. It must not import SwiftUI or mutate project/timeline models. Features/AI owns tool discovery, source selection, progress, result preview and user actions. The first service, FlowVisionService, performs still-image person segmentation with VNGeneratePersonSegmentationRequest and produces a transparent image through Core Image. The original source is not modified.
 
 Video analysis must be a separate bounded pipeline using AVFoundation frame sampling, explicit timebase/orientation mapping, cancellation and cache identity. Convert Vision observations into typed normalized coordinates before integrating with timeline commands. All project edits must pass through the existing command/history/persistence path.
+
+
+## FLOW Intelligence standalone processing
+
+The AI workspace is a separate product surface from the main editor. `Features/AI` owns tool selection, source import, processing presentation, preview, history and result actions. `Core/AI` owns Vision requests, typed observations, bounded video sampling/tracking and export services. No Vision service mutates the project or timeline.
+
+Generated media is written under app-owned AI export storage. Saving to Photos uses add-only authorization. Adding to a project uses `ProjectStore.addGeneratedMedia`, which copies the generated file into the project's Media directory and updates the manifest without creating a timeline clip. Analysis reports remain JSON artifacts.
+
+Transparent video export reads source frames with AVFoundation, applies person segmentation per frame and writes HEVC-with-alpha MOV when the encoder supports it. The current output is silent. Main-editor layer, keyframe, mask and smart-reframe integration is explicitly deferred to a later phase.
