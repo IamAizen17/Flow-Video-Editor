@@ -1,11 +1,12 @@
+import AVKit
 import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 import UIKit
 
 private enum FlowAITool: String, CaseIterable, Identifiable {
-    case personCutout, foregroundCutout, imageAnalysis, textRecognition, objectClassification
-    case faceAnalysis, bodyPose, handPose, barcodeDetection, shapeDetection, videoAnalysis, objectTracking
+    case personCutout, foregroundCutout, personVideoCutout, imageAnalysis, textRecognition, objectClassification
+    case faceAnalysis, bodyPose, bodyPose3D, handPose, animalPose, barcodeDetection, shapeDetection, videoAnalysis, objectTracking
 
     var id: String { rawValue }
     var title: String {
