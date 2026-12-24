@@ -378,9 +378,11 @@ final class ProjectStore: ObservableObject {
         let allowedExtensions: Set<String> = ["png", "jpg", "jpeg", "heic", "tif", "tiff", "mov", "mp4", "m4v", "json", "csv"]
         let fileExtension = sourceURL.pathExtension.lowercased()
         guard allowedExtensions.contains(fileExtension),
-              FileManager.default.fileExists(atPath: sourceURL.path),
-              projects.contains(where: { $0.id == project.id }) else {
+              FileManager.default.fileExists(atPath: sourceURL.path) else {
             throw FlowAIProjectMediaError.unsupportedFile
+        }
+        guard projects.contains(where: { $0.id == project.id }) else {
+            throw FlowAIProjectMediaError.projectUnavailable
         }
         let sourceValues = try sourceURL.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
         guard sourceValues.isRegularFile == true, (sourceValues.fileSize ?? 0) > 0 else {
