@@ -43,6 +43,7 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
 
         let header = element("editor.workspace.header", in: app)
         let preview = element("editor.preview.canvas", in: app)
+        let composition = element("editor.preview.composition", in: app)
         let transport = element("editor.transport", in: app)
         let timelineHeader = element("editor.timeline.header", in: app)
         let timeline = element("editor.timeline.panel", in: app)
@@ -50,6 +51,8 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
 
         XCTAssertTrue(header.waitForExistence(timeout: 10), "The editor header is missing.")
                 XCTAssertTrue(preview.waitForExistence(timeout: 25), "The editor preview did not load.")
+        XCTAssertTrue(composition.waitForExistence(timeout: 10), "The composition surface is missing.")
+        assertCompositionCentered(composition, within: preview)
         XCTAssertTrue(transport.waitForExistence(timeout: 10), "The transport row is missing.")
         XCTAssertTrue(timelineHeader.waitForExistence(timeout: 10), "The timeline header is missing.")
         XCTAssertTrue(timeline.waitForExistence(timeout: 10), "The timeline panel is missing.")
@@ -135,6 +138,7 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
             timeline: timeline,
             bottomDock: bottomDock
         )
+        assertCompositionCentered(composition, within: preview)
         attachScreenshot(named: "Flow-Editor-Landscape", from: app)
         XCUIDevice.shared.orientation = .portrait
     }
@@ -166,6 +170,13 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         XCTAssertLessThanOrEqual(transport.frame.maxY, timelineHeader.frame.minY + 1, "The transport overlaps the timeline header.")
         XCTAssertLessThanOrEqual(timelineHeader.frame.maxY, timeline.frame.minY + 1, "The timeline header overlaps the timeline.")
         XCTAssertLessThanOrEqual(timeline.frame.maxY, bottomDock.frame.minY + 1, "The bottom dock covers timeline rows.")
+    }
+
+    private func assertCompositionCentered(_ composition: XCUIElement, within preview: XCUIElement) {
+        XCTAssertGreaterThan(composition.frame.width, 0, "The composition has no visible width.")
+        XCTAssertGreaterThan(composition.frame.height, 0, "The composition has no visible height.")
+        XCTAssertEqual(composition.frame.midX, preview.frame.midX, accuracy: 2, "The composition is not horizontally centred.")
+        XCTAssertEqual(composition.frame.midY, preview.frame.midY, accuracy: 2, "The composition is not vertically centred.")
     }
 
     private func attachScreenshot(named name: String, from app: XCUIApplication) {
