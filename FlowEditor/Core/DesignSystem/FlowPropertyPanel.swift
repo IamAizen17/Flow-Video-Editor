@@ -134,6 +134,9 @@ struct FlowPropertyPanel<Content: View>: View {
         }
         .buttonStyle(FlowEditorControlButtonStyle())
         .disabled(!action.isEnabled)
+        .accessibilityLabel(action.title)
+        .accessibilityValue(action.isActive ? "Active" : "Inactive")
+        .accessibilityIdentifier("editor.propertyAction.\(action.id)")
     }
 
     private var centerSurface: some View {
@@ -169,6 +172,9 @@ struct FlowPropertyPanel<Content: View>: View {
                         }
                     }
                     .buttonStyle(FlowEditorControlButtonStyle())
+                    .accessibilityLabel(tab.title)
+                    .accessibilityAddTraits(selectedTab == tab.id ? .isSelected : [])
+                    .accessibilityIdentifier("editor.propertyTab.\(tab.id)")
                 }
             }
             .padding(.horizontal, 10)
