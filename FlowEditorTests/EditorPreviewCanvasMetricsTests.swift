@@ -112,6 +112,21 @@ final class EditorPreviewCanvasMetricsTests: XCTestCase {
         XCTAssertEqual(offset, .zero)
     }
 
+    func testExtremeScaleInputsCannotProduceInfinitePreviewGeometry() {
+        let metrics = EditorPreviewCanvasMetrics(
+            containerSize: CGSize(width: 320, height: 240),
+            compositionWidth: Int.max,
+            compositionHeight: Int.max,
+            scaleMode: .actual,
+            displayScale: CGFloat.leastNonzeroMagnitude,
+            fitScale: CGFloat.greatestFiniteMagnitude,
+            zoomScale: Double.infinity
+        )
+
+        XCTAssertTrue(metrics.size.width.isFinite)
+        XCTAssertTrue(metrics.size.height.isFinite)
+    }
+
     func testInvalidCompositionAndContainerDimensionsRemainFiniteAndNonnegative() {
         let metrics = EditorPreviewCanvasMetrics(
             containerSize: CGSize(width: CGFloat.infinity, height: CGFloat.nan),
