@@ -24,6 +24,7 @@ struct NewProjectPanel: View {
     @State private var customWidth = "1080"
     @State private var customHeight = "1080"
     @State private var didLoadDefaults = false
+    @State private var showingCustomBackgroundPicker = false
 
     private let aspects = [
         AspectPreset(title: "16:9", width: 16, height: 9),
@@ -52,7 +53,7 @@ struct NewProjectPanel: View {
                             .font(.system(size: 10, weight: .bold, design: .monospaced))
                             .tracking(1.4)
                             .foregroundStyle(FlowTheme.accent)
-                        Text("Set up your composition")
+                        Text("New composition")
                             .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(FlowTheme.primaryText)
                     }
@@ -68,37 +69,45 @@ struct NewProjectPanel: View {
                             .overlay(RoundedRectangle(cornerRadius: 7).stroke(FlowTheme.separator, lineWidth: 0.8))
                     }
 
-                    VStack(alignment: .leading, spacing: 9) {
-                        FlowSectionLabel(title: "Aspect Ratio")
+                    VStack(alignment: .leading, spacing: 8) {
+                        FlowSectionLabel(title: "ASPECT RATIO")
                         HStack(spacing: 11) {
-                            AspectPreview(width: selectedAspectDimensions.0, height: selectedAspectDimensions.1, selected: true).frame(width: 58, height: 42)
+                            AspectPreview(width: selectedAspectDimensions.0, height: selectedAspectDimensions.1, selected: true)
+                                .frame(width: 58, height: 42)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(aspect).font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundStyle(FlowTheme.primaryText)
-                                Text("\(resolvedDimensions().width) × \(resolvedDimensions().height)").font(.system(size: 9, weight: .medium, design: .monospaced)).foregroundStyle(FlowTheme.secondaryText)
+                                Text(aspect).font(.system(size: 12, weight: .bold, design: .monospaced))
+                                    .foregroundStyle(FlowTheme.primaryText)
+                                Text("\(resolvedDimensions().width) × \(resolvedDimensions().height)")
+                                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                                    .foregroundStyle(FlowTheme.secondaryText)
                             }
                             Spacer(minLength: 0)
-                        }
-                        .padding(10).background(FlowTheme.elevated.opacity(0.55), in: RoundedRectangle(cornerRadius: 9))
-                        .animation(.spring(response: 0.32, dampingFraction: 0.74), value: aspect)
-                        HStack(spacing: 7) {
-                            ForEach(aspects) { preset in
-                                Button { aspect = preset.title } label: {
-                                    VStack(spacing: 5) {
-                                        AspectPreview(width: preset.width, height: preset.height, selected: aspect == preset.title)
-                                            .frame(height: 28)
-                                        Text(preset.title)
-                                            .font(.system(size: 8, weight: aspect == preset.title ? .bold : .medium))
-                                            .foregroundStyle(aspect == preset.title ? FlowTheme.accent : FlowTheme.secondaryText)
-                                            .lineLimit(1)
+                            Menu {
+                                ForEach(aspects) { preset in
+                                    Button {
+                                        withAnimation(.spring(response: 0.34, dampingFraction: 0.76)) { aspect = preset.title }
+                                    } label: {
+                                        if aspect == preset.title { Label(preset.title, systemImage: "checkmark") }
+                                        else { Text(preset.title) }
                                     }
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 7)
-                                    .background(aspect == preset.title ? FlowTheme.accent.opacity(0.08) : FlowTheme.surface, in: RoundedRectangle(cornerRadius: 7))
-                                    .overlay(RoundedRectangle(cornerRadius: 7).stroke(aspect == preset.title ? FlowTheme.accent.opacity(0.7) : FlowTheme.separator, lineWidth: 0.8))
                                 }
-                                .buttonStyle(.plain)
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Text("Change")
+                                    Image(systemName: "chevron.down")
+                                }
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(FlowTheme.primaryText)
+                                .padding(.horizontal, 11).frame(height: 34)
+                                .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 8))
+                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(FlowTheme.separator, lineWidth: 0.8))
                             }
+                            .accessibilityLabel("Change aspect ratio")
                         }
+                        .padding(10)
+                        .background(FlowTheme.elevated.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(FlowTheme.separator, lineWidth: 0.8))
+                        .animation(.spring(response: 0.34, dampingFraction: 0.76), value: aspect)
                     }
 
                     if aspect == "Custom" {
@@ -147,9 +156,21 @@ struct NewProjectPanel: View {
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Background \(FlowColorPreset.name(for: color))")
                             }
+                            Button { showingCustomBackgroundPicker = true } label: {
+                                Image(systemName: "plus").font(.system(size: 11, weight: .bold))
+                                    .foregroundStyle(FlowTheme.primaryText).frame(width: 27, height: 27)
+                                    .background(FlowTheme.elevated, in: Circle())
+                                    .overlay(Circle().stroke(FlowTheme.accent.opacity(0.7), lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Choose custom background colour")
+                            .popover(isPresented: $showingCustomBackgroundPicker) {
+                                FlowColorPicker(title: "Custom background", hex: $background)
+                                    .padding(14).frame(width: 280)
+                                    .presentationCompactAdaptation(.popover)
+                            }
                             Spacer(minLength: 0)
                         }
-                        FlowColorPicker(title: "Custom", hex: $background)
                     }
 
                     if let error = store.lastError {
@@ -167,7 +188,7 @@ struct NewProjectPanel: View {
                 Button(action: createProject) {
                     HStack {
                         Image(systemName: "plus").font(.system(size: 12, weight: .bold))
-                        Text("Create Project").font(.system(size: 12, weight: .bold))
+                        Text("Create Composition").font(.system(size: 12, weight: .bold))
                         Spacer()
                         Text(dimensionsLabel)
                             .font(.system(size: 9, weight: .medium, design: .monospaced))
@@ -199,7 +220,7 @@ struct NewProjectPanel: View {
                     .accessibilityLabel("Close new project")
                 }
                 ToolbarItem(placement: .principal) {
-                    Text("COMPOSITION SETUP")
+                    Text("NEW COMPOSITION")
                         .font(.system(size: 9, weight: .bold, design: .monospaced))
                         .tracking(1.0)
                         .foregroundStyle(FlowTheme.secondaryText)
