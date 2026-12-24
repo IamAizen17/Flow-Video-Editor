@@ -3965,7 +3965,10 @@ struct EditorWorkspaceView: View {
     }
 
     private func handleProjectHistoryChange(_ updatedProject: EditorProject) {
-        guard updatedProject != lastHistoryProject else { return }
+        if updatedProject == lastHistoryProject {
+            isApplyingHistory = false
+            return
+        }
         if isApplyingHistory {
             isApplyingHistory = false
         } else if !isPreviewingGraphKeyframeEdit {
