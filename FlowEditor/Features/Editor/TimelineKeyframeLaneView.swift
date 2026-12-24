@@ -93,7 +93,6 @@ struct TimelineKeyframeLaneView: View {
                     )
                     let selected = selectedKeyframeIDs.contains(keyframe.id)
                     Button {
-                        selectedKeyframeProperty = property
                         onSelect(keyframe)
                         onSeek(TimelineTimebase.seconds(for: compositionFrame, frameRate: frameRate))
                     } label: {
