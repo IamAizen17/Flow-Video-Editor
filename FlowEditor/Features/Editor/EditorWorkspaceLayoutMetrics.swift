@@ -22,7 +22,8 @@ struct EditorWorkspaceLayoutMetrics: Equatable {
     static let transportPlayButtonSize: CGFloat = 40
     static let transportUtilityButtonWidth: CGFloat = 30
     static let transportUtilityButtonHeight: CGFloat = 36
-    static let toolDockButtonSize: CGFloat = 54
+    static let toolDockButtonWidth: CGFloat = 58
+    static let toolDockButtonHeight: CGFloat = 54
     static let toolDockIconSize: CGFloat = 20
 
     let workspaceHeight: CGFloat
