@@ -930,10 +930,44 @@ struct EditorWorkspaceView: View {
             previewScaleMode: compositionPreviewScaleMode.rawValue,
             previewPanOffset: compositionPreviewPanOffset,
             selectedTool: selectedTool.rawValue,
-            workspaceMode: timelineWorkspaceMode.rawValue
+            workspaceMode: timelineWorkspaceMode.rawValue,
+            activePanel: activeWorkspacePanelKey
         )
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         UserDefaults.standard.set(data, forKey: workspaceSessionDefaultsKey)
+    }
+
+    private var activeWorkspacePanelKey: String {
+        if showingEffectsPanel { return "effects" }
+        if showingGraphEditor { return "graph" }
+        if showingTransformSettings { return "transform" }
+        if showingShapeSettings { return "shape" }
+        if showingTextSettings { return "text" }
+        if showingAppearanceSettings { return "appearance" }
+        if showingBlendSettings { return "blend" }
+        if showingAudioSettings { return "audio" }
+        if showingSpeedSettings { return "speed" }
+        if showingTimeRemapEditor { return "timeRemap" }
+        if showingPresetSettings { return "presets" }
+        return "none"
+    }
+
+    private func restoreWorkspacePanel(_ key: String) {
+        closePropertyPanels()
+        switch key {
+        case "effects": showingEffectsPanel = true
+        case "graph": showingGraphEditor = true
+        case "transform": showingTransformSettings = true
+        case "shape": showingShapeSettings = true
+        case "text": showingTextSettings = true
+        case "appearance": showingAppearanceSettings = true
+        case "blend": showingBlendSettings = true
+        case "audio": showingAudioSettings = true
+        case "speed": showingSpeedSettings = true
+        case "timeRemap": showingTimeRemapEditor = true
+        case "presets": showingPresetSettings = true
+        default: break
+        }
     }
 
     private func restoreWorkspaceSession() {
@@ -974,6 +1008,7 @@ struct EditorWorkspaceView: View {
         )
         selectedTool = EditorTool(rawValue: snapshot.selectedTool) ?? .select
         timelineWorkspaceMode = TimelineWorkspaceMode(rawValue: snapshot.workspaceMode) ?? .compact
+        restoreWorkspacePanel(snapshot.activePanel)
     }
 
     private func registerMemoryPressureResources() {
