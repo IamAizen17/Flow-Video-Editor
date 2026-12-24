@@ -34,15 +34,7 @@ struct HomeView: View {
                             .foregroundStyle(FlowTheme.accent)
                     }
                     Spacer(minLength: 0)
-                    Image("WelcomeBanner")
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 112, height: 56)
-                        .background(LinearGradient(colors: [FlowTheme.accent.opacity(0.32), FlowTheme.elevated], startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .clipped()
-                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 7).stroke(FlowTheme.separator, lineWidth: 0.8))
-                        .accessibilityLabel("Flow Editor welcome artwork")
+                    WelcomeBannerView()
                 }
                 .padding(.horizontal, 13)
                 .frame(height: 82)
