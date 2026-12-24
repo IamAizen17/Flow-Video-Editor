@@ -105,6 +105,7 @@ struct ShapePickerPanel: View {
             .padding(.bottom, 10)
         }
         .background(FlowTheme.background)
+        .accessibilityIdentifier("editor.shapePicker")
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .preferredColorScheme(.dark)
     }
