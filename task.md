@@ -46,9 +46,9 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 ## P0.1 Baseline and reference contract
 
-- [ ] **FLOW-P0-001** Inventory the current editor view hierarchy, state owners, timeline model, renderer entry points, project mutation path, undo/redo, autosave, and navigation.
-- [ ] **FLOW-P0-002** Map every relevant Alight Motion reference in `Motive-Video-Editor/docs/research/ALIGHT_MOTION.md` and `ALIGHT_MOTION_UI_ATLAS.md` to a Flow screen or interaction.
-- [ ] **FLOW-P0-003** Record which behaviours are documented, which require a current-device capture, and which cannot be supported by the existing engine.
+- [x] **FLOW-P0-001** Inventory the current editor view hierarchy, state owners, timeline model, renderer entry points, project mutation path, undo/redo, autosave, and navigation.
+- [x] **FLOW-P0-002** Map every relevant Alight Motion reference in `Motive-Video-Editor/docs/research/ALIGHT_MOTION.md` and `ALIGHT_MOTION_UI_ATLAS.md` to a Flow screen or interaction in `docs/EDITOR-ALIGHT-MOTION-MAP.md`.
+- [x] **FLOW-P0-003** Record which behaviours are documented, which require a current-device capture, and which cannot be supported by the existing engine in `docs/EDITOR-ALIGHT-MOTION-MAP.md`.
 - [ ] **FLOW-P0-004** Capture Flow baseline screenshots on compact iPhone, large iPhone, and iPad in portrait/landscape. Include empty timeline, populated timeline, selected layer, playback, and open panel states.
 - [ ] **FLOW-P0-005** Define editor layout tokens: safe-area policy, top bar, preview region, transport strip, ruler, layer row, tool rail, panel, spacing, typography, icon and hit-target sizes.
 
@@ -358,3 +358,12 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Added a dedicated Preview Navigation mode, available only when no layer is selected. It keeps preview pan state separate from layer transforms and disables navigation while anchor/path editing overlays are active.
 - Added bounded pan so the canvas cannot be dragged beyond its available overflow; Fit mode resets pan, and double-tap resets to 100% with a centred canvas.
 - Added tests for pan bounds, fit-mode pan suppression and non-finite gesture values. Gesture arbitration remains subject to simulator/device review.
+
+
+### 2026-12-24 - P0 source inventory and reference map
+
+- Completed the source inventory for editor presentation, preview, playback clock, timeline viewport/gestures, semantic mutation/history, persistence and rendering boundaries.
+- Added `docs/EDITOR-ALIGHT-MOTION-MAP.md` to map Alight Motion workflows to Flow views/services and separate source-confirmed behavior from device-capture requirements and unsupported engine features.
+- Marked P0-001 through P0-003 complete based on the source inventory and committed reference map. Visual parity and device verification remain open.
+- Switched the vertical track list to `LazyVStack` so offscreen track rows are not eagerly laid out; added stable identifiers for the track list and timeline panel.
+- Added workspace-header accessibility identification. Simulator verification remains pending.
