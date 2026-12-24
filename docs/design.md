@@ -213,7 +213,7 @@ Compact, expanded and immersive editor modes share selection, viewport, playhead
 
 ## 15. Implementation and compatibility contract
 
-- Native Swift and SwiftUI, iOS/iPadOS 16 compatible.
+- Native Swift and SwiftUI, iOS/iPadOS 17 compatible.
 - Preserve project schema and backwards compatibility.
 - Preserve media import/storage, composition model, timeline commands, history, compositor, Metal preview, effects ABI, audio engine and export engine.
 - Keep presentation code separate from domain and rendering services.
