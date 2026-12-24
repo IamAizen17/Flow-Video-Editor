@@ -291,3 +291,18 @@ Settings now groups preferences into collapsible categories: Create, Customize, 
 - Patch-note releases are collapsible and closed by default; changes carry New, Fixed, Improved, Removed or Changed flags.
 - Project timestamps are stable labels, Home cards are compact with an Open Project action, and package copy describes only user-relevant contents.
 - Project import, duplication and deletion use the shared toast system.
+
+
+## 15. FLOW Intelligence / AI workspace
+
+The AI destination keeps the shared Flow brand header and bottom navigation. Its content is a dedicated visual-analysis workspace, not a chatbot.
+
+- Introduce the workspace with a compact FLOW INTELLIGENCE label, a short creative headline and an on-device indicator.
+- Feature the first genuinely implemented workflow: still-image Person Cutout.
+- Show a compact two-column quick-tool grid and a categorized Apple Vision library.
+- Categories: Cutout & Segmentation, Motion & Tracking, Recognition, Pose & Movement, and Image Intelligence.
+- Every tool has an explicit status. Only a complete, tested workflow is labelled available; SDK availability alone is not sufficient.
+- Tool detail screens explain input requirements, show progress and errors, and preserve source media.
+- Recent activity remains an honest empty state until persistent operation records and result references are implemented.
+- Use existing FlowTheme and FlowSpacing tokens. Respect the active theme, accent, font, density and reduced-motion preference.
+- AI analysis is on-device by default. No cloud upload or generative-AI claim is implied by Apple Vision.
