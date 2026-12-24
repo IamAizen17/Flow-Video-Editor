@@ -12,7 +12,7 @@ struct TimelineKeyframeLaneView: View {
 
     private var orderedProperties: [String] {
         let preferredOrder = ["position", "anchor", "scale", "rotation", "skew", "opacity"]
-        let available = Set(keyframes.map(\\.property))
+        let available = Set(keyframes.map(\.property))
         return preferredOrder.filter(available.contains)
             + available.subtracting(preferredOrder).sorted()
     }
@@ -39,7 +39,7 @@ struct TimelineKeyframeLaneView: View {
             .padding(.leading, 12)
             .padding(.trailing, 6)
 
-            ForEach(orderedProperties, id: \\.self) { property in
+            ForEach(orderedProperties, id: \.self) { property in
                 propertyLane(property)
             }
         }
@@ -54,7 +54,7 @@ struct TimelineKeyframeLaneView: View {
         return HStack(spacing: 0) {
             Button {
                 selectedKeyframeProperty = property
-                let ids = Set(propertyKeyframes.map(\\.id))
+                let ids = Set(propertyKeyframes.map(\.id))
                 if !isMultiSelectEnabled {
                     selectedKeyframeIDs = []
                 } else {
