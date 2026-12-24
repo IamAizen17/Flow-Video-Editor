@@ -484,4 +484,45 @@ final class TimelineKeyframeEditingTests: XCTestCase {
         XCTAssertEqual(result?.spatialOutTangent, boundary.spatialOutTangent)
         XCTAssertEqual(result?.spatialBezierMode, boundary.spatialBezierMode)
     }
+    func testPropertyLaneOrderingIsStableAndKeepsTransformChannelsFirst() {
+        let keyframes = [
+            TimelineKeyframe(frame: 0, property: "custom:z", values: [1]),
+            TimelineKeyframe(frame: 0, property: "opacity", values: [100]),
+            TimelineKeyframe(frame: 0, property: "rotation", values: [0]),
+            TimelineKeyframe(frame: 0, property: "position", values: [0, 0]),
+            TimelineKeyframe(frame: 0, property: "custom:a", values: [1]),
+            TimelineKeyframe(frame: 0, property: "scale", values: [100, 100])
+        ]
+
+        XCTAssertEqual(
+            TimelineKeyframeLaneLayout.orderedProperties(in: keyframes),
+            ["position", "scale", "rotation", "opacity", "custom:a", "custom:z"]
+        )
+        XCTAssertTrue(TimelineKeyframeLaneLayout.orderedProperties(in: []).isEmpty)
+    }
+
+    func testAnimationStateDistinguishesKeyedAnimatedAndStaticProperties() {
+        let keyframes = [
+            TimelineKeyframe(frame: 10, property: "position", values: [0, 0]),
+            TimelineKeyframe(frame: 30, property: "position", values: [100, 50])
+        ]
+
+        XCTAssertEqual(
+            TimelineKeyframeAnimationState.resolve(keyframes: keyframes, property: "position", frame: 10),
+            .keyed
+        )
+        XCTAssertEqual(
+            TimelineKeyframeAnimationState.resolve(keyframes: keyframes, property: "position", frame: 20),
+            .interpolated
+        )
+        XCTAssertEqual(
+            TimelineKeyframeAnimationState.resolve(keyframes: keyframes, property: "position", frame: 5),
+            .interpolated
+        )
+        XCTAssertEqual(
+            TimelineKeyframeAnimationState.resolve(keyframes: keyframes, property: "rotation", frame: 20),
+            .staticValue
+        )
+    }
+
 }
