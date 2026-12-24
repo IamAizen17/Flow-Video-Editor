@@ -2,16 +2,18 @@ import SwiftUI
 import UIKit
 import Metal
 import Darwin
+import UniformTypeIdentifiers
 
 private enum SupportTab: String, CaseIterable {
-    case help = "Help"
-    case device = "Device Info"
+    case help = "Guides"
+    case bug = "Report a Bug"
     case donate = "Donate"
 }
 
 struct SettingsView: View {
     @EnvironmentObject private var store: ProjectStore
     @ObservedObject private var memoryMonitor = MemoryPressureMonitor.shared
+    @StateObject private var fontLibrary = FontLibraryService()
     @AppStorage("flow.defaults.aspect") private var aspect = "1:1"
     @AppStorage("flow.defaults.resolution") private var resolution = "1080p"
     @AppStorage("flow.defaults.fps") private var frameRate = 30
@@ -28,15 +30,18 @@ struct SettingsView: View {
     @AppStorage("flow.theme.elevated") private var customThemeElevated = "#211A30"
     @AppStorage("flow.theme.accent") private var customThemeAccent = "#FF5A79"
     @AppStorage("flow.customization.fontFamily") private var interfaceFontFamily = "System"
+    @AppStorage("flow.customization.pendingFontFamily") private var pendingFontFamily = ""
     @AppStorage("flow.customization.fontScale") private var interfaceFontScale = 1.0
     @AppStorage("flow.customization.density") private var interfaceDensity = "Comfortable"
     @AppStorage("flow.customization.accent") private var customizationAccent = "#FF5A79"
     @AppStorage("flow.customization.reduceMotion") private var reduceMotion = false
     @AppStorage("flow.customization.haptics") private var interfaceHaptics = true
-    @State private var expandedSettingsSections: Set<String> = ["PROJECT DEFAULTS", "APP CUSTOMIZATION"]
+    @State private var expandedSettingsSections: Set<String> = []
     @State private var showingPurgePreviewCache = false
     @State private var showingPurgeAllCaches = false
     @State private var showingSupport = false
+    @State private var showingFontImporter = false
+    @State private var showingFontRestartNotice = false
     @State private var isRunningCPU = false
     @State private var isRunningGPU = false
     @State private var isRunningMemory = false
@@ -144,19 +149,26 @@ struct SettingsView: View {
 
                 section("APP CUSTOMIZATION", "Typography, accent colours, density, motion and interaction preferences.") {
                     settingRow("Interface Font", detail: "Choose an installed iOS font family") {
-                        Picker("Interface Font", selection: $interfaceFontFamily) {
+                        Picker("Interface Font", selection: $pendingFontFamily) {
                             Text("System").tag("System")
                             ForEach(UIFont.familyNames.sorted(), id: \.self) { family in
                                 Text(family).tag(UIFont.fontNames(forFamilyName: family).first ?? family)
+                            }
+                            ForEach(fontLibrary.fonts) { font in
+                                Text(font.familyName).tag(font.postScriptName)
                             }
                         }
                         .labelsHidden()
                         .tint(FlowTheme.accent)
                         .frame(maxWidth: 170)
                     }
-                    Text("The selected font is used by inherited interface text and shared typography styles. Technical labels retain their monospaced typeface.")
+                    Text("Font changes are applied the next time Flow starts. Technical labels retain their monospaced typeface.")
                         .font(.system(size: 9))
                         .foregroundStyle(FlowTheme.secondaryText)
+                    Button { showingFontImporter = true } label: {
+                        actionRow("Import Font", detail: "Install a .ttf, .otf or .ttc font from Files", symbol: "textformat")
+                    }
+                    .buttonStyle(.plain)
                     divider
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
@@ -180,7 +192,7 @@ struct SettingsView: View {
                     divider
                     settingRow("Interface Density", detail: "Adjust spacing in shared interface components") {
                         Picker("Interface Density", selection: $interfaceDensity) {
-                            Text("Comfortable").tag("Comfortable")
+                            Text("Default").tag("Default")
                             Text("Compact").tag("Compact")
                         }
                         .labelsHidden()
@@ -440,6 +452,9 @@ struct SettingsView: View {
         }
         .background(FlowTheme.background)
         .task {
+            fontLibrary.reload()
+            if pendingFontFamily.isEmpty { pendingFontFamily = interfaceFontFamily }
+            if interfaceDensity == "Comfortable" { interfaceDensity = "Default" }
             memoryMonitor.refreshMemoryAvailability()
             while !Task.isCancelled {
                 memoryMonitor.refreshMemoryAvailability()
@@ -456,6 +471,32 @@ struct SettingsView: View {
                         }
                     }
             }
+        }
+        .fileImporter(isPresented: $showingFontImporter, allowedContentTypes: [.font], allowsMultipleSelection: false) { result in
+            switch result {
+            case .success(let urls):
+                guard let url = urls.first else { return }
+                do {
+                    let installed = try fontLibrary.install(from: url)
+                    pendingFontFamily = installed.postScriptName
+                    showingFontRestartNotice = true
+                    AppFeedbackCenter.shared.presentSuccess("Font imported", "\(installed.familyName) is ready to apply after restarting Flow.")
+                } catch {
+                    AppFeedbackCenter.shared.presentError("Font import failed", error.localizedDescription)
+                }
+            case .failure(let error):
+                AppFeedbackCenter.shared.presentError("Font import failed", error.localizedDescription)
+            }
+        }
+        .onChange(of: pendingFontFamily) { selectedFont in
+            if !selectedFont.isEmpty && selectedFont != interfaceFontFamily {
+                showingFontRestartNotice = true
+            }
+        }
+        .alert("Restart Flow to apply font", isPresented: $showingFontRestartNotice) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Your font selection is saved. Close and reopen Flow to apply it throughout the interface.")
         }
     }
 
@@ -763,73 +804,170 @@ private struct DeviceInformationView: View {
 }
 
 private struct HelpSupportView: View {
+    @Environment(\.openURL) private var openURL
     @State private var selectedTab: SupportTab = .help
+    @State private var bugTitle = ""
+    @State private var bugDetails = ""
 
     var body: some View {
         VStack(spacing: 0) {
             Picker("Support", selection: $selectedTab) {
                 ForEach(SupportTab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
-            .pickerStyle(.segmented).padding(16)
+            .pickerStyle(.segmented)
+            .padding(16)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     switch selectedTab {
                     case .help:
-                        NavigationLink {
-                            DeviceInformationView()
-                        } label: {
-                            supportCard("Device Information", detail: "Review diagnostics to include in a bug report.", symbol: "iphone")
+                        guideCard("Create a composition", "Open the + button, choose your aspect ratio, resolution and frame rate, then create your composition.", "plus.rectangle")
+                        guideCard("Import media", "Open a project, choose Media from the editing dock and select photos or videos from your library.", "photo.on.rectangle")
+                        guideCard("Build your edit", "Add layers, arrange clips on the timeline, select a layer to reveal its editing controls, and use keyframes to animate supported properties.", "timeline.selection")
+                        guideCard("Export your video", "Open Export, choose the available output settings, then wait for the render to finish.", "square.and.arrow.up")
+                        guideCard("Move projects between devices", "In Projects, open a project's actions and choose Export as Project File. Import the .flowproj file on the other device.", "doc.zipper")
+                        Text("If a control is unavailable, its required editing or rendering capability may not be supported yet.")
+                            .font(.system(size: 10))
+                            .foregroundStyle(FlowTheme.subtleText)
+                    case .bug:
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Report a problem")
+                                .font(.system(size: 18, weight: .bold))
+                                .foregroundStyle(FlowTheme.primaryText)
+                            Text("Describe what happened and how to reproduce it. Flow prepares an email with your device model, iOS version and app build details.")
+                                .font(.system(size: 11))
+                                .foregroundStyle(FlowTheme.secondaryText)
+                            TextField("Short issue title", text: $bugTitle)
+                                .font(.system(size: 12))
+                                .padding(11)
+                                .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 9))
+                            TextEditor(text: $bugDetails)
+                                .font(.system(size: 11))
+                                .scrollContentBackground(.hidden)
+                                .frame(minHeight: 140)
+                                .padding(7)
+                                .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 9))
+                                .overlay(alignment: .topLeading) {
+                                    if bugDetails.isEmpty {
+                                        Text("What did you do? What did you expect? What happened instead?")
+                                            .font(.system(size: 11))
+                                            .foregroundStyle(FlowTheme.subtleText)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 15)
+                                            .allowsHitTesting(false)
+                                    }
+                                }
+                            Button(action: sendBugReport) {
+                                Label("Prepare Bug Report Email", systemImage: "envelope")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundStyle(.white)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 44)
+                                    .background(FlowTheme.accent, in: RoundedRectangle(cornerRadius: 9))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(bugTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                                      bugDetails.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         }
-                        Text("When reporting a problem, include your device model, iOS version, app version, reproduction steps and relevant screenshots.")
-                            .font(.system(size: 11)).foregroundStyle(FlowTheme.secondaryText)
-                    case .device:
-                        NavigationLink {
-                            DeviceInformationView()
-                        } label: {
-                            supportCard("Open Device Information", detail: "Hardware, OS, memory, graphics and application build details.", symbol: "iphone")
-                        }
+                        .padding(14)
+                        .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 13))
+                        .overlay(RoundedRectangle(cornerRadius: 13).stroke(FlowTheme.separator, lineWidth: 1))
                     case .donate:
                         VStack(alignment: .leading, spacing: 10) {
-                            Image(systemName: "heart").font(.system(size: 28, weight: .light)).foregroundStyle(FlowTheme.accent)
-                            Text("Support Flow").font(.system(size: 20, weight: .bold)).foregroundStyle(FlowTheme.primaryText)
+                            Image(systemName: "heart")
+                                .font(.system(size: 28, weight: .light))
+                                .foregroundStyle(FlowTheme.accent)
+                            Text("Support Flow")
+                                .font(.system(size: 20, weight: .bold))
+                                .foregroundStyle(FlowTheme.primaryText)
                             Text("Flow Editor is independently developed. Official donation options will appear here once a verified support channel is available.")
-                                .font(.system(size: 12)).foregroundStyle(FlowTheme.secondaryText)
+                                .font(.system(size: 12))
+                                .foregroundStyle(FlowTheme.secondaryText)
                             Text("DONATION LINK COMING SOON")
-                                .font(.system(size: 9, weight: .bold)).tracking(1.1).foregroundStyle(FlowTheme.accent)
-                                .padding(.horizontal, 11).padding(.vertical, 8)
+                                .font(.system(size: 9, weight: .bold))
+                                .tracking(1.1)
+                                .foregroundStyle(FlowTheme.accent)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 8)
                                 .background(FlowTheme.accent.opacity(0.1), in: Capsule())
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(17)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(17)
                         .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 16))
                     }
-                }.padding(.horizontal, 16).padding(.bottom, 24)
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
             }
         }
         .background(FlowTheme.background)
-        .navigationTitle("Help & Support").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Help & Support")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func supportCard(_ title: String, detail: String, symbol: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(FlowTheme.accent)
-                .frame(width: 35, height: 35).background(FlowTheme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+    private func guideCard(_ title: String, _ detail: String, _ symbol: String) -> some View {
+        HStack(alignment: .top, spacing: 11) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(FlowTheme.accent)
+                .frame(width: 34, height: 34)
+                .background(FlowTheme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 9))
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(FlowTheme.primaryText)
-                Text(detail).font(.system(size: 10)).foregroundStyle(FlowTheme.secondaryText).fixedSize(horizontal: false, vertical: true)
+                Text(title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(FlowTheme.primaryText)
+                Text(detail)
+                    .font(.system(size: 10))
+                    .foregroundStyle(FlowTheme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer()
-            Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .bold)).foregroundStyle(FlowTheme.subtleText)
+            Spacer(minLength: 0)
         }
-        .padding(14).background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(FlowTheme.separator, lineWidth: 1))
+        .padding(12)
+        .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(FlowTheme.separator, lineWidth: 0.8))
     }
+
+    private func sendBugReport() {
+        let device = UIDevice.current
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "Unknown"
+        let report = """
+        Problem:
+        \(bugDetails)
+
+        Device information:
+        Device: \(device.model)
+        iOS: \(device.systemVersion)
+        Processor cores: \(ProcessInfo.processInfo.processorCount)
+        App version: \(version)
+        Build: \(build)
+        """
+        var components = URLComponents()
+        components.scheme = "mailto"
+        components.path = "officialtoxxictech@gmail.com"
+        components.queryItems = [
+            URLQueryItem(name: "subject", value: "[FLOW Bug] \(bugTitle)"),
+            URLQueryItem(name: "body", value: report)
+        ]
+        guard let url = components.url else {
+            AppFeedbackCenter.shared.presentError("Unable to prepare email", "Please try again.")
+            return
+        }
+        openURL(url)
+    }
+}
+
+private struct PatchNoteChange: Decodable, Identifiable {
+    let text: String
+    let status: String
+    var id: String { "\(status)-\(text)" }
 }
 
 private struct PatchNoteRelease: Decodable, Identifiable {
     let version: String
     let date: String
     let title: String
-    let changes: [String]
+    let changes: [PatchNoteChange]
     var id: String { version }
 }
 
@@ -840,46 +978,92 @@ private struct PatchNotesDocument: Decodable {
 private struct PatchNotesView: View {
     @State private var releases: [PatchNoteRelease] = []
     @State private var loadingError: String?
+    @State private var expandedReleases: Set<String> = []
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("What’s new").font(.system(size: 27, weight: .bold, design: .rounded)).foregroundStyle(FlowTheme.primaryText)
-                    Text("Release history and product changes.").font(.system(size: 12)).foregroundStyle(FlowTheme.secondaryText)
+                    Text("What’s new")
+                        .font(.system(size: 22, weight: .bold))
+                        .foregroundStyle(FlowTheme.primaryText)
+                    Text("New features, fixes and improvements.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(FlowTheme.secondaryText)
                 }
                 if let loadingError {
                     Text(loadingError).font(.system(size: 11)).foregroundStyle(FlowTheme.secondaryText)
                 } else {
                     ForEach(releases) { release in
-                        VStack(alignment: .leading, spacing: 13) {
-                            HStack {
-                                Text(release.version).font(.system(size: 12, weight: .bold, design: .monospaced))
-                                    .foregroundStyle(FlowTheme.background).padding(.horizontal, 10).padding(.vertical, 6)
-                                    .background(FlowTheme.accent, in: Capsule())
-                                Spacer()
-                                Text(release.date.uppercased()).font(.system(size: 9, weight: .semibold)).tracking(1)
-                                    .foregroundStyle(FlowTheme.subtleText)
+                        DisclosureGroup(isExpanded: Binding(
+                            get: { expandedReleases.contains(release.id) },
+                            set: { expanded in
+                                if expanded { expandedReleases.insert(release.id) }
+                                else { expandedReleases.remove(release.id) }
                             }
-                            Text(release.title).font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(FlowTheme.primaryText)
-                            ForEach(release.changes, id: \.self) { change in
-                                HStack(alignment: .top, spacing: 9) {
-                                    Image(systemName: "checkmark.circle.fill").font(.system(size: 12)).foregroundStyle(FlowTheme.accent).padding(.top, 2)
-                                    Text(change).font(.system(size: 11)).foregroundStyle(FlowTheme.secondaryText).fixedSize(horizontal: false, vertical: true)
+                        )) {
+                            VStack(alignment: .leading, spacing: 10) {
+                                ForEach(release.changes) { change in
+                                    HStack(alignment: .top, spacing: 9) {
+                                        Text(change.status.uppercased())
+                                            .font(.system(size: 8, weight: .bold, design: .monospaced))
+                                            .foregroundStyle(statusColor(change.status))
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 5)
+                                            .background(statusColor(change.status).opacity(0.12), in: Capsule())
+                                        Text(change.text)
+                                            .font(.system(size: 11))
+                                            .foregroundStyle(FlowTheme.secondaryText)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                        Spacer(minLength: 0)
+                                    }
                                 }
                             }
+                            .padding(.top, 10)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text(release.version)
+                                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                        .foregroundStyle(FlowTheme.accent)
+                                    Spacer()
+                                    Text(release.date.uppercased())
+                                        .font(.system(size: 8, weight: .semibold))
+                                        .tracking(0.8)
+                                        .foregroundStyle(FlowTheme.subtleText)
+                                }
+                                Text(release.title)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(FlowTheme.primaryText)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
                         }
-                        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(FlowTheme.separator, lineWidth: 1))
+                        .tint(FlowTheme.accent)
+                        .padding(13)
+                        .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(FlowTheme.separator, lineWidth: 0.8))
                     }
                 }
             }
-            .padding(18).frame(maxWidth: 760).frame(maxWidth: .infinity)
+            .padding(16)
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
         }
         .background(FlowTheme.background)
-        .navigationTitle("Patch Notes").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Patch Notes")
+        .navigationBarTitleDisplayMode(.inline)
         .task { loadReleases() }
+    }
+
+    private func statusColor(_ status: String) -> Color {
+        switch status.lowercased() {
+        case "new": return FlowTheme.accent
+        case "fixed": return .green
+        case "removed": return .red
+        case "improved": return .blue
+        default: return .orange
+        }
     }
 
     private func loadReleases() {
