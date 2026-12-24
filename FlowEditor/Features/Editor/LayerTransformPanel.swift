@@ -805,6 +805,7 @@ struct LayerTransformPanel: View {
 
     private func toggleCurrentAnimation() {
         guard let property = activeProperty else { return }
+        beginHistoryTransactionIfNeeded()
         if let existing = keyframes.first(where: { $0.property == property && $0.frame == currentFrame }) {
             keyframes.removeAll { $0.id == existing.id }
         } else {
@@ -821,10 +822,12 @@ struct LayerTransformPanel: View {
         didCommit = false
         onPreviewChange(committedTransform, keyframes)
         updateAnchorPointOverlay(for: transform)
+        endHistoryTransaction()
     }
 
     private func openGraphEditor() {
         guard let property = activeProperty else { return }
+        beginHistoryTransactionIfNeeded()
         if !keyframes.contains(where: { $0.property == property }) {
             keyframes = TimelineKeyframeEditing.addingKeyframe(
                 keyframes,
@@ -839,6 +842,7 @@ struct LayerTransformPanel: View {
         didCommit = false
         onPreviewChange(committedTransform, keyframes)
         updateAnchorPointOverlay(for: transform)
+        endHistoryTransaction()
         showingGraphEditor = true
     }
 
