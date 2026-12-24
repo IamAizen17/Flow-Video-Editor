@@ -90,7 +90,7 @@ struct TimelinePanel: View {
     private let labelWidth: CGFloat = EditorWorkspaceLayoutMetrics.timelineLabelWidth
     private let trackNameWidth: CGFloat = 50
     private let hierarchyControlWidth: CGFloat = 12
-    private let trackControlWidth: CGFloat = 64
+    private let trackControlWidth = EditorWorkspaceLayoutMetrics.timelineTrackControlWidth
     private let reorderControlWidth: CGFloat = EditorWorkspaceLayoutMetrics.timelineReorderControlWidth
     private let rowHeight: CGFloat = EditorWorkspaceLayoutMetrics.timelineLayerRowHeight
     private let basePointsPerSecond: CGFloat = 34.0
@@ -484,7 +484,7 @@ struct TimelinePanel: View {
                                 .overlay(Circle().stroke(markerColor.opacity(0.8), lineWidth: 0.8))
                             Rectangle().fill(markerColor.opacity(0.9)).frame(width: 1, height: 8)
                         }
-                        .frame(width: 18, height: 22)
+                        .frame(width: EditorWorkspaceLayoutMetrics.timelineMarkerWidth, height: EditorWorkspaceLayoutMetrics.timelineMarkerHeight)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -494,7 +494,7 @@ struct TimelinePanel: View {
                         Text("Time \(TimelineTimebase.timecode(for: marker.frame, frameRate: frameRate))")
                         Text("Timeline position \(marker.positionInFrames) frames")
                     }
-                    .offset(x: layout.centeredX(forFrame: marker.frame, frameRate: frameRate, itemWidth: 18))
+                    .offset(x: layout.centeredX(forFrame: marker.frame, frameRate: frameRate, itemWidth: EditorWorkspaceLayoutMetrics.timelineMarkerWidth))
                 }
             }
             .frame(width: layout.laneWidth, height: EditorWorkspaceLayoutMetrics.timelineRulerHeight, alignment: .topLeading)
