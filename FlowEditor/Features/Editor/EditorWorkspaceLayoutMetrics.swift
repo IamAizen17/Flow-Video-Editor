@@ -24,8 +24,9 @@ struct EditorWorkspaceLayoutMetrics: Equatable {
         preferredTimelineFraction: CGFloat = 0.40
     ) {
         let safeWorkspaceHeight = workspaceHeight.isFinite ? max(workspaceHeight, 0) : 0
-        let previewMinimum = isCompactViewport ? CGFloat(92) : CGFloat(112)
-        let timelineMinimum = isCompactViewport ? CGFloat(124) : CGFloat(144)
+        let isShortWorkspace = safeWorkspaceHeight < 360
+        let previewMinimum = isShortWorkspace ? CGFloat(48) : (isCompactViewport ? CGFloat(92) : CGFloat(112))
+        let timelineMinimum = isShortWorkspace ? CGFloat(64) : (isCompactViewport ? CGFloat(124) : CGFloat(144))
         let fixedNonPreviewChrome = Self.transportHeight + Self.resizeHandleHeight + Self.timelineHeaderHeight
         let maximumTimeline = max(safeWorkspaceHeight - previewMinimum - fixedNonPreviewChrome, 0)
         let minimumTimeline = min(timelineMinimum, maximumTimeline)
