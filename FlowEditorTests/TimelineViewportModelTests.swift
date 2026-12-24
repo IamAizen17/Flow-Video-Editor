@@ -70,6 +70,30 @@ final class TimelineViewportModelTests: XCTestCase {
         }
     }
 
+    func testManualPanSuspendsCenteredPlaybackFollowUntilExplicitlyResumed() {
+        var viewport = TimelineViewportModel(centerTime: 0)
+        viewport.updateGeometry(laneWidth: 360, frameRate: 30, duration: 120)
+        viewport.setFollowMode(.centered, frameRate: 30)
+        viewport.updatePlayback(frame: 300, frameRate: 30)
+
+        viewport.pan(horizontalPoints: 90)
+        XCTAssertEqual(viewport.followMode, .off)
+        let manuallyChosenOffset = viewport.offset
+
+        viewport.updatePlayback(frame: 330, frameRate: 30)
+        XCTAssertEqual(viewport.followMode, .off)
+        XCTAssertEqual(viewport.offset, manuallyChosenOffset, accuracy: 0.000001)
+        XCTAssertNotEqual(
+            viewport.makeTransform(frameRate: 30).x(forFrame: 330),
+            180,
+            accuracy: 0.0001
+        )
+
+        viewport.setFollowMode(.centered, frameRate: 30)
+        viewport.updatePlayback(frame: 360, frameRate: 30)
+        XCTAssertEqual(viewport.makeTransform(frameRate: 30).x(forFrame: 360), 180, accuracy: 0.0001)
+    }
+
     func testFitCompositionAndSelectionRange() {
         var viewport = TimelineViewportModel()
         viewport.fitComposition(duration: 60, laneWidth: 360)
