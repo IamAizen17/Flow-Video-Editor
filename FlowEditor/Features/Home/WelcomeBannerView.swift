@@ -2,7 +2,7 @@ import SwiftUI
 import ImageIO
 import UIKit
 
-/// Loads the optional looping welcome animation from FlowEditor/Resources/WelcomeBanner.gif.
+/// Loads the optional looping welcome animation from FlowEditor/Resources/WelcomeBanner/WelcomeBanner.gif.
 /// The GIF is intentionally kept outside the asset catalogue so it can be replaced without
 /// changing Swift source. Frames are downsampled before being retained in memory.
 struct WelcomeBannerView: View {
