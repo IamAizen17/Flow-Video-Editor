@@ -8,6 +8,8 @@ import Vision
 enum FlowVisionVideoExportError: LocalizedError {
     case missingVideoTrack
     case unsupportedAlphaCodec
+    case unsupportedAudioPassthrough
+    case audioAppend(String)
     case readerSetup(String)
     case writerSetup(String)
     case frameProcessing
@@ -19,6 +21,8 @@ enum FlowVisionVideoExportError: LocalizedError {
         switch self {
         case .missingVideoTrack: return "The selected file does not contain a video track."
         case .unsupportedAlphaCodec: return "This device cannot encode transparent HEVC video."
+        case .unsupportedAudioPassthrough: return "The source audio format cannot be preserved in this transparent export. The original video is unchanged."
+        case .audioAppend(let reason): return "FLOW could not preserve the source audio: \\(reason)"
         case .readerSetup(let reason): return "Could not read the source video: \(reason)"
         case .writerSetup(let reason): return "Could not prepare the transparent video export: \(reason)"
         case .frameProcessing: return "Apple Vision could not create a person mask for a video frame."
@@ -29,7 +33,7 @@ enum FlowVisionVideoExportError: LocalizedError {
     }
 }
 
-/// Exports a silent QuickTime movie using HEVC with alpha. The original audio/video is never modified.
+/// Exports a QuickTime movie using HEVC with alpha and copies the source audio track when passthrough is supported.
 actor FlowVisionVideoCutoutExporter {
     private let context = CIContext(options: [.cacheIntermediates: false])
 
@@ -63,6 +67,27 @@ actor FlowVisionVideoCutoutExporter {
             throw FlowVisionVideoExportError.readerSetup("The video track output could not be attached.")
         }
         reader.add(readerOutput)
+
+        let audioTracks = try await asset.loadTracks(withMediaType: .audio)
+        var audioReaderOutput: AVAssetReaderTrackOutput?
+        var audioWriterInput: AVAssetWriterInput?
+        if let audioTrack = audioTracks.first {
+            let output = AVAssetReaderTrackOutput(track: audioTrack, outputSettings: nil)
+            output.alwaysCopiesSampleData = false
+            guard reader.canAdd(output) else {
+                throw FlowVisionVideoExportError.unsupportedAudioPassthrough
+            }
+            reader.add(output)
+            let descriptions = try await audioTrack.load(.formatDescriptions)
+            let input = AVAssetWriterInput(
+                mediaType: .audio,
+                outputSettings: nil,
+                sourceFormatHint: descriptions.first
+            )
+            input.expectsMediaDataInRealTime = false
+            audioReaderOutput = output
+            audioWriterInput = input
+        }
 
         try FileManager.default.createDirectory(at: outputURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? FileManager.default.removeItem(at: outputURL)
@@ -100,6 +125,12 @@ actor FlowVisionVideoCutoutExporter {
             throw FlowVisionVideoExportError.writerSetup("The HEVC video input could not be attached.")
         }
         writer.add(writerInput)
+        if let audioWriterInput {
+            guard writer.canAdd(audioWriterInput) else {
+                throw FlowVisionVideoExportError.unsupportedAudioPassthrough
+            }
+            writer.add(audioWriterInput)
+        }
 
         guard reader.startReading else {
             throw FlowVisionVideoExportError.readerSetup(reader.error?.localizedDescription ?? "Reader refused to start.")
@@ -162,6 +193,22 @@ actor FlowVisionVideoCutoutExporter {
                 throw FlowVisionVideoExportError.readerSetup(reader.error?.localizedDescription ?? "Frame reading failed.")
             }
             writerInput.markAsFinished()
+            if let audioReaderOutput, let audioWriterInput {
+                while let audioSample = audioReaderOutput.copyNextSampleBuffer() {
+                    try Task.checkCancellation()
+                    while !audioWriterInput.isReadyForMoreMediaData {
+                        try Task.checkCancellation()
+                        try await Task.sleep(nanoseconds: 1_000_000)
+                    }
+                    guard audioWriterInput.append(audioSample) else {
+                        throw FlowVisionVideoExportError.audioAppend(writer.error?.localizedDescription ?? "The audio encoder rejected a sample.")
+                    }
+                }
+                audioWriterInput.markAsFinished()
+                if reader.status == .failed {
+                    throw FlowVisionVideoExportError.readerSetup(reader.error?.localizedDescription ?? "Audio reading failed.")
+                }
+            }
             await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
                 writer.finishWriting { continuation.resume() }
             }

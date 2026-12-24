@@ -13,17 +13,19 @@ struct FlowAIActivityRecord: Codable, Identifiable, Equatable {
     let sourceName: String
     let outputName: String?
     let outputRelativePath: String?
+    let sourceRelativePath: String?
     let status: FlowAIActivityStatus
     let message: String?
     let createdAt: Date
 
-    init(toolID: String, toolName: String, sourceName: String, outputURL: URL?, status: FlowAIActivityStatus, message: String? = nil) {
+    init(toolID: String, toolName: String, sourceName: String, outputURL: URL?, status: FlowAIActivityStatus, message: String? = nil, sourceURL: URL? = nil) {
         id = UUID()
         self.toolID = toolID
         self.toolName = toolName
         self.sourceName = sourceName
         outputName = outputURL?.lastPathComponent
         outputRelativePath = outputURL?.lastPathComponent
+        sourceRelativePath = sourceURL?.lastPathComponent
         self.status = status
         self.message = message
         createdAt = Date()
@@ -56,10 +58,61 @@ actor FlowAIHistoryStore {
         try encoder.encode(current).write(to: historyURL(), options: .atomic)
     }
 
-    func delete(_ id: UUID) throws {
+    func delete(_ id: UUID, removingOutput: Bool = true) throws {
         var current = try records()
+        if let record = current.first(where: { $0.id == id }), removingOutput {
+            try removeManagedFile(record.outputRelativePath)
+        }
         current.removeAll { $0.id == id }
         try encoder.encode(current).write(to: historyURL(), options: .atomic)
+    }
+
+    func deleteAll(removingOutputs: Bool = true) throws {
+        let current = try records()
+        if removingOutputs {
+            for record in current {
+                try removeManagedFile(record.outputRelativePath)
+            }
+        }
+        try encoder.encode([FlowAIActivityRecord]()).write(to: historyURL(), options: .atomic)
+    }
+
+    func sourceURL(for record: FlowAIActivityRecord) throws -> URL? {
+        guard let name = record.sourceRelativePath else { return nil }
+        return try managedURL(for: name)
+    }
+
+    func cleanupOrphanedOutputs(keeping recordIDs: Set<UUID>) throws -> Int {
+        let current = try records()
+        let retained = Set(current.filter { recordIDs.contains($0.id) }.compactMap(\.outputRelativePath))
+        let directory = try FlowAIExportService.outputDirectory()
+        let files = try fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        var removed = 0
+        for file in files where !file.lastPathComponent.hasPrefix("source-") && !retained.contains(file.lastPathComponent) {
+            try removeManagedFile(file.lastPathComponent)
+            removed += 1
+        }
+        return removed
+    }
+
+    private func removeManagedFile(_ name: String?) throws {
+        guard let name else { return }
+        let url = try managedURL(for: name)
+        if fileManager.fileExists(atPath: url.path) {
+            try fileManager.removeItem(at: url)
+        }
+    }
+
+    private func managedURL(for name: String) throws -> URL {
+        guard !name.isEmpty, URL(fileURLWithPath: name).lastPathComponent == name else {
+            throw CocoaError(.fileWriteInvalidFileName)
+        }
+        let root = try FlowAIExportService.outputDirectory().standardizedFileURL
+        let candidate = root.appendingPathComponent(name).standardizedFileURL
+        guard candidate.deletingLastPathComponent() == root else {
+            throw CocoaError(.fileWriteInvalidFileName)
+        }
+        return candidate
     }
 
     private func historyURL() throws -> URL {
