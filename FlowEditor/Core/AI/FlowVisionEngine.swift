@@ -1,7 +1,8 @@
 import AVFoundation
 import CoreImage
 import CoreImage.CIFilterBuiltins
-import ImageIO\nimport CoreVideo
+import ImageIO
+import CoreVideo
 import UIKit
 import Vision
 
@@ -198,7 +199,7 @@ actor FlowVisionEngine {
         faceQualityRequest.inputFaceObservations = faceRequest.results ?? []
         if !(faceRequest.results ?? []).isEmpty {
             try handler.perform([faceQualityRequest])
-            result.faceCaptureQuality = (faceQualityRequest.results ?? []).compactMap { $0.faceCaptureQuality.map(Double.init) }
+            result.faceCaptureQuality = (faceQualityRequest.results ?? []).compactMap { $0.faceCaptureQuality.map { Double($0) } }
         }
 
         let attentionRequest = VNGenerateAttentionBasedSaliencyImageRequest()
