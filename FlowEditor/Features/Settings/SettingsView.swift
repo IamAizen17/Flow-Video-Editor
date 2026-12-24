@@ -33,7 +33,7 @@ struct SettingsView: View {
     @AppStorage("flow.customization.accent") private var customizationAccent = "#FF5A79"
     @AppStorage("flow.customization.reduceMotion") private var reduceMotion = false
     @AppStorage("flow.customization.haptics") private var interfaceHaptics = true
-    @State private var expandedSettingsSections: Set<String> = ["CREATE · PROJECT DEFAULTS", "CUSTOMIZE · APPEARANCE", "APP CUSTOMIZATION", "EDIT · EDITOR BEHAVIOR"]
+    @State private var expandedSettingsSections: Set<String> = ["PROJECT DEFAULTS", "APP CUSTOMIZATION"]
     @State private var showingPurgePreviewCache = false
     @State private var showingPurgeAllCaches = false
     @State private var showingSupport = false
@@ -50,11 +50,11 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Settings").font(.system(size: 22, weight: .bold)).foregroundStyle(FlowTheme.primaryText)
-                    Text("Preferences, storage, diagnostics and application information.")
+                    Text("Make FLOW work the way you do. Configure your workspace, editor and app.")
                         .font(.system(size: 10)).foregroundStyle(FlowTheme.secondaryText)
                 }
 
-                section("CREATE · PROJECT DEFAULTS", "Starting settings for every new composition.") {
+                section("PROJECT DEFAULTS", "Default format, resolution, frame rate and canvas background.") {
                     settingRow("Aspect Ratio", detail: "Default composition shape") {
                         Picker("Aspect Ratio", selection: $aspect) {
                             ForEach(["16:9", "9:16", "4:5", "1:1", "4:3", "Custom"], id: \.self) { Text($0).tag($0) }
@@ -97,7 +97,7 @@ struct SettingsView: View {
                     }
                 }
 
-                section("EXPORT · OUTPUT", "Choose how completed video renders are saved.") {
+                section("EXPORT", "Choose where completed renders are saved.") {
                     Toggle(isOn: $autoSaveRendersToPhotos) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Automatically save renders to Photos")
@@ -111,7 +111,7 @@ struct SettingsView: View {
                     .tint(FlowTheme.accent)
                 }
 
-                section("CUSTOMIZE · APPEARANCE", "Choose the workspace appearance and interface colours.") {
+                section("APPEARANCE", "Choose a preset theme or define your own interface palette.") {
                     VStack(alignment: .leading, spacing: 9) {
                         ForEach(["Flow Default", "White Theme", "Dark Theme (OLED)", "Eye Protection", "Custom"], id: \.self) { option in
                             Button { theme = option } label: {
@@ -142,7 +142,7 @@ struct SettingsView: View {
                     }
                 }
 
-                section("APP CUSTOMIZATION", "Personalize typography, interface spacing, colours and motion.") {
+                section("APP CUSTOMIZATION", "Typography, accent colours, density, motion and interaction preferences.") {
                     settingRow("Interface Font", detail: "Choose an installed iOS font family") {
                         Picker("Interface Font", selection: $interfaceFontFamily) {
                             Text("System").tag("System")
@@ -233,7 +233,7 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                 }
 
-                section("EDIT · EDITOR BEHAVIOR", "Timeline interaction, language and feedback preferences.") {
+                section("EDITOR", "Timeline behavior, language and editing feedback.") {
                     Toggle(isOn: $showAllLayersWhenSelected) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Show All Layers")
@@ -284,7 +284,7 @@ struct SettingsView: View {
                 }
 
 
-                section("PLAYBACK · PERFORMANCE", "Preview quality, caching and live device memory.") {
+                section("PLAYBACK & PERFORMANCE", "Preview caching, memory usage and device performance.") {
                     Toggle(isOn: $cacheFramesWhenIdle) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Cache Frames When Idle")
@@ -350,7 +350,7 @@ struct SettingsView: View {
                     }
                 }
 
-                section("MANAGE · STORAGE & CACHE", "Project data and disposable preview resources.") {
+                section("STORAGE & CACHE", "Manage project storage and disposable preview resources.") {
                     settingRow("Project Storage", detail: "Manifests and imported media") {
                         Text(formattedSize(store.storageSize()))
                             .font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(FlowTheme.accent)
@@ -386,7 +386,7 @@ struct SettingsView: View {
                     }
                 }
 
-                section("SYSTEM · DIAGNOSTICS", "Run local CPU, GPU and memory checks.") {
+                section("DIAGNOSTICS", "Run local CPU, GPU and memory checks.") {
                     diagnosticRow("Run CPU Test", detail: "Measure a local processor workload", symbol: "cpu",
                                   running: isRunningCPU, result: cpuResult) { runCPUTest() }
                     divider
@@ -409,7 +409,7 @@ struct SettingsView: View {
                         .font(.system(size: 10)).foregroundStyle(FlowTheme.subtleText)
                 }
 
-                section("ABOUT · SUPPORT", "Version information, release notes and assistance.") {
+                section("ABOUT & SUPPORT", "Version information, release notes and assistance.") {
                     settingRow("Version", detail: "Flow Editor") {
                         Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0").font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(FlowTheme.accent)
                     }
