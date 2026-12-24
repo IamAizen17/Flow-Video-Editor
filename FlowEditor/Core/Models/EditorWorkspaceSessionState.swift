@@ -17,6 +17,7 @@ struct EditorWorkspaceSessionState: Codable, Equatable {
     var previewPanY: Double
     var selectedTool: String
     var workspaceMode: String
+    var activePanel: String
 
     init(
         projectID: UUID,
@@ -30,7 +31,8 @@ struct EditorWorkspaceSessionState: Codable, Equatable {
         previewScaleMode: String,
         previewPanOffset: CGSize,
         selectedTool: String,
-        workspaceMode: String
+        workspaceMode: String,
+        activePanel: String
     ) {
         self.projectID = projectID
         self.activeCompositionID = activeCompositionID
@@ -49,5 +51,6 @@ struct EditorWorkspaceSessionState: Codable, Equatable {
         self.previewPanY = previewPanOffset.height.isFinite ? previewPanOffset.height : 0
         self.selectedTool = selectedTool
         self.workspaceMode = workspaceMode
+        self.activePanel = activePanel
     }
 }
