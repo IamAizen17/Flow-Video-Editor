@@ -71,3 +71,8 @@ Time Remapping is a layer-level property, not an effect. The panel enables/disab
 - The compact workspace allocates 40% of the measured workspace height to the timeline by default, bounded by the preview's minimum usable height and the timeline's minimum row height. The measured area excludes the active bottom dock because the dock is part of the vertical layout, not an overlay hiding timeline rows. At the 700-point layout test size this reduces preview-region height by more than 30% against the previous 19% timeline allocation. The preview canvas uses minimal vertical inset, preserves composition aspect ratio, remains centred and clips zoom overflow to its own region.
 - The ruler uses labeled major ticks, intermediate subdivisions and fine ticks with density derived from points-per-second. Marker pins remain frame-aligned and use their own color without changing the authoritative time mapping.
 - Transport controls are icon-first and unboxed. Undo/redo, frame stepping and marker/view actions retain accessible labels and their existing command behavior.
+
+
+## Playback zoom and follow-mode ownership (2026-12-24)
+
+During playback, timeline pinch zoom anchors at the playhead centre and restores centred follow mode after each zoom update. Direct horizontal pan remains a scrub/navigation action that pauses playback and transfers viewport ownership to the user. This prevents a pinch gesture from silently switching playback back to a moving playhead.
