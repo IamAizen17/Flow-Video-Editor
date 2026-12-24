@@ -1796,6 +1796,7 @@ struct TimelinePanel: View {
             layout: layout,
             isMultiSelectEnabled: $isKeyframeMultiSelectEnabled,
             selectedKeyframeIDs: $selectedKeyframeIDs,
+            selectedKeyframeProperty: $selectedKeyframeProperty,
             onSeek: onSeek
         )
     }
