@@ -2,7 +2,7 @@
 
 **Design direction:** Technical, compact, mobile-first, adaptive  
 **Accent:** Electric blue  
-**Platforms:** iPhone and iPad, iOS/iPadOS 16.0 minimum  
+**Platforms:** iPhone and iPad, iOS/iPadOS 17.0 minimum  
 **Implementation:** Native SwiftUI  
 **Normative references:** docs/References/
 
