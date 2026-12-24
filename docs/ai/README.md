@@ -15,7 +15,8 @@ Adding an output to a project copies it into that project's Media directory and 
 
 ## Current implementation
 
-- `Features/AI/AIWorkspaceView.swift`: tool catalogue, categories, source selection, processing UI, preview, history and export actions.
+- `Features/AI/AIWorkspaceView.swift`: tool catalogue, categories, source selection, processing UI, preview, retryable history and export actions.
+- `Features/AI/FlowAIAdvancedWorkspaceView.swift`: dedicated optical-flow, similarity, registration, tracking, trajectory, Core ML, lens-smudge, person-instance, document-scan and live-scanner workflows.
 - `Core/AI/FlowVisionModels.swift`: typed normalized observations and video report models.
 - `Core/AI/FlowVisionEngine.swift`: still-image segmentation, OCR, classification, face analysis, barcode detection, rectangle/document/contour/horizon detection, human/animal pose, saliency, aesthetics, feature-print comparison and optical flow.
 - `Core/AI/FlowVisionVideoTracker.swift`: bounded manual-ROI object tracking across sampled video frames.
@@ -23,7 +24,7 @@ Adding an output to a project copies it into that project's Media directory and 
 - `docs/ai/advanced-vision-task.md`: advanced engine and UI acceptance checklist.
 - `Core/AI/FlowVisionVideoCutoutExporter.swift`: frame-by-frame person segmentation and transparent HEVC-with-alpha MOV export.
 - `Core/AI/FlowAIExportService.swift`: PNG/JSON output files and Photos save operations.
-- `Core/AI/FlowAIHistoryStore.swift`: persistent bounded activity history.
+- `Core/AI/FlowAIHistoryStore.swift`: persistent bounded activity history, source restoration for retry, per-item/bulk deletion, and managed-output cleanup.
 - `ProjectStore.addGeneratedMedia`: project media-bin import without timeline mutation.
 
 ## Export formats and limitations
@@ -38,6 +39,6 @@ Adding an output to a project copies it into that project's Media directory and 
 
 ## Availability and privacy
 
-The deployment target is iOS/iPadOS 17. Newer APIs and device-specific encoder support must be availability/capability checked. Lens-smudge detection is gated to iOS 26+ and supported hardware (A14 Bionic or M1 and later). Optical flow is resource-intensive and is sampled into a bounded vector grid. Apple Vision runs locally; selected source media is copied into app-owned temporary storage for video processing. Original media is never overwritten.
+The deployment target is iOS/iPadOS 17. Newer APIs and device-specific encoder support must be availability/capability checked. Image aesthetics is blocked below iOS 18 with an in-app update notice. Lens-smudge detection is gated to iOS 26+ and supported hardware (A14 Bionic or M1 and later). Live DataScanner requires A12 Bionic or later and camera availability. Optical flow is resource-intensive and is sampled into a bounded vector grid. Apple Vision runs locally; selected source media is copied into app-owned temporary storage for video processing. Original media is never overwritten.
 
 Vision does not provide speech transcription, generative fill, generative video, denoising or super-resolution. Those require separate frameworks/models and are outside this Apple Vision engine.
