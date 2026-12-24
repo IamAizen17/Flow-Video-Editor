@@ -1258,12 +1258,12 @@ struct EditorWorkspaceView: View {
 
     private func handleScenePhase(_ phase: ScenePhase) {
         if phase == .inactive {
-            saveWorkspaceSession()
             if isTimelineGestureTransactionActive {
                 cancelPendingHistoryTransaction()
             } else {
                 commitPendingHistoryTransaction()
             }
+            saveWorkspaceSession()
             projectAutosaveTask?.cancel()
             projectAutosaveTask = nil
             compositionSideEffectTask?.cancel()
@@ -1273,12 +1273,12 @@ struct EditorWorkspaceView: View {
                 await store.flushPendingSaves(project)
             }
         } else if phase == .background {
-            saveWorkspaceSession()
             if isTimelineGestureTransactionActive {
                 cancelPendingHistoryTransaction()
             } else {
                 commitPendingHistoryTransaction()
             }
+            saveWorkspaceSession()
             projectAutosaveTask?.cancel()
             projectAutosaveTask = nil
             compositionSideEffectTask?.cancel()
@@ -4031,13 +4031,17 @@ struct EditorWorkspaceView: View {
         historyCommitTask?.cancel()
         historyCommitTask = nil
         isTimelineGestureTransactionActive = false
-        guard let snapshot = pendingHistorySnapshot else { return }
+        guard let snapshot = pendingHistorySnapshot else {
+            saveWorkspaceSession()
+            return
+        }
         pendingHistorySnapshot = nil
         let projectChanged = project != snapshot
         project = snapshot
         lastHistoryProject = snapshot
         isApplyingHistory = false
         store.save(snapshot)
+        saveWorkspaceSession()
         if projectChanged {
             refreshAudioMix()
             refreshCompositionPreview(idle: false)
