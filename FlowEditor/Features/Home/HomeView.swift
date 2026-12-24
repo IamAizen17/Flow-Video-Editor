@@ -114,10 +114,7 @@ struct HomeView: View {
                 } else {
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(recentProjects) { project in
-                            Button { onOpen(project) } label: {
-                                HomeProjectRow(project: project)
-                            }
-                            .buttonStyle(.plain)
+                            HomeProjectRow(project: project) { onOpen(project) }
                         }
                     }
                 }
@@ -140,9 +137,10 @@ struct HomeView: View {
 
 private struct HomeProjectRow: View {
     let project: EditorProject
+    let onOpen: () -> Void
 
-    private func relativeLabel(referenceDate: Date) -> String {
-        let seconds = max(0, Int(referenceDate.timeIntervalSince(project.modifiedAt)))
+    private func relativeLabel() -> String {
+        let seconds = max(0, Int(Date.now.timeIntervalSince(project.modifiedAt)))
         if seconds < 60 { return "Just now" }
         if seconds < 3_600 {
             let minutes = max(1, seconds / 60)
@@ -155,37 +153,43 @@ private struct HomeProjectRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ProjectThumbnail(project: project, height: 108)
-                .frame(maxWidth: .infinity)
-                .frame(height: 108)
+        let compact = UserDefaults.standard.string(forKey: "flow.customization.density") == "Compact"
+        HStack(spacing: compact ? 7 : 10) {
+            ProjectThumbnail(project: project, height: compact ? 64 : 76)
+                .frame(width: compact ? 92 : 104, height: compact ? 64 : 76)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .overlay(alignment: .topTrailing) {
                     Text(project.aspectRatioLabel)
-                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .font(.system(size: 8, weight: .bold, design: .monospaced))
                         .foregroundStyle(.white)
-                        .padding(.horizontal, 8).padding(.vertical, 5)
-                        .background(.black.opacity(0.58), in: Capsule()).padding(8)
+                        .padding(.horizontal, 6).padding(.vertical, 4)
+                        .background(.black.opacity(0.62), in: Capsule()).padding(5)
                 }
-            HStack(alignment: .center, spacing: 10) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(project.name).font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(FlowTheme.primaryText).lineLimit(1)
-                    Text("\(project.width) × \(project.height)")
-                        .font(.system(size: 9, weight: .medium, design: .monospaced))
-                        .foregroundStyle(FlowTheme.secondaryText)
+            VStack(alignment: .leading, spacing: compact ? 2 : 4) {
+                Text(project.name).font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(FlowTheme.primaryText).lineLimit(1)
+                Text("\(project.width) × \(project.height)")
+                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                    .foregroundStyle(FlowTheme.secondaryText)
+                Text(relativeLabel()).font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(FlowTheme.subtleText)
+                Button(action: onOpen) {
+                    HStack(spacing: 5) {
+                        Text("Open Project")
+                        Image(systemName: "arrow.up.right")
+                    }
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(FlowTheme.accent)
+                    .padding(.top, 2)
                 }
-                Spacer(minLength: 4)
-                VStack(alignment: .trailing, spacing: 4) {
-                    Text(relativeLabel(referenceDate: .now))
-                        .font(.system(size: 9, weight: .semibold)).foregroundStyle(FlowTheme.accent)
-                    Image(systemName: "arrow.up.right")
-                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(FlowTheme.subtleText)
-                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Open \(project.name)")
             }
+            Spacer(minLength: 0)
         }
-        .padding(10)
-        .background(LinearGradient(colors: [FlowTheme.surface, FlowTheme.elevated.opacity(0.72)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(FlowTheme.separator, lineWidth: 0.9))
+        .padding(compact ? 7 : 9)
+        .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(FlowTheme.separator, lineWidth: 0.8))
         .contentShape(Rectangle())
     }
 }
