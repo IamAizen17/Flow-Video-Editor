@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// UI-only editor context stored separately from the serialized project document.
