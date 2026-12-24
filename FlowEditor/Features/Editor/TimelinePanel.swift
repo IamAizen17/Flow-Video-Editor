@@ -334,6 +334,7 @@ struct TimelinePanel: View {
         }
         .modifier(TimelinePinchZoomModifier(viewport: $viewport, interactionController: $interactionController, leadingInset: Double(labelWidth), trailingInset: Double(reorderControlWidth)))
         .background(FlowTheme.background)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("editor.timeline.panel")
         .alert("Go to Timecode", isPresented: $showingTimecodePrompt) {
             TextField("HH:MM:SS:FF", text: $timecodeInput)
