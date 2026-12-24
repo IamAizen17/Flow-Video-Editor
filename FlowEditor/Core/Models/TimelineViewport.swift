@@ -299,7 +299,8 @@ struct TimelineViewportTransform: Equatable {
 enum TimelineRulerMetrics {
     static func tickInterval(pointsPerSecond: Double, frameRate: Int, minimumSpacing: Double = 64) -> Double {
         let scale = pointsPerSecond.isFinite ? max(pointsPerSecond, 0.001) : 0.001
-        let spacing = minimumSpacing.isFinite ? max(minimumSpacing, 1) : 64
+        let defaultSpacing = Double(EditorWorkspaceLayoutMetrics.rulerMinimumLabelSpacing)
+        let spacing = minimumSpacing.isFinite ? max(minimumSpacing, defaultSpacing) : defaultSpacing
         let requiredSeconds = spacing / scale
         let fps = Double(TimelineTimebase.normalizedFrameRate(frameRate))
         let requiredFrames = max(requiredSeconds * fps, 1)
