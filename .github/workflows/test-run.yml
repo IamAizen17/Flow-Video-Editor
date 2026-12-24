@@ -136,11 +136,26 @@ jobs:
           else
             echo "No XCTest result bundle was produced."
           fi
-      - name: Upload XCTest result bundle
+      - name: Export UI screenshot attachments
+        if: always()
+        run: |
+          RESULT_BUNDLE="$RUNNER_TEMP/FlowEditor-TestResults.xcresult"
+          SCREENSHOT_DIR="$RUNNER_TEMP/FlowEditor-UI-Screenshots"
+          if [ -d "$RESULT_BUNDLE" ]; then
+            mkdir -p "$SCREENSHOT_DIR"
+            if ! xcrun xcresulttool export attachments --path "$RESULT_BUNDLE" --output-path "$SCREENSHOT_DIR"; then
+              echo "Screenshot export was unavailable; the xcresult bundle is retained."
+            fi
+          else
+            echo "No XCTest result bundle was produced."
+          fi
+      - name: Upload XCTest result bundle and screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: flow-ios-xctest-results
-          path: ${{ runner.temp }}/FlowEditor-TestResults.xcresult
+          path: |
+            ${{ runner.temp }}/FlowEditor-TestResults.xcresult
+            ${{ runner.temp }}/FlowEditor-UI-Screenshots
           if-no-files-found: ignore
           retention-days: 7
