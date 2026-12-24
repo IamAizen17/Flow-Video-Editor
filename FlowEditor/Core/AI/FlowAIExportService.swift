@@ -52,7 +52,11 @@ enum FlowAIExportService {
 
     static func saveToPhotos(_ url: URL) async throws {
         guard FileManager.default.fileExists(atPath: url.path) else { throw FlowAIExportError.missingOutput }
-        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+        let status: PHAuthorizationStatus = await withCheckedContinuation { continuation in
+            PHPhotoLibrary.requestAuthorization(for: .addOnly) { value in
+                continuation.resume(returning: value)
+            }
+        }
         guard status == .authorized else { throw FlowAIExportError.photoPermissionDenied }
 
         try await withCheckedThrowingContinuation { continuation in
