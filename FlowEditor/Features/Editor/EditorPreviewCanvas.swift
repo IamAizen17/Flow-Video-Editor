@@ -256,6 +256,9 @@ struct EditorPreviewCanvas: View {
                 .frame(width: canvasMetrics.size.width, height: canvasMetrics.size.height)
                 .offset(x: boundedPanOffset.width, y: boundedPanOffset.height)
                 .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Composition canvas")
+                .accessibilityIdentifier("editor.preview.composition")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .gesture(
                     MagnificationGesture()
