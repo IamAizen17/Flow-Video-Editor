@@ -7,7 +7,7 @@
 > **Design direction:** Alight Motion's layer-first mobile workflow and observable interaction patterns, expressed through Flow's own visual identity and native components.
 > **Rule:** Match documented behaviour. Where the research does not establish exact dimensions or gestures, capture the current reference app before deciding. Never invent parity.
 >
-> **Status:** P0 workspace has been device-tested and accepted by the user. Formal CI/reference verification remains pending where indicated; P1 implementation is in progress.
+> **Status:** P0 workspace has been device-tested and accepted by the user. P1 implementation is in progress. P2 audit confirms substantial existing transform/keyframe foundations, but the P2 completion gate is not met. P2 work is now active; do not begin P3 until every P2 item and its verification gate is complete.
 
 **Checklist states:** [ ] not started; [~] implemented, verification pending; [x] verified.
 
@@ -166,17 +166,19 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 # P2 - Move & Transform and keyframes
 
-- [ ] **FLOW-P2-001** Implement a dedicated Move & Transform editing surface rather than a generic settings list.
-- [ ] **FLOW-P2-002** Provide position X/Y (and Z only for supported 3D objects), scale, rotation, and anchor/pivot controls.
-- [ ] **FLOW-P2-003** Provide direct-manipulation touch surface and numeric entry backed by the same property mutation API.
+- [~] **FLOW-P2-001** Implement a dedicated Move & Transform editing surface rather than a generic settings list.
+- [~] **FLOW-P2-002** Provide position X/Y (and Z only for supported 3D objects), scale, rotation, and anchor/pivot controls.
+- [~] **FLOW-P2-003** Provide direct-manipulation touch surface and numeric entry backed by the same property mutation API.
 - [ ] **FLOW-P2-004** Implement transform handles and snapping guides in the preview.
 - [ ] **FLOW-P2-005** Implement property-specific timeline lanes with keyframe markers and current-property distinction.
-- [ ] **FLOW-P2-006** Add, move, delete, copy, paste, and multi-select keyframes.
-- [ ] **FLOW-P2-007** Implement auto-key policy and clear visual states for keyed, interpolated, and static values.
+- [~] **FLOW-P2-006** Add, move, delete, copy, paste, and multi-select keyframes.
+- [~] **FLOW-P2-007** Implement auto-key policy and clear visual states for keyed, interpolated, and static values.
 - [ ] **FLOW-P2-008** Store typed keyframe values and deterministic interpolation in the project model.
-- [ ] **FLOW-P2-009** Support per-segment interpolation data and independent easing for adjacent keyframe pairs.
-- [ ] **FLOW-P2-010** Ensure property edits update preview, timeline, history, persistence, and export consistently.
-- [ ] **FLOW-P2-011** Add tests for transform coordinate conversion, keyframe editing, serialization, and undo/redo.
+- [~] **FLOW-P2-009** Support per-segment interpolation data and independent easing for adjacent keyframe pairs.
+- [~] **FLOW-P2-010** Ensure property edits update preview, timeline, history, persistence, and export consistently.
+- [~] **FLOW-P2-011** Add tests for transform coordinate conversion, keyframe editing, serialization, and undo/redo.
+
+> **P2 audit:** `LayerTransformPanel` already provides Move/Rotate/Scale/Skew/Anchor controls, numeric readouts, a position trackpad, auto-keyframe support and keyframe toggling. `TimelineGraphEngine` already evaluates vector-valued keyframes with per-segment Bezier/easing metadata. `TimelinePanel` already supports keyframe selection, drag/multi-drag, snapping, copy, paste and delete, and `EditorWorkspaceView` routes edits through project mutation, history and save paths. These foundations are partial implementations, not P2 completion. Remaining implementation focus: canvas transform bounds/handles with a shared coordinate conversion and snapping guides; independently visible property lanes; a typed property/value contract that preserves legacy project decoding; and end-to-end tests proving preview/export, persistence and undo/redo parity.
 
 ### P2 completion gate
 
