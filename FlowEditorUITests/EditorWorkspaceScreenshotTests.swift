@@ -1,0 +1,93 @@
+import XCTest
+
+@MainActor
+final class EditorWorkspaceScreenshotTests: XCTestCase {
+    func testWorkspaceFitsPortraitAndLandscapeAndCapturesScreenshots() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-flow.onboarding.completed", "YES"]
+        app.launch()
+
+        let createProject = app.buttons["New project"]
+        XCTAssertTrue(createProject.waitForExistence(timeout: 20), "The home navigation dock did not appear.")
+        createProject.tap()
+
+        let projectName = app.textFields["Untitled Project"]
+        XCTAssertTrue(projectName.waitForExistence(timeout: 10), "The new-project sheet did not appear.")
+        projectName.tap()
+        projectName.typeText("P0 Workspace")
+
+        let createComposition = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS[c] %@", "Create Composition")
+        ).firstMatch
+        XCTAssertTrue(createComposition.waitForExistence(timeout: 10), "The create-composition action is unavailable.")
+        createComposition.tap()
+
+        let preview = element("editor.preview.canvas", in: app)
+        let transport = element("editor.transport", in: app)
+        let timelineHeader = element("editor.timeline.header", in: app)
+        let timeline = element("editor.timeline.panel", in: app)
+        let bottomDock = element("editor.bottomDock", in: app)
+
+        XCTAssertTrue(preview.waitForExistence(timeout: 25), "The editor preview did not load.")
+        XCTAssertTrue(transport.waitForExistence(timeout: 10), "The transport row is missing.")
+        XCTAssertTrue(timelineHeader.waitForExistence(timeout: 10), "The timeline header is missing.")
+        XCTAssertTrue(timeline.waitForExistence(timeout: 10), "The timeline panel is missing.")
+        XCTAssertTrue(bottomDock.waitForExistence(timeout: 10), "The editor bottom dock is missing.")
+
+        assertWorkspaceDoesNotOverlap(
+            preview: preview,
+            transport: transport,
+            timelineHeader: timelineHeader,
+            timeline: timeline,
+            bottomDock: bottomDock
+        )
+        attachScreenshot(named: "Flow-Editor-Portrait", from: app)
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let landscapeExpectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in
+                app.windows.firstMatch.frame.width > app.windows.firstMatch.frame.height
+            },
+            object: nil
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [landscapeExpectation], timeout: 10), .completed)
+
+        assertWorkspaceDoesNotOverlap(
+            preview: preview,
+            transport: transport,
+            timelineHeader: timelineHeader,
+            timeline: timeline,
+            bottomDock: bottomDock
+        )
+        attachScreenshot(named: "Flow-Editor-Landscape", from: app)
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(identifier: identifier)
+            .firstMatch
+    }
+
+    private func assertWorkspaceDoesNotOverlap(
+        preview: XCUIElement,
+        transport: XCUIElement,
+        timelineHeader: XCUIElement,
+        timeline: XCUIElement,
+        bottomDock: XCUIElement
+    ) {
+        XCTAssertGreaterThan(preview.frame.height, 0, "The composition preview has no usable height.")
+        XCTAssertGreaterThanOrEqual(timeline.frame.height, 25, "The timeline does not have enough height to show its ruler.")
+        XCTAssertLessThanOrEqual(preview.frame.maxY, transport.frame.minY + 1, "The preview overlaps the transport.")
+        XCTAssertLessThanOrEqual(transport.frame.maxY, timelineHeader.frame.minY + 1, "The transport overlaps the timeline header.")
+        XCTAssertLessThanOrEqual(timelineHeader.frame.maxY, timeline.frame.minY + 1, "The timeline header overlaps the timeline.")
+        XCTAssertLessThanOrEqual(timeline.frame.maxY, bottomDock.frame.minY + 1, "The bottom dock covers timeline rows.")
+    }
+
+    private func attachScreenshot(named name: String, from app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}
