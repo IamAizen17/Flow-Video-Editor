@@ -48,6 +48,7 @@ struct FlowAIAdvancedWorkspaceView: View {
     @State private var statusMessage: String?
     @State private var isProcessing = false
     @State private var isSaving = false
+    @State private var processingTask: Task<Void, Never>?
     @State private var showingVideoImporter = false
     @State private var showingModelImporter = false
     @State private var showingDocumentScanner = false
@@ -106,6 +107,9 @@ struct FlowAIAdvancedWorkspaceView: View {
                         HStack(spacing: 9) {
                             ProgressView().tint(FlowTheme.accent)
                             Text("Running Vision analysis…").font(.system(size: 10, weight: .medium)).foregroundStyle(FlowTheme.secondaryText)
+                            Spacer()
+                            Button("Cancel") { processingTask?.cancel() }
+                                .font(.system(size: 9, weight: .semibold)).foregroundStyle(.red)
                         }
                         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                         .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 9))
@@ -152,6 +156,7 @@ struct FlowAIAdvancedWorkspaceView: View {
         }
         .tint(FlowTheme.accent)
         .task { await restoreSourceIfNeeded() }
+        .onDisappear { processingTask?.cancel() }
     }
 
     private var header: some View {
@@ -440,7 +445,7 @@ struct FlowAIAdvancedWorkspaceView: View {
         statusMessage = nil
         outputURL = nil
         outputText = nil
-        Task {
+        processingTask = Task {
             do {
                 let url: URL
                 let summary: String
@@ -533,7 +538,7 @@ struct FlowAIAdvancedWorkspaceView: View {
                     toolName: tool.title,
                     sourceName: primarySource?.lastPathComponent ?? "Camera capture",
                     outputURL: nil,
-                    status: .failed,
+                    status: error is CancellationError ? .cancelled : .failed,
                     message: error.localizedDescription,
                     sourceURL: primarySource,
                     secondarySourceURL: secondarySource
@@ -682,6 +687,8 @@ struct FlowAIAdvancedWorkspaceView: View {
         personInstances = []
         selectedPersonIndices = []
         opticalFlowVectors = []
+        liveRecognizedItems = []
+        scannedPages = []
     }
 }
 
