@@ -4,7 +4,7 @@ import ImageIO
 import UIKit
 import Vision
 
-enum FlowVisionError: LocalizedError {
+enum FlowVisionError: LocalizedError, Equatable {
     case unsupportedImage
     case noPersonDetected
     case maskGenerationFailed
@@ -24,25 +24,28 @@ enum FlowVisionError: LocalizedError {
 actor FlowVisionService {
     private let imageContext = CIContext(options: [.cacheIntermediates: false])
 
-    func createPersonCutout(from image: UIImage) throws -> UIImage {
+    func createPersonCutout(from image: UIImage) async throws -> UIImage {
+        try Task.checkCancellation()
         guard let cgImage = image.cgImage else { throw FlowVisionError.unsupportedImage }
 
         let request = VNGeneratePersonSegmentationRequest()
         request.qualityLevel = .balanced
         request.outputPixelFormat = kCVPixelFormatType_OneComponent8
 
-        let handler = VNImageRequestHandler(
-            cgImage: cgImage,
-            orientation: Self.cgOrientation(for: image.imageOrientation),
-            options: [:]
-        )
+        let orientation = Self.cgOrientation(for: image.imageOrientation)
+        let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
         try handler.perform([request])
+        try Task.checkCancellation()
 
         guard let observation = request.results?.first else {
             throw FlowVisionError.noPersonDetected
         }
 
-        let source = CIImage(cgImage: cgImage)
+        let orientedSource = CIImage(cgImage: cgImage).oriented(forExifOrientation: Int32(orientation.rawValue))
+        let source = orientedSource.transformed(by: CGAffineTransform(
+            translationX: -orientedSource.extent.minX,
+            y: -orientedSource.extent.minY
+        ))
         let rawMask = CIImage(cvPixelBuffer: observation.pixelBuffer)
         guard rawMask.extent.width > 0, rawMask.extent.height > 0 else {
             throw FlowVisionError.maskGenerationFailed
