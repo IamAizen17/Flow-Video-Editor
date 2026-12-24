@@ -37,7 +37,7 @@ struct AppRootView: View {
                     switch selectedSection {
                     case .home: HomeView(onCreate: presentNewProject, onOpen: openProject, onOpenAI: { selectedSection = .ai }, onOpenProjects: { selectedSection = .projects })
                     case .projects: ProjectsView(onOpen: openProject, selectedProjectIDs: $selectedProjectIDs)
-                    case .ai: AIFeaturesView()
+                    case .ai: AIWorkspaceView()
                     case .settings: SettingsView()
                     }
                 }
@@ -241,43 +241,6 @@ struct AppRootView: View {
         activeProject = project
     }
 }
-
-private struct AIFeaturesView: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 9) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(FlowTheme.accent)
-                    .frame(width: 34, height: 34)
-                    .background(FlowTheme.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("AI Features")
-                        .font(.system(size: 17, weight: .bold))
-                        .foregroundStyle(FlowTheme.primaryText)
-                    Text("CREATIVE ASSISTANCE")
-                        .font(.system(size: 8, weight: .bold, design: .monospaced))
-                        .tracking(1)
-                        .foregroundStyle(FlowTheme.secondaryText)
-                }
-            }
-            Text("Intelligent editing tools are being developed for Flow Editor.")
-                .font(.system(size: 11))
-                .foregroundStyle(FlowTheme.secondaryText)
-            Text("COMING SOON")
-                .font(.system(size: 8, weight: .bold, design: .monospaced))
-                .tracking(1)
-                .foregroundStyle(FlowTheme.accent)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 6)
-                .background(FlowTheme.accent.opacity(0.10), in: Capsule())
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(FlowTheme.background)
-    }
-}
-
 
 private struct FlowBrandHeader: View {
     let onDeveloperMenuRequested: () -> Void
