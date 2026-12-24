@@ -2,6 +2,42 @@ import XCTest
 @testable import FlowEditor
 
 final class TimelineViewportModelTests: XCTestCase {
+
+    func testRulerTicksUseCollisionFreeOneTwoFiveIntervals() {
+        let cases: [(Double, Int)] = [
+            (34, 30),
+            (68, 30),
+            (136, 30),
+            (340, 30),
+            (1_000, 60)
+        ]
+
+        for (pointsPerSecond, frameRate) in cases {
+            let interval = TimelineRulerMetrics.tickInterval(
+                pointsPerSecond: pointsPerSecond,
+                frameRate: frameRate
+            )
+            XCTAssertGreaterThanOrEqual(interval * pointsPerSecond, 64 - 0.0001)
+            XCTAssertTrue(interval.isFinite)
+            XCTAssertGreaterThan(interval, 0)
+            let frames = interval * Double(frameRate)
+            XCTAssertEqual(frames, frames.rounded(), accuracy: 0.000001)
+        }
+    }
+
+    func testRulerTickSpacingHandlesInvalidGeometrySafely() {
+        XCTAssertEqual(
+            TimelineRulerMetrics.tickInterval(pointsPerSecond: .nan, frameRate: 0),
+            64,
+            accuracy: 0.000001
+        )
+        XCTAssertEqual(
+            TimelineRulerMetrics.tickInterval(pointsPerSecond: 1_000, frameRate: 30),
+            2.0 / 30.0,
+            accuracy: 0.000001
+        )
+    }
+
     func testPanChangesViewportWithoutMovingPlayhead() {
         var viewport = TimelineViewportModel(centerTime: 10, playheadFrame: 90)
         viewport.updateGeometry(laneWidth: 340, frameRate: 30, duration: 120)
