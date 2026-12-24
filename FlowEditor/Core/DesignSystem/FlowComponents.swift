@@ -67,7 +67,7 @@ struct FlowCompactIconButton: View {
     var isSelected = false
     var isDestructive = false
     var isDisabled = false
-    var size: CGFloat = 44
+    var size: CGFloat = 42
     let action: () -> Void
 
     var body: some View {
