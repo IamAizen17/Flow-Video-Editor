@@ -9,12 +9,7 @@ struct EditorTransformOverlayState: Equatable {
 
 enum TimelineTransformOverlayGeometry {
     static func normalizedAnchorPoint(for transform: TimelineTransform, compositionSize: CGSize) -> CGPoint {
-        let width = max(compositionSize.width, 1)
-        let height = max(compositionSize.height, 1)
-        return CGPoint(
-            x: 0.5 + CGFloat(transform.positionX) / width,
-            y: 0.5 - CGFloat(transform.positionY) / height
-        )
+        normalizedCenter(for: transform, compositionSize: compositionSize)
     }
 
     static func normalizedCenter(for transform: TimelineTransform, compositionSize: CGSize) -> CGPoint {
@@ -71,15 +66,19 @@ enum TimelineTransformOverlayGeometry {
         snapThreshold: CGFloat
     ) -> (transform: TimelineTransform, snappedX: Bool, snappedY: Bool) {
         var updated = transform
+        let width = max(compositionSize.width.isFinite ? compositionSize.width : 0, 1)
+        let height = max(compositionSize.height.isFinite ? compositionSize.height : 0, 1)
         let dx = translation.width.isFinite ? Double(translation.width) : 0
         let dy = translation.height.isFinite ? Double(translation.height) : 0
         updated.positionX += dx
         updated.positionY -= dy
         let threshold = Double(max(snapThreshold.isFinite ? snapThreshold : 0, 0))
-        let snappedX = abs(updated.positionX) <= threshold
-        let snappedY = abs(updated.positionY) <= threshold
-        if snappedX { updated.positionX = 0 }
-        if snappedY { updated.positionY = 0 }
+        let centerX = Double(width) * updated.anchorX + updated.positionX
+        let centerY = Double(height) * (1 - updated.anchorY) - updated.positionY
+        let snappedX = abs(centerX - Double(width) / 2) <= threshold
+        let snappedY = abs(centerY - Double(height) / 2) <= threshold
+        if snappedX { updated.positionX = Double(width) * (0.5 - updated.anchorX) }
+        if snappedY { updated.positionY = Double(height) * (0.5 - updated.anchorY) }
         return (updated, snappedX, snappedY)
     }
 
