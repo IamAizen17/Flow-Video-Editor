@@ -2599,6 +2599,7 @@ struct EditorWorkspaceView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(hasMarkerAtPlayhead ? "Remove marker at frame \(currentFrame)" : "Add marker at frame \(currentFrame)")
+                .accessibilityIdentifier("editor.addMarker")
 
                 Menu {
                     Button { selectedAssetID = project.media.first?.id; selectedAssetIDs = Set(project.media.first.map { [$0.id] } ?? []) } label: { Label("Select First Layer", systemImage: "square.stack") }
@@ -2613,6 +2614,7 @@ struct EditorWorkspaceView: View {
                         .frame(width: 30, height: 36)
                 }
                 .accessibilityLabel("Layer clipboard")
+                .accessibilityIdentifier("editor.layerClipboard")
 
                 Menu {
                     Picker("Canvas Scale", selection: $compositionPreviewScaleMode) {
@@ -2621,9 +2623,12 @@ struct EditorWorkspaceView: View {
                         Text("100%").tag(EditorPreviewScaleMode.actual)
                     }
                     .disabled(project.previewSettings.lockCompositionScale)
+                    .accessibilityIdentifier("editor.preview.scaleMode")
                     Toggle("Preview Navigation", isOn: $isPreviewNavigationEnabled)
+                        .accessibilityIdentifier("editor.preview.navigationToggle")
                         .disabled(selectedAssetID != nil || !selectedAssetIDs.isEmpty || project.previewSettings.lockCompositionScale)
                     Button("Reset Preview Position") { compositionPreviewPanOffset = .zero }
+                        .accessibilityIdentifier("editor.preview.resetPosition")
                     Picker("Preview Zoom", selection: $compositionScale) {
                         Text("25%").tag(0.25)
                         Text("50%").tag(0.50)
@@ -2632,6 +2637,7 @@ struct EditorWorkspaceView: View {
                         Text("200%").tag(2.0)
                     }
                     .disabled(project.previewSettings.lockCompositionScale)
+                    .accessibilityIdentifier("editor.preview.zoom")
                     Button("Reset to 100%") {
                         compositionPreviewScaleMode = .actual
                         compositionScale = 1.0
@@ -2657,6 +2663,7 @@ struct EditorWorkspaceView: View {
                         .frame(width: 30, height: 36)
                 }
                 .accessibilityLabel("Composition view")
+                .accessibilityIdentifier("editor.compositionView")
             }
             .frame(width: 100, alignment: .trailing)
         }
@@ -2690,6 +2697,7 @@ struct EditorWorkspaceView: View {
             PlaybackTimecodeView(currentTime: currentTime, playbackState: playbackDriver.state, frameRate: activeComposition?.frameRate ?? project.frameRate)
                 .font(.system(size: 9, weight: .medium, design: .monospaced))
                 .foregroundStyle(.white.opacity(0.75))
+                .accessibilityIdentifier("editor.timeline.timecode")
             Menu {
                 ForEach(TimelineWorkspaceMode.allCases, id: \.self) { mode in
                     Button {
@@ -2714,6 +2722,7 @@ struct EditorWorkspaceView: View {
                     .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 7))
             }
             .accessibilityLabel("Timeline size: \(timelineWorkspaceMode.rawValue)")
+            .accessibilityIdentifier("editor.timeline.sizeMode")
         }
         .padding(.horizontal, 13).padding(.vertical, 6)
         .frame(height: EditorWorkspaceLayoutMetrics.timelineHeaderHeight)
