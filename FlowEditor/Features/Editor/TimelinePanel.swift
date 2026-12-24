@@ -1172,7 +1172,7 @@ struct TimelinePanel: View {
                         Divider()
                         Button("Copy Selected Keyframes") {
                             let ids = selectedKeyframeIDs.isEmpty ? [keyframe.id] : selectedKeyframeIDs
-                            copiedTimelineKeyframes = rowKeyframes.filter { ids.contains($0.id) }
+                            copiedTimelineKeyframes = TimelineKeyframeEditing.copying(rowKeyframes, ids: Set(ids))
                         }
                         Button("Paste at Playhead") {
                             pasteTimelineKeyframes(into: asset.id, rowKeyframes: rowKeyframes, layerStartFrame: layerStart)
@@ -1668,25 +1668,20 @@ struct TimelinePanel: View {
 
     private func pasteTimelineKeyframes(into layerID: UUID, rowKeyframes: [TimelineKeyframe], layerStartFrame: Int) {
         guard !copiedTimelineKeyframes.isEmpty, !lockedAssetIDs.contains(layerID) else { return }
-        let origin = copiedTimelineKeyframes.map(\.frame).min() ?? 0
         let pasteFrame = TimelineKeyframeEditing.localFrame(
             compositionFrame: viewport.playheadFrame,
             layerStartFrame: layerStartFrame
         )
-        let pasted = copiedTimelineKeyframes.map { source -> TimelineKeyframe in
-            var copy = source
-            copy.id = UUID()
-            copy.frame = TimelineEngine.destinationFrame(startFrame: pasteFrame, offset: source.frame - origin)
-            return copy
-        }
-        let pastedIDs = Set(pasted.map(\.id))
-        let pastedFrames = Set(pasted.map { "\($0.property)|\($0.frame)" })
-        let retained = rowKeyframes.filter { !pastedFrames.contains("\($0.property)|\($0.frame)") }
-        let updated = TimelineKeyframeEditing.canonicalized(retained + pasted, preferring: pastedIDs)
-        onEditLayerKeyframes(layerID, updated)
-        selectedKeyframeProperty = pasted.first?.property ?? selectedKeyframeProperty
-        selectedKeyframeIDs = pastedIDs
-        isKeyframeMultiSelectEnabled = pasted.count > 1
+        let result = TimelineKeyframeEditing.pasting(
+            copiedTimelineKeyframes,
+            into: rowKeyframes,
+            at: pasteFrame
+        )
+        guard !result.pastedKeyframes.isEmpty else { return }
+        onEditLayerKeyframes(layerID, result.keyframes)
+        selectedKeyframeProperty = result.pastedKeyframes.first?.property ?? selectedKeyframeProperty
+        selectedKeyframeIDs = result.pastedIDs
+        isKeyframeMultiSelectEnabled = result.pastedKeyframes.count > 1
     }
 
     private func deleteTimelineKeyframes(layerID: UUID, rowKeyframes: [TimelineKeyframe], fallbackID: UUID) {
