@@ -24,6 +24,7 @@ struct LayerTransformPanel: View {
     let anchorPointResolver: ((TimelineTransform, [TimelineKeyframe]) -> CGPoint?)?
     let onClose: (() -> Void)?
     let onApply: (TimelineTransform, [TimelineKeyframe]) -> Void
+    let onHistoryTransactionChanged: (Bool) -> Void
 
     @AppStorage("flow.animation.autoKeyframe") private var autoKeyframeEnabled = false
     @AppStorage("flow.editing.trackpadSnapping") private var trackpadSnappingEnabled = true
@@ -44,6 +45,7 @@ struct LayerTransformPanel: View {
     @State private var lastMoveTapTime: TimeInterval?
     @State private var moveTapStartedInAnchor = false
     @State private var didCommit = false
+    @State private var isHistoryTransactionOpen = false
     @Environment(\.dismiss) private var dismiss
 
     init(
@@ -61,6 +63,7 @@ struct LayerTransformPanel: View {
         onAnchorPointChange: @escaping (CGPoint?) -> Void = { _ in },
         anchorPointResolver: ((TimelineTransform, [TimelineKeyframe]) -> CGPoint?)? = nil,
         onClose: (() -> Void)? = nil,
+        onHistoryTransactionChanged: @escaping (Bool) -> Void = { _ in },
         onApply: @escaping (TimelineTransform, [TimelineKeyframe]) -> Void
     ) {
         _initialTransform = State(initialValue: transform)
@@ -79,6 +82,7 @@ struct LayerTransformPanel: View {
         self.anchorPointResolver = anchorPointResolver
         self.onClose = onClose
         self.onApply = onApply
+        self.onHistoryTransactionChanged = onHistoryTransactionChanged
         _committedTransform = State(initialValue: transform)
         _transform = State(initialValue: transform)
         _keyframes = State(initialValue: keyframes)
@@ -180,6 +184,7 @@ struct LayerTransformPanel: View {
                 updateAnchorPointOverlay(for: updated)
                 return
             }
+            beginHistoryTransactionIfNeeded()
             let mutation = TimelineTransformMutation.applying(
                 updated: updated,
                 baseline: lastPreviewedTransform,
@@ -601,9 +606,23 @@ struct LayerTransformPanel: View {
     }
 
     private func commitChanges() {
-        guard hasUserEdits, !didCommit else { return }
-        onApply(committedTransform, keyframes)
-        didCommit = true
+        if hasUserEdits, !didCommit {
+            onApply(committedTransform, keyframes)
+            didCommit = true
+        }
+        endHistoryTransaction()
+    }
+
+    private func beginHistoryTransactionIfNeeded() {
+        guard !isHistoryTransactionOpen else { return }
+        isHistoryTransactionOpen = true
+        onHistoryTransactionChanged(true)
+    }
+
+    private func endHistoryTransaction() {
+        guard isHistoryTransactionOpen else { return }
+        isHistoryTransactionOpen = false
+        onHistoryTransactionChanged(false)
     }
 
     private func readout(_ title: String, _ value: Double, _ suffix: String) -> FlowPropertyPanelReadout {
