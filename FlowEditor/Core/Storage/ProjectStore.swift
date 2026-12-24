@@ -450,6 +450,9 @@ final class ProjectStore: ObservableObject {
             return savedProject
         } catch {
             try? FileManager.default.removeItem(at: destination)
+            if projects.contains(where: { $0.id == currentProject.id }) {
+                updateSavedProject(currentProject)
+            }
             throw error
         }
     }
