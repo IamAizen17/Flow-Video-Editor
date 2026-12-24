@@ -62,3 +62,12 @@ The ruler, marker and keyframe artwork must use center-anchored positions derive
 The Graph Editor is available from selected-layer actions. It plots the selected property and dimension in frame/value coordinates. Keyframe diamonds move in both time and value; separate incoming and outgoing control handles edit per-dimension temporal speed and influence. Handle influence is stored as a normalized fraction of the interval (0...1), while speed is value units per frame.
 
 Time Remapping is a layer-level property, not an effect. The panel enables/disables a source-frame curve, adds a keyframe at the playhead, and opens the same Graph Editor. Supported source interpolation modes are Nearest Frame and Frame Blend. Optical flow is explicitly out of scope for this phase.
+
+
+## Alight Motion-aligned playback and ruler presentation (2026-12-24)
+
+- During composition playback, the playhead is stationary at the center of the timeline content lane. The viewport follows the authoritative playback frame so ruler labels, major/minor ticks, clips, markers, keyframes and cache coverage scroll together beneath the playhead.
+- Playback start explicitly restores centered-follow mode, including after the user manually pans or zooms while paused. Pausing preserves the current viewport; a subsequent manual pan can disable follow until playback is started again.
+- The compact iPhone workspace gives the timeline approximately one-third of the usable workspace height by default. This reduces the previous preview allocation by approximately 30% while keeping the preview aspect-correct, centered and resizable.
+- The ruler uses labeled major ticks, intermediate subdivisions and fine ticks with density derived from points-per-second. Marker pins remain frame-aligned and use their own color without changing the authoritative time mapping.
+- Transport controls are icon-first and unboxed. Undo/redo, frame stepping and marker/view actions retain accessible labels and their existing command behavior.
