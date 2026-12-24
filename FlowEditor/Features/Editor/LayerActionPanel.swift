@@ -126,7 +126,7 @@ struct LayerActionPanel: View {
                             .overlay(Rectangle().stroke(FlowTheme.separator.opacity(0.85), lineWidth: 0.5))
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(FlowEditorControlButtonStyle())
                         .disabled(isLocked)
                     } else {
                         VStack(spacing: 4) {

@@ -1791,7 +1791,7 @@ struct EditorWorkspaceView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlowEditorControlButtonStyle())
             .accessibilityLabel("Rename composition")
             .accessibilityIdentifier("editor.header.renameProject")
             Menu {
@@ -1862,7 +1862,7 @@ struct EditorWorkspaceView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlowEditorControlButtonStyle())
             .accessibilityLabel("Rename layer")
             Button { isSelectionMode = true } label: {
                 Image(systemName: "plus.circle").frame(width: 31, height: 34)
@@ -2647,7 +2647,7 @@ struct EditorWorkspaceView: View {
                 .disabled(!timelineHistory.canUndo)
                 .accessibilityLabel("Undo")
                 .accessibilityIdentifier("editor.undo")
-                .buttonStyle(.plain)
+                .buttonStyle(FlowEditorControlButtonStyle())
                 Button(action: redoTimelineEdit) {
                     Image(systemName: "arrow.uturn.forward")
                         .font(.system(size: 13, weight: .semibold))
@@ -2658,7 +2658,7 @@ struct EditorWorkspaceView: View {
                 .disabled(!timelineHistory.canRedo)
                 .accessibilityLabel("Redo")
                 .accessibilityIdentifier("editor.redo")
-                .buttonStyle(.plain)
+                .buttonStyle(FlowEditorControlButtonStyle())
             }
             .frame(width: EditorWorkspaceLayoutMetrics.transportUndoRedoWidth, alignment: .leading)
 
@@ -2674,7 +2674,7 @@ struct EditorWorkspaceView: View {
                 }
                 .accessibilityLabel("Previous frame")
                 .accessibilityIdentifier("editor.previousFrame")
-                .buttonStyle(.plain)
+                .buttonStyle(FlowEditorControlButtonStyle())
 
                 Button {
                     togglePlayback()
@@ -2706,7 +2706,7 @@ struct EditorWorkspaceView: View {
                 }
                 .accessibilityLabel("Next frame")
                 .accessibilityIdentifier("editor.nextFrame")
-                .buttonStyle(.plain)
+                .buttonStyle(FlowEditorControlButtonStyle())
             }
             .frame(width: EditorWorkspaceLayoutMetrics.transportPlaybackWidth)
 
@@ -2719,7 +2719,7 @@ struct EditorWorkspaceView: View {
                         .foregroundStyle(hasMarkerAtPlayhead ? FlowTheme.accent : FlowTheme.primaryText)
                         .frame(width: EditorWorkspaceLayoutMetrics.transportUtilityButtonWidth, height: EditorWorkspaceLayoutMetrics.transportUtilityButtonHeight)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlowEditorControlButtonStyle())
                 .accessibilityLabel(hasMarkerAtPlayhead ? "Remove marker at frame \(currentFrame)" : "Add marker at frame \(currentFrame)")
                 .accessibilityIdentifier("editor.addMarker")
 
@@ -4986,7 +4986,7 @@ private struct MoreEditorToolsPanel: View {
                         .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 8))
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(FlowTheme.separator, lineWidth: 0.8))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FlowEditorControlButtonStyle())
 
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                         ForEach(tools, id: \.0) { item in
@@ -5007,7 +5007,7 @@ private struct MoreEditorToolsPanel: View {
                                 .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 8))
                                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(FlowTheme.separator, lineWidth: 0.8))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(FlowEditorControlButtonStyle())
                         }
                     }
                     FlowUnavailableFeatureRow(

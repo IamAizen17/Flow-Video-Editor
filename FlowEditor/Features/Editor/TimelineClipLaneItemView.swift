@@ -11,8 +11,16 @@ struct TimelineClipLaneItemView: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(selected ? tint.opacity(0.30) : tint.opacity(0.16))
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(selected ? tint.opacity(0.24) : tint.opacity(0.12))
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [tint.opacity(selected ? 0.18 : 0.10), tint.opacity(0.025)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
             if asset.kind == .audio, let waveform {
                 let fps = Double(TimelineTimebase.normalizedFrameRate(frameRate))
                 let startFraction = min(
@@ -35,7 +43,7 @@ struct TimelineClipLaneItemView: View {
                 .padding(.vertical, 4)
             }
             HStack(spacing: 5) {
-                Capsule().fill(tint).frame(width: 3, height: 18)
+                Capsule().fill(tint).frame(width: 3, height: 20)
                 if asset.kind == .audio {
                     Image(systemName: "waveform").font(.system(size: 9, weight: .bold))
                 }
@@ -49,17 +57,18 @@ struct TimelineClipLaneItemView: View {
                         .accessibilityLabel("540p preview proxy available")
                 }
                 Text(asset.originalName)
-                    .font(.system(size: 8, weight: .semibold))
+                    .font(.system(size: 9, weight: .semibold))
                     .lineLimit(1)
                 Spacer(minLength: 4)
             }
             .foregroundStyle(selected ? tint : FlowTheme.primaryText)
             .padding(.horizontal, 6)
         }
-        .frame(width: width, height: 32)
+        .frame(width: width, height: 34)
+        .shadow(color: selected ? tint.opacity(0.16) : .clear, radius: 5, y: 1)
         .overlay(
-            RoundedRectangle(cornerRadius: 6)
-                .stroke(selected ? tint : tint.opacity(0.42), lineWidth: selected ? 1.8 : 0.8)
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .stroke(selected ? tint : tint.opacity(0.38), lineWidth: selected ? 1.6 : 0.75)
         )
     }
 }

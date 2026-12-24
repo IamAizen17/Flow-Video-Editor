@@ -149,9 +149,9 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 - [~] **FLOW-P1-027** Establish electric-blue default accent and reconcile all editor design documentation with the approved Flow visual identity.
 - [~] **FLOW-P1-028** Create shared button interaction styling for primary, secondary, icon, selected, destructive, disabled, and pressed states.
-- [ ] **FLOW-P1-029** Audit and migrate every editor toolbar, transport, timeline, dock, panel, sheet, menu, and contextual action to the shared control system.
-- [ ] **FLOW-P1-030** Redesign timeline clips, layer headers, selection, trim handles, snapping feedback, markers, and gesture affordances as one coherent visual system.
-- [ ] **FLOW-P1-031** Refine typography, spacing, surface hierarchy, separators, corner radii, focus feedback, and accessibility states across iPhone and iPad.
+- [~] **FLOW-P1-029** Audit and migrate editor toolbar, transport, timeline, dock, layer-action panel, track disclosure, and multi-selection controls to the shared interaction style; remaining sheet/menu-specific visual treatments are still being audited.
+- [~] **FLOW-P1-030** Refresh timeline clip surfaces, selected outlines, layer hierarchy labels, and disclosure controls; trim handles, snap feedback, marker visuals, and remaining gesture affordances still require redesign.
+- [~] **FLOW-P1-031** Standardize shared control pressed feedback, clip typography, surface hierarchy, borders, and corner radii; complete cross-device typography/spacing and focus/accessibility audit remains.
 - [ ] **FLOW-P1-032** Recreate all applicable supplied editor references at device-relative proportions without copying protected artwork or weakening Flow's identity.
 - [ ] **FLOW-P1-033** Remove inconsistent one-off button treatments and verify every visible control is functional or explicitly unavailable.
 

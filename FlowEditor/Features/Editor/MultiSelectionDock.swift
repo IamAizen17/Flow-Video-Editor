@@ -59,7 +59,7 @@ struct MultiSelectionDock: View {
             .frame(height: 34)
             .background(FlowTheme.elevated.opacity(0.8), in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlowEditorControlButtonStyle())
         .accessibilityLabel(title)
     }
 
@@ -71,7 +71,7 @@ struct MultiSelectionDock: View {
                 .frame(width: 31, height: 34)
                 .background(FlowTheme.elevated.opacity(0.8), in: RoundedRectangle(cornerRadius: 9))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlowEditorControlButtonStyle())
         .accessibilityLabel(title)
     }
 }

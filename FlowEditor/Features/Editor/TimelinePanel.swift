@@ -372,7 +372,7 @@ struct TimelinePanel: View {
                     .foregroundStyle(viewport.followMode == .off ? FlowTheme.secondaryText : FlowTheme.accent)
                     .frame(width: labelWidth, alignment: .center)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlowEditorControlButtonStyle())
             .accessibilityLabel("Center timeline on playhead")
             .contextMenu {
                 Button("Fit Composition") {
@@ -487,7 +487,7 @@ struct TimelinePanel: View {
                         .frame(width: EditorWorkspaceLayoutMetrics.timelineMarkerWidth, height: EditorWorkspaceLayoutMetrics.timelineMarkerHeight)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FlowEditorControlButtonStyle())
                     .accessibilityLabel("Marker at frame \(marker.frame), \(TimelineTimebase.timecode(for: marker.frame, frameRate: frameRate))")
                     .contextMenu {
                         Text("Frame \(marker.frame)")
@@ -638,7 +638,7 @@ struct TimelinePanel: View {
                     .frame(maxWidth: .infinity, minHeight: 36)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlowEditorControlButtonStyle())
             .accessibilityLabel(isVisible ? "Hide \(asset.originalName)" : "Show \(asset.originalName)")
             Button { onSetLayerSolo(asset.id, !isSolo) } label: {
                 Text("S")
@@ -647,7 +647,7 @@ struct TimelinePanel: View {
                     .frame(maxWidth: .infinity, minHeight: 38)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlowEditorControlButtonStyle())
             .accessibilityLabel(isSolo ? "Unsolo \(asset.originalName)" : "Solo \(asset.originalName)")
             if isAudio {
                 Button { onSetAudioMuted(asset.id, !mutedAudioAssetIDs.contains(asset.id)) } label: {
@@ -657,7 +657,7 @@ struct TimelinePanel: View {
                         .frame(maxWidth: .infinity, minHeight: 38)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlowEditorControlButtonStyle())
                 .accessibilityLabel(mutedAudioAssetIDs.contains(asset.id) ? "Unmute \(asset.originalName)" : "Mute \(asset.originalName)")
             }
             Button { onSetLayerLocked(asset.id, !isLocked) } label: {
@@ -667,7 +667,7 @@ struct TimelinePanel: View {
                     .frame(maxWidth: .infinity, minHeight: 38)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlowEditorControlButtonStyle())
             .accessibilityLabel(isLocked ? "Unlock \(asset.originalName)" : "Lock \(asset.originalName)")
         }
         .frame(maxWidth: .infinity)
@@ -748,7 +748,7 @@ struct TimelinePanel: View {
                     height: rowHeight
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlowEditorControlButtonStyle())
             .contextMenu {
                 Button { selectLayer(asset.id) } label: { Label(selected ? "Deselect Layer" : "Select Layer", systemImage: "cursorarrow") }
                 Button {

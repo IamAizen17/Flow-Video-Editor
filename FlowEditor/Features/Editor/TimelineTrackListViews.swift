@@ -80,7 +80,7 @@ struct TimelineLayerHierarchyDisclosure: View {
                     .frame(width: width, height: height)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlowEditorControlButtonStyle())
             .accessibilityLabel(isCollapsed ? "Expand child layers" : "Collapse child layers")
         } else {
             Color.clear
