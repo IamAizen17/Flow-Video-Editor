@@ -7,7 +7,9 @@
 > **Design direction:** Alight Motion's layer-first mobile workflow and observable interaction patterns, expressed through Flow's own visual identity and native components.
 > **Rule:** Match documented behaviour. Where the research does not establish exact dimensions or gestures, capture the current reference app before deciding. Never invent parity.
 >
-> **Status:** New execution checklist created 2026-12-24. Previous workspace/timeline changes are baseline work, not accepted as complete until their CI and device verification gates pass.
+> **Status:** P0 implementation is in progress. Previous workspace/timeline changes are baseline work, not accepted as complete until their CI and device verification gates pass.
+
+**Checklist states:** [ ] not started; [~] implemented, verification pending; [x] verified.
 
 ---
 
@@ -49,48 +51,48 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - [x] **FLOW-P0-001** Inventory the current editor view hierarchy, state owners, timeline model, renderer entry points, project mutation path, undo/redo, autosave, and navigation.
 - [x] **FLOW-P0-002** Map every relevant Alight Motion reference in `Motive-Video-Editor/docs/research/ALIGHT_MOTION.md` and `ALIGHT_MOTION_UI_ATLAS.md` to a Flow screen or interaction in `docs/EDITOR-ALIGHT-MOTION-MAP.md`.
 - [x] **FLOW-P0-003** Record which behaviours are documented, which require a current-device capture, and which cannot be supported by the existing engine in `docs/EDITOR-ALIGHT-MOTION-MAP.md`.
-- [ ] **FLOW-P0-004** Capture Flow baseline screenshots on compact iPhone, large iPhone, and iPad in portrait/landscape. Include empty timeline, populated timeline, selected layer, playback, and open panel states.
-- [ ] **FLOW-P0-005** Define editor layout tokens: safe-area policy, top bar, preview region, transport strip, ruler, layer row, tool rail, panel, spacing, typography, icon and hit-target sizes.
+- [~] **FLOW-P0-004** Capture Flow baseline screenshots on compact iPhone, large iPhone, and iPad in portrait/landscape. Include empty timeline, populated timeline, selected layer, playback, and open panel states.
+- [~] **FLOW-P0-005** Define editor layout tokens: safe-area policy, top bar, preview region, transport strip, ruler, layer row, tool rail, panel, spacing, typography, icon and hit-target sizes.
 
 ## P0.2 Workspace geometry and preview
 
-- [ ] **FLOW-P0-006** Rebuild the workspace layout with explicit regions for top bar, preview, transport, timeline, and contextual editing surface.
-- [ ] **FLOW-P0-007** Reduce the composition preview region by approximately 30% from the previous baseline and centre the composition both horizontally and vertically within its available region.
-- [ ] **FLOW-P0-008** Allocate the recovered vertical space to the timeline; ensure useful ruler height, layer-row height, and visible track count on compact iPhones.
-- [ ] **FLOW-P0-009** Preserve the composition's exact aspect ratio at every device size; never stretch the rendered frame to fill the preview.
-- [ ] **FLOW-P0-010** Implement Fit, Fill, and 100% preview commands as distinct operations.
-- [ ] **FLOW-P0-011** Implement preview pan/zoom as presentation state, separate from layer transforms.
-- [ ] **FLOW-P0-012** Implement explicit preview navigation mode and deterministic gesture arbitration between canvas navigation and selected-layer manipulation.
-- [ ] **FLOW-P0-013** Keep selection bounds, transform handles, guides, and overlays outside the rendered/exported image.
-- [ ] **FLOW-P0-014** Verify preview resize/orientation changes cannot publish stale frames or reset the active composition.
+- [~] **FLOW-P0-006** Rebuild the workspace layout with explicit regions for top bar, preview, transport, timeline, and contextual editing surface.
+- [~] **FLOW-P0-007** Reduce the composition preview region by approximately 30% from the previous baseline and centre the composition both horizontally and vertically within its available region.
+- [~] **FLOW-P0-008** Allocate the recovered vertical space to the timeline; ensure useful ruler height, layer-row height, and visible track count on compact iPhones.
+- [~] **FLOW-P0-009** Preserve the composition's exact aspect ratio at every device size; never stretch the rendered frame to fill the preview.
+- [~] **FLOW-P0-010** Implement Fit, Fill, and 100% preview commands as distinct operations.
+- [~] **FLOW-P0-011** Implement preview pan/zoom as presentation state, separate from layer transforms.
+- [~] **FLOW-P0-012** Implement explicit preview navigation mode and deterministic gesture arbitration between canvas navigation and selected-layer manipulation.
+- [~] **FLOW-P0-013** Keep selection bounds, transform handles, guides, and overlays outside the rendered/exported image.
+- [~] **FLOW-P0-014** Verify preview resize/orientation changes cannot publish stale frames or reset the active composition.
 
 ## P0.3 Toolbar and transport
 
 - [ ] **FLOW-P0-015** Rebuild the top toolbar hierarchy and responsive title treatment.
-- [ ] **FLOW-P0-016** Replace boxed/rectangular Undo and Redo treatments with compact icon controls matching the editor's visual language.
-- [ ] **FLOW-P0-017** Audit every control in the transport row: icon, hit target, enabled state, accessibility label, action, and spacing.
-- [ ] **FLOW-P0-018** Connect Undo/Redo availability to the active project's actual history state.
-- [ ] **FLOW-P0-019** Connect play/pause, frame stepping, timecode, and marker actions to the authoritative playback clock and project timebase.
-- [ ] **FLOW-P0-020** Ensure transport controls remain reachable and do not steal timeline gesture input.
+- [~] **FLOW-P0-016** Replace boxed/rectangular Undo and Redo treatments with compact icon controls matching the editor's visual language.
+- [~] **FLOW-P0-017** Audit every control in the transport row: icon, hit target, enabled state, accessibility label, action, and spacing.
+- [~] **FLOW-P0-018** Connect Undo/Redo availability to the active project's actual history state.
+- [~] **FLOW-P0-019** Connect play/pause, frame stepping, timecode, and marker actions to the authoritative playback clock and project timebase.
+- [~] **FLOW-P0-020** Ensure transport controls remain reachable and do not steal timeline gesture input.
 
 ## P0.4 Timeline shell and ruler
 
-- [ ] **FLOW-P0-021** Rebuild the timeline header and ruler with legible major/minor ticks, labels, frame-aware spacing, and stable baselines.
-- [ ] **FLOW-P0-022** Implement ruler density that adapts to zoom without label collisions or sudden interval changes.
-- [ ] **FLOW-P0-023** Use consistent marker shapes, colour semantics, stems, and hit targets; align markers to exact project frames.
-- [ ] **FLOW-P0-024** Align ruler, clips, keyframes, markers, waveform, cache strip, and playhead through one shared transform.
-- [ ] **FLOW-P0-025** Keep layer headers and their corresponding timeline lanes vertically aligned during scroll and resize.
-- [ ] **FLOW-P0-026** Virtualize offscreen rows and expensive lane content.
-- [ ] **FLOW-P0-027** Implement compact and expanded timeline modes without losing scroll, zoom, selection, or playhead state.
+- [~] **FLOW-P0-021** Rebuild the timeline header and ruler with legible major/minor ticks, labels, frame-aware spacing, and stable baselines.
+- [~] **FLOW-P0-022** Implement ruler density that adapts to zoom without label collisions or sudden interval changes.
+- [~] **FLOW-P0-023** Use consistent marker shapes, colour semantics, stems, and hit targets; align markers to exact project frames.
+- [~] **FLOW-P0-024** Align ruler, clips, keyframes, markers, waveform, cache strip, and playhead through one shared transform.
+- [~] **FLOW-P0-025** Keep layer headers and their corresponding timeline lanes vertically aligned during scroll and resize.
+- [~] **FLOW-P0-026** Virtualize offscreen rows and expensive lane content.
+- [~] **FLOW-P0-027** Implement compact and expanded timeline modes without losing scroll, zoom, selection, or playhead state.
 
 ## P0.5 State and verification
 
-- [ ] **FLOW-P0-028** Establish one canonical editor presentation state for selected layer/clip, playhead, active tool/panel, preview viewport, timeline viewport, and transient gesture.
-- [ ] **FLOW-P0-029** Keep temporary workspace state separate from serialized project content.
-- [ ] **FLOW-P0-030** Preserve editor context through panel open/close, app background/foreground, and project switching.
-- [ ] **FLOW-P0-031** Add stable accessibility identifiers for toolbar, preview, transport, ruler, tracks, clips, and panel entry points.
-- [ ] **FLOW-P0-032** Add unit/UI tests for layout breakpoints, preview aspect ratio, state preservation, and primary control actions.
-- [ ] **FLOW-P0-033** Capture and compare before/after simulator screenshots at all supported device classes.
+- [~] **FLOW-P0-028** Establish one canonical editor presentation state for selected layer/clip, playhead, active tool/panel, preview viewport, timeline viewport, and transient gesture.
+- [~] **FLOW-P0-029** Keep temporary workspace state separate from serialized project content.
+- [~] **FLOW-P0-030** Preserve editor context through panel open/close, app background/foreground, and project switching.
+- [~] **FLOW-P0-031** Add stable accessibility identifiers for toolbar, preview, transport, ruler, tracks, clips, and panel entry points.
+- [~] **FLOW-P0-032** Add unit/UI tests for layout breakpoints, preview aspect ratio, state preservation, and primary control actions.
+- [~] **FLOW-P0-033** Capture and compare before/after simulator screenshots at all supported device classes.
 
 ### P0 completion gate
 
@@ -386,3 +388,13 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Changed workflow concurrency to use a unique group per run so a new push does not replace an active or queued test run. This allows implementation to continue while earlier test runs execute.
 - The first completed simulator attempt failed to compile because shorthand .nan, .infinity and .zero literals in the new preview tests were ambiguous. Replaced them with explicit CGFloat.nan, CGFloat.infinity, Double.infinity and CGSize.zero. The corrected commit has a new test run queued.
 - P0 screenshot tasks remain open until the current UI tests pass and their simulator captures are reviewed.
+
+
+### 2026-12-24 - P0 implementation progress
+
+- Marked implemented P0 work as verification-pending rather than complete. P0.015 (top-toolbar hierarchy redesign) remains unstarted.
+- Added shared layout tokens for transport widths, hit targets, timeline markers/track controls and the tool dock; existing FlowTheme and FlowSpacing remain the typography/spacing foundations.
+- Kept the playhead centred during playback pinch-zoom by zooming around the playhead and restoring centred follow mode. Manual pan still pauses playback and takes control.
+- Added accessible ruler/playhead elements and a UI assertion that the playhead aligns with the ruler centre during playback.
+- Added a regression test for extreme preview scale inputs and fixed ambiguous numeric literals found by the first simulator compile.
+- Latest Test Run #308: the project-specification and workflow YAML/shell validation job passed. The iOS Simulator build/test job is queued; no simulator pass is claimed yet.
