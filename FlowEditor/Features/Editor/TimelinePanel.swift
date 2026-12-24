@@ -219,7 +219,18 @@ struct TimelinePanel: View {
                                 panLastTranslation = value.translation.width
                                 onScrub(viewport.centerTime)
                             }
-                            .onEnded { _ in
+                            .onEnded { value in
+                                if interactionController.owner == .viewportPan {
+                                    let projectedMomentum = (value.predictedEndTranslation.width - value.translation.width) * 0.22
+                                    let momentum = min(max(projectedMomentum, -96), 96)
+                                    if abs(momentum) >= 3 {
+                                        withAnimation(.easeOut(duration: 0.18)) {
+                                            viewport.pan(horizontalPoints: Double(momentum))
+                                        }
+                                        viewportPanTransaction.updatePreview(viewport)
+                                        onScrub(viewport.centerTime)
+                                    }
+                                }
                                 if interactionController.commit(.viewportPan) {
                                     _ = viewportPanTransaction.commit()
                                     onSeek(viewport.centerTime)
