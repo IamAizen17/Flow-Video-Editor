@@ -82,13 +82,14 @@ struct AppRootView: View {
                 hasCompletedOnboarding = true
                 if selectedTheme == "White Theme" {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
-                        AppFeedbackCenter.shared.presentSuccess(
+                        AppFeedbackCenter.shared.presentAchievement(
                             "Achievement unlocked: Daylight Menace",
                             "Ouu shi who tf edits using light theme cuh😭✌🏻"
                         )
                     }
                 }
             }
+            .interactiveDismissDisabled()
         }
         .tint(FlowTheme.accent)
         .transaction { transaction in
