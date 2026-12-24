@@ -472,11 +472,22 @@ final class FlowEffectPackageABITests: XCTestCase {
         .sorted { $0.lastPathComponent < $1.lastPathComponent }
 
         XCTAssertEqual(packageURLs.count, 24, "Every bundled effect must use the native Flow package format.")
-        XCTAssertFalse(
-            try FileManager.default.contentsOfDirectory(at: resourceURL, includingPropertiesForKeys: nil)
-                .contains(where: { $0.pathExtension == "floweffect" }),
-            "Bundled legacy Flow effect packages must not remain in the app resources."
-        )
+        for packageURL in packageURLs {
+            let entries = try FileManager.default.contentsOfDirectory(
+                at: packageURL,
+                includingPropertiesForKeys: nil,
+                options: [.skipsHiddenFiles]
+            )
+            let entryNames = Set(entries.map(\.lastPathComponent))
+            XCTAssertTrue(
+                entryNames.contains("manifest.json"),
+                "Native Flow package is missing manifest.json: \(packageURL.lastPathComponent)"
+            )
+            XCTAssertFalse(
+                entryNames.contains("effects.json"),
+                "Legacy effect metadata must not remain in native package: \(packageURL.lastPathComponent)"
+            )
+        }
 
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("FlowNativeEffectsTest-\(UUID().uuidString)", isDirectory: true)
