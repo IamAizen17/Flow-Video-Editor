@@ -142,7 +142,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 - [~] **FLOW-P1-023** Define gesture priority for ruler scrub, timeline pan, pinch, marker drag, clip drag, trim, keyframe drag, layer reorder, and vertical scroll.
 - [~] **FLOW-P1-024** Make each gesture transactional: begin, preview, commit, cancel.
-- [~] **FLOW-P1-025** Ensure one drag produces one undo record and cancellation restores the exact initial model state.
+- [~] **FLOW-P1-025** Ensure one drag produces one undo record and cancellation restores the exact initial project snapshot through the shared history transaction.
 - [ ] **FLOW-P1-026** Add tests for competing gestures, edge auto-scroll, snapping, cancellation, and frame-rate edge cases.
 
 ## P1.4 Editor-wide visual and control redesign

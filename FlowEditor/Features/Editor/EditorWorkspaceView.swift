@@ -2330,7 +2330,8 @@ struct EditorWorkspaceView: View {
             onReorderLayer: reorderTimelineLayer,
             onEditLayerKeyframes: updateTimelineLayerKeyframes,
             onBeginEditTransaction: beginTimelineHistoryTransaction,
-            onCommitEditTransaction: commitPendingHistoryTransaction
+            onCommitEditTransaction: commitPendingHistoryTransaction,
+            onCancelEditTransaction: cancelPendingHistoryTransaction
         ))
     }
 
@@ -3999,6 +4000,17 @@ struct EditorWorkspaceView: View {
         if changeNotYetObserved {
             isApplyingHistory = true
         }
+    }
+
+    private func cancelPendingHistoryTransaction() {
+        historyCommitTask?.cancel()
+        historyCommitTask = nil
+        guard let snapshot = pendingHistorySnapshot else { return }
+        pendingHistorySnapshot = nil
+        project = snapshot
+        lastHistoryProject = snapshot
+        isApplyingHistory = true
+        store.save(snapshot)
     }
 
     private func reconcileSelectionAfterHistoryRestore() {

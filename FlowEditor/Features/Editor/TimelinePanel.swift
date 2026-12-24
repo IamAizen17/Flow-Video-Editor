@@ -47,6 +47,7 @@ struct TimelinePanel: View {
     var onEditLayerKeyframes: (UUID, [TimelineKeyframe]) -> Void = { _, _ in }
     var onBeginEditTransaction: () -> Void = {}
     var onCommitEditTransaction: () -> Void = {}
+    var onCancelEditTransaction: () -> Void = {}
 
     @State private var panLastTranslation: CGFloat = 0
     @State private var draggingClipID: UUID?
@@ -301,6 +302,7 @@ struct TimelinePanel: View {
             .onChange(of: isClipMoveGestureActive) { active in
                 guard !active, draggingClipID != nil else { return }
                 if let original = editViewportTransaction.cancel() { viewport = original }
+                onCancelEditTransaction()
                 draggingClipID = nil
                 clipDragStartFrame = nil
                 clipDragTranslation = 0
@@ -310,15 +312,15 @@ struct TimelinePanel: View {
             }
             .onChange(of: isMarkerMoveGestureActive) { active in
                 guard !active, let markerID = draggingMarkerID, let originalFrame = markerDragStartFrame else { return }
-                onMoveMarker(markerID, originalFrame)
                 _ = interactionController.cancel(.markerMove)
-                onCommitMarkerMove()
+                onCancelEditTransaction()
                 draggingMarkerID = nil
                 markerDragStartFrame = nil
             }
             .onChange(of: isTrimGestureActive) { active in
                 guard !active, draggingTrimClipID != nil else { return }
                 if let original = editViewportTransaction.cancel() { viewport = original }
+                onCancelEditTransaction()
                 draggingTrimClipID = nil
                 draggingTrimEdge = nil
                 trimTranslation = 0
@@ -328,6 +330,7 @@ struct TimelinePanel: View {
             }
             .onChange(of: isTrackReorderGestureActive) { active in
                 guard !active, draggingLayerID != nil else { return }
+                onCancelEditTransaction()
                 draggingLayerID = nil
                 reorderTargetLayerID = nil
                 layerDragTranslation = 0
@@ -973,7 +976,7 @@ struct TimelinePanel: View {
                                 guard interactionController.owner == .clipMove,
                                       draggingClipID == clip.id,
                                       let origin = clipDragStartFrame else {
-                                    if draggingClipID == clip.id { onCommitEditTransaction() }
+                                    if draggingClipID == clip.id { onCancelEditTransaction() }
                                     draggingClipID = nil
                                     clipDragTranslation = 0
                                     activeSnapFrame = nil
@@ -1227,7 +1230,7 @@ struct TimelinePanel: View {
                     .onChanged { value in
                         guard !lockedAssetIDs.contains(clip.mediaID) else {
                             if draggingTrimClipID == clip.id && draggingTrimEdge == edge {
-                                onCommitEditTransaction()
+                                onCancelEditTransaction()
                             }
                             if interactionController.cancel(.trim),
                                let original = editViewportTransaction.cancel() {
@@ -1281,7 +1284,7 @@ struct TimelinePanel: View {
                             return
                         }
                         guard !lockedAssetIDs.contains(clip.mediaID) else {
-                            onCommitEditTransaction()
+                            onCancelEditTransaction()
                             _ = interactionController.cancel(.trim)
                             if let original = editViewportTransaction.cancel() { viewport = original }
                             draggingTrimClipID = nil
@@ -1477,7 +1480,7 @@ struct TimelinePanel: View {
     private func resetKeyframeDrag(cancel: Bool) {
         if cancel {
             _ = interactionController.cancel(.keyframeMove)
-            if draggingKeyframeID != nil { onCommitEditTransaction() }
+            if draggingKeyframeID != nil { onCancelEditTransaction() }
         }
         draggingKeyframeID = nil
         keyframeDragLayerID = nil
