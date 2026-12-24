@@ -28,6 +28,7 @@ enum TimelineAudioEffectRenderError: LocalizedError {
 }
 
 enum TimelineAudioEffectRenderer {
+    private static let engineRenderLock = NSLock()
     static func renderSegment(
         sourceURL: URL,
         segment: TimelineAudioSegment,
@@ -410,6 +411,9 @@ enum TimelineAudioEffectRenderer {
         segment: TimelineAudioSegment,
         frameRate: Int
     ) throws {
+        engineRenderLock.lock()
+        defer { engineRenderLock.unlock() }
+
         let sourceFile = try AVAudioFile(forReading: extractedURL)
         let inputFormat = sourceFile.processingFormat
         let sampleRate = inputFormat.sampleRate
@@ -470,6 +474,11 @@ enum TimelineAudioEffectRenderer {
             engine: engine,
             format: outputFormat
         )
+        defer {
+            player.stop()
+            engine.stop()
+            attachedEffects.forEach(engine.detach)
+        }
         player.scheduleBuffer(engineInputBuffer, at: nil, options: [])
 
         let outputURL = outputURL
@@ -597,9 +606,6 @@ enum TimelineAudioEffectRenderer {
             try outputFile.write(from: outputBuffer)
             renderedFrames += Int(outputBuffer.frameLength)
         }
-        engine.stop()
-        attachedEffects.forEach(engine.detach)
-        player.stop()
         guard outputFile.length > 0 else {
             throw TimelineAudioEffectRenderError.renderProducedNoAudio
         }
