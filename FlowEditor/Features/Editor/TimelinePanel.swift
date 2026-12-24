@@ -1941,6 +1941,12 @@ private struct TimelineTwoFingerPanRecognizer: UIViewRepresentable {
             return surfaceView.bounds.contains(touch.location(in: surfaceView))
         }
 
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBegin: Bool) -> Bool {
+            guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return shouldBegin }
+            let velocity = pan.velocity(in: pan.view)
+            return shouldBegin && abs(velocity.x) > abs(velocity.y)
+        }
+
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
             true
         }
