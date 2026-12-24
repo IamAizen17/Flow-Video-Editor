@@ -474,6 +474,11 @@ private struct FlowAIToolWorkspace: View {
                     if let outputImage {
                         preview(outputImage, title: "AI RESULT")
                     }
+                    if let outputURL, outputURL.pathExtension.lowercased() == "mov" {
+                        VideoPlayer(player: AVPlayer(url: outputURL))
+                            .frame(height: 230)
+                            .clipShape(RoundedRectangle(cornerRadius: 9))
+                    }
                     if let reportSummary {
                         VStack(alignment: .leading, spacing: 7) {
                             Text("ANALYSIS RESULTS")
@@ -490,11 +495,16 @@ private struct FlowAIToolWorkspace: View {
                         .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 10))
                     }
                     if isProcessing {
-                        HStack(spacing: 10) {
-                            ProgressView().tint(FlowTheme.accent)
-                            Text("Running Apple Vision analysis…")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(FlowTheme.secondaryText)
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 10) {
+                                ProgressView().tint(FlowTheme.accent)
+                                Text("Running Apple Vision analysis…")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundStyle(FlowTheme.secondaryText)
+                            }
+                            if tool == .personVideoCutout {
+                                ProgressView(value: progressValue).tint(FlowTheme.accent)
+                            }
                         }
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -751,7 +761,18 @@ private struct FlowAIToolWorkspace: View {
             do {
                 if tool.isVideoTool {
                     guard let videoURL else { throw FlowVisionEngineError.invalidVideo }
-                    if tool == .videoAnalysis {
+                    if tool == .personVideoCutout {
+                        let destination = try FlowAIExportService.outputDirectory()
+                            .appendingPathComponent("FLOW-Person-Cutout-\(UUID().uuidString).mov")
+                        let exporter = FlowVisionVideoCutoutExporter()
+                        let exported = try await exporter.exportPersonCutout(from: videoURL, to: destination) { value in
+                            Task { @MainActor in progressValue = value }
+                        }
+                        await MainActor.run {
+                            outputURL = exported
+                            reportSummary = "Transparent HEVC video created. This first export is silent. The source video remains unchanged."
+                        }
+                    } else if tool == .videoAnalysis {
                         let report = try await vision.analyzeVideo(at: videoURL, framesPerSecond: 1, maximumFrames: 90)
                         let url = try FlowAIExportService.writeJSON(report, name: "FLOW-Video-Analysis")
                         await MainActor.run {
@@ -884,6 +905,7 @@ private struct FlowAIToolWorkspace: View {
         outputImage = nil
         outputURL = nil
         reportSummary = nil
+        progressValue = 0
     }
 
     private func resetMessages() {
