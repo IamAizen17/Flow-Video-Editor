@@ -8,6 +8,7 @@ struct HomeView: View {
     var onOpenAI: () -> Void = {}
     var onOpenProjects: () -> Void = {}
     @State private var welcomeEmphasis = false
+    @AppStorage("flow.customization.reduceMotion") private var reduceMotion = false
 
     private var recentProjects: [EditorProject] {
         Array(store.projects.sorted { $0.modifiedAt > $1.modifiedAt }.prefix(3))
@@ -47,7 +48,10 @@ struct HomeView: View {
                 .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 .overlay(alignment: .leading) { RoundedRectangle(cornerRadius: 2).fill(FlowTheme.accent).frame(width: 3).padding(.vertical, 10) }
                 .overlay(RoundedRectangle(cornerRadius: 11).stroke(FlowTheme.separator, lineWidth: 0.8))
-                .onAppear { withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { welcomeEmphasis = true } }
+                .onAppear {
+                    guard !reduceMotion else { return }
+                    withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { welcomeEmphasis = true }
+                }
 
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 4) {
