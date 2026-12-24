@@ -64,6 +64,7 @@ struct TimelinePanel: View {
     @State private var activeSnapFrame: Int?
     @State private var draggingMarkerID: UUID?
     @State private var markerDragStartFrame: Int?
+    @State private var markerDragStartX: CGFloat?
     @State private var lastFrameBoundaryHaptic: Int?
     @State private var rangeSelectionAnchorIndex: Int?
     @State private var rangeSelectionBaseIDs: Set<UUID> = []
@@ -328,6 +329,7 @@ struct TimelinePanel: View {
                 onCancelEditTransaction()
                 draggingMarkerID = nil
                 markerDragStartFrame = nil
+                markerDragStartX = nil
             }
             .onChange(of: isTrimGestureActive) { active in
                 guard !active, draggingTrimClipID != nil else { return }
@@ -534,10 +536,12 @@ struct TimelinePanel: View {
                                     onBeginEditTransaction()
                                     draggingMarkerID = marker.id
                                     markerDragStartFrame = marker.frame
+                                    markerDragStartX = layout.x(forFrame: marker.frame, frameRate: frameRate)
                                 }
                                 guard interactionController.owner == .markerMove,
-                                      let startFrame = markerDragStartFrame else { return }
-                                let pointerX = layout.x(forFrame: startFrame, frameRate: frameRate) + value.translation.width
+                                      let startFrame = markerDragStartFrame,
+                                      let startX = markerDragStartX else { return }
+                                let pointerX = startX + value.translation.width
                                 viewport.autoScroll(pointerX: Double(pointerX))
                                 let currentLayout = TimelineCoordinateSpace(
                                     viewport: viewport,
@@ -557,6 +561,7 @@ struct TimelinePanel: View {
                                 onCommitMarkerMove()
                                 draggingMarkerID = nil
                                 markerDragStartFrame = nil
+                                markerDragStartX = nil
                             }
                     )
                     .contextMenu {
