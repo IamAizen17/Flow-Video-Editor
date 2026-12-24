@@ -3,6 +3,7 @@ import Foundation
 enum FlowAIActivityStatus: String, Codable {
     case completed
     case failed
+    case cancelled
 }
 
 struct FlowAIActivityRecord: Codable, Identifiable, Equatable {
