@@ -1,7 +1,7 @@
 import AVFoundation
 import CoreImage
 import CoreImage.CIFilterBuiltins
-import ImageIO
+import ImageIO\nimport CoreVideo
 import UIKit
 import Vision
 
@@ -160,9 +160,46 @@ actor FlowVisionEngine {
         try handler.perform([contourRequest])
         result.contourCount = contourRequest.results?.first?.contourCount ?? 0
 
-        let horizonRequest = VNHorizonRequest()
+        let horizonRequest = VNDetectHorizonRequest()
         try handler.perform([horizonRequest])
         result.horizonAngle = horizonRequest.results?.first.map { Double($0.angle) }
+
+        let documentRequest = VNDetectDocumentSegmentationRequest()
+        try handler.perform([documentRequest])
+        result.documentRectangles = (documentRequest.results ?? []).enumerated().map { index, item in
+            let corners = [item.topLeft, item.topRight, item.bottomRight, item.bottomLeft].enumerated().map { pointIndex, point in
+                FlowVisionPoint(name: "document-corner-\\(pointIndex)", x: Double(point.x), y: Double(point.y), confidence: Double(item.confidence))
+            }
+            return FlowVisionShape(id: index, boundingBox: Self.rect(item.boundingBox), confidence: Double(item.confidence), corners: corners)
+        }
+
+        let animalRequest = VNDetectAnimalBodyPoseRequest()
+        try handler.perform([animalRequest])
+        result.animalPose = (animalRequest.results ?? []).map { Self.points($0) }
+
+        if #available(iOS 17.0, *) {
+            let pose3DRequest = VNDetectHumanBodyPose3DRequest()
+            try handler.perform([pose3DRequest])
+            result.bodyPose3D = (pose3DRequest.results ?? []).flatMap { observation in
+                (try? observation.recognizedPoints(.all).map { name, point in
+                    let position = point.localPosition.columns.3
+                    return FlowVisionPoint3D(
+                        name: String(describing: name),
+                        x: Double(position.x),
+                        y: Double(position.y),
+                        z: Double(position.z),
+                        confidence: Double(point.confidence)
+                    )
+                }) ?? []
+            }
+        }
+
+        let faceQualityRequest = VNDetectFaceCaptureQualityRequest()
+        faceQualityRequest.inputFaceObservations = faceRequest.results ?? []
+        if !(faceRequest.results ?? []).isEmpty {
+            try handler.perform([faceQualityRequest])
+            result.faceCaptureQuality = (faceQualityRequest.results ?? []).compactMap { $0.faceCaptureQuality.map(Double.init) }
+        }
 
         let attentionRequest = VNGenerateAttentionBasedSaliencyImageRequest()
         try handler.perform([attentionRequest])
@@ -210,6 +247,36 @@ actor FlowVisionEngine {
             samplingRate: framesPerSecond,
             frames: frames
         )
+    }
+
+    func compareVisualSimilarity(_ first: UIImage, _ second: UIImage) throws -> Float {
+        guard let firstImage = first.cgImage, let secondImage = second.cgImage else {
+            throw FlowVisionEngineError.unsupportedImage
+        }
+        let firstRequest = VNGenerateImageFeaturePrintRequest()
+        let secondRequest = VNGenerateImageFeaturePrintRequest()
+        try VNImageRequestHandler(cgImage: firstImage).perform([firstRequest])
+        try VNImageRequestHandler(cgImage: secondImage).perform([secondRequest])
+        guard let firstPrint = firstRequest.results?.first, let secondPrint = secondRequest.results?.first else {
+            throw FlowVisionEngineError.outputGenerationFailed
+        }
+        var distance: Float = 0
+        try firstPrint.computeDistance(&distance, to: secondPrint)
+        return distance
+    }
+
+    func generateOpticalFlow(from source: CGImage, to target: CGImage) throws -> CVPixelBuffer {
+        guard source.width == target.width, source.height == target.height else {
+            throw FlowVisionEngineError.unsupportedImage
+        }
+        let request = VNGenerateOpticalFlowRequest(targetedCGImage: target, options: [:])
+        request.computationAccuracy = .medium
+        request.outputPixelFormat = kCVPixelFormatType_TwoComponent32Float
+        try VNImageRequestHandler(cgImage: source).perform([request])
+        guard let observation = request.results?.first else {
+            throw FlowVisionEngineError.outputGenerationFailed
+        }
+        return observation.pixelBuffer
     }
 
     private static func rect(_ rect: CGRect) -> FlowVisionRect {
