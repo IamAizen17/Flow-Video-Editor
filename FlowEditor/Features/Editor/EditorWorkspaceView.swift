@@ -954,9 +954,12 @@ struct EditorWorkspaceView: View {
 
     private func restoreWorkspacePanel(_ key: String) {
         closePropertyPanels()
+        guard key == "none" || key == "presets" || selectedAssetID != nil else { return }
         switch key {
         case "effects": showingEffectsPanel = true
-        case "graph": showingGraphEditor = true
+        case "graph":
+            beginGraphKeyframeEdit()
+            showingGraphEditor = true
         case "transform": showingTransformSettings = true
         case "shape": showingShapeSettings = true
         case "text": showingTextSettings = true
