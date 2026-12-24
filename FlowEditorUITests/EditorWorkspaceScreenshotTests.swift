@@ -7,6 +7,19 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         app.launchArguments = ["-flow.onboarding.completed", "YES", "-flow.customization.reduceMotion", "YES"]
         app.launch()
 
+        for _ in 0..<3 {
+            let continueButton = app.buttons["Continue"]
+            if continueButton.waitForExistence(timeout: 1) {
+                continueButton.tap()
+                continue
+            }
+            let startCreating = app.buttons["Start Creating"]
+            if startCreating.waitForExistence(timeout: 1) {
+                startCreating.tap()
+            }
+            break
+        }
+
         let createProject = app.buttons["New project"]
         XCTAssertTrue(createProject.waitForExistence(timeout: 20), "The home navigation dock did not appear.")
         createProject.tap()
