@@ -931,14 +931,29 @@ private struct HelpSupportView: View {
         let device = UIDevice.current
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "Unknown"
+        var hardwareSize = 0
+        sysctlbyname("hw.machine", nil, &hardwareSize, nil, 0)
+        var hardwareName = [CChar](repeating: 0, count: max(hardwareSize, 1))
+        if hardwareSize > 0 {
+            sysctlbyname("hw.machine", &hardwareName, &hardwareSize, nil, 0)
+        }
+        let modelIdentifier = hardwareSize > 0 ? String(cString: hardwareName) : "Unknown"
+        let memory = ByteCountFormatter.string(
+            fromByteCount: Int64(ProcessInfo.processInfo.physicalMemory),
+            countStyle: .memory
+        )
+        let gpu = MTLCreateSystemDefaultDevice()?.name ?? "Unavailable"
         let report = """
         Problem:
         \(bugDetails)
 
         Device information:
         Device: \(device.model)
+        Model identifier: \(modelIdentifier)
         iOS: \(device.systemVersion)
         Processor cores: \(ProcessInfo.processInfo.processorCount)
+        Memory: \(memory)
+        GPU: \(gpu)
         App version: \(version)
         Build: \(build)
         """
