@@ -689,6 +689,7 @@ struct EditorWorkspaceView: View {
                 frameRate: activeComposition?.frameRate ?? project.frameRate,
                 currentFrame: currentFrame,
                 onSave: saveMarker,
+                onDelete: deleteMarker,
                 onCopy: { markerClipboard = $0 },
                 onPaste: pasteMarker,
                 canPaste: markerClipboard != nil
@@ -4230,6 +4231,7 @@ struct EditorWorkspaceView: View {
     }
 
     private func addMarker() {
+        beginTimelineHistoryTransaction()
         if project.markers.contains(where: { $0.frame == currentFrame }) {
             project.markers.removeAll { $0.frame == currentFrame }
         } else {
@@ -4241,12 +4243,24 @@ struct EditorWorkspaceView: View {
             project.markers.append(marker)
             project.markers.sort { $0.frame < $1.frame }
         }
+        commitPendingHistoryTransaction()
+        store.save(project)
     }
 
     private func saveMarker(_ marker: TimelineMarker) {
         guard let index = project.markers.firstIndex(where: { $0.id == marker.id }) else { return }
+        beginTimelineHistoryTransaction()
         project.markers[index] = marker
         project.markers.sort { $0.frame < $1.frame }
+        commitPendingHistoryTransaction()
+        store.save(project)
+    }
+
+    private func deleteMarker(_ id: UUID) {
+        guard project.markers.contains(where: { $0.id == id }) else { return }
+        beginTimelineHistoryTransaction()
+        project.markers.removeAll { $0.id == id }
+        commitPendingHistoryTransaction()
         store.save(project)
     }
 
@@ -4263,8 +4277,11 @@ struct EditorWorkspaceView: View {
         var pasted = copied
         pasted.id = UUID()
         pasted.frame = currentFrame
+        beginTimelineHistoryTransaction()
         project.markers.append(pasted)
         project.markers.sort { $0.frame < $1.frame }
+        commitPendingHistoryTransaction()
+        store.save(project)
         editingMarker = pasted
     }
 
@@ -5071,6 +5088,7 @@ private struct TimelineMarkerEditorPanel: View {
     let frameRate: Int
     let currentFrame: Int
     let onSave: (TimelineMarker) -> Void
+    let onDelete: (UUID) -> Void
     let onCopy: (TimelineMarker) -> Void
     let onPaste: () -> Void
     let canPaste: Bool
@@ -5080,6 +5098,7 @@ private struct TimelineMarkerEditorPanel: View {
         frameRate: Int,
         currentFrame: Int,
         onSave: @escaping (TimelineMarker) -> Void,
+        onDelete: @escaping (UUID) -> Void,
         onCopy: @escaping (TimelineMarker) -> Void,
         onPaste: @escaping () -> Void,
         canPaste: Bool
@@ -5089,6 +5108,7 @@ private struct TimelineMarkerEditorPanel: View {
         self.frameRate = frameRate
         self.currentFrame = currentFrame
         self.onSave = onSave
+        self.onDelete = onDelete
         self.onCopy = onCopy
         self.onPaste = onPaste
         self.canPaste = canPaste
@@ -5140,12 +5160,21 @@ private struct TimelineMarkerEditorPanel: View {
                     } label: {
                         Label("Copy Marker", systemImage: "doc.on.doc")
                     }
+                    .buttonStyle(FlowEditorControlButtonStyle())
                     Button {
                         onPaste()
                     } label: {
                         Label("Paste Marker at Playhead (Frame \(currentFrame))", systemImage: "doc.on.clipboard")
                     }
                     .disabled(!canPaste)
+                    .buttonStyle(FlowEditorControlButtonStyle())
+                    Button(role: .destructive) {
+                        onDelete(marker.id)
+                        dismiss()
+                    } label: {
+                        Label("Delete Marker", systemImage: "trash")
+                    }
+                    .buttonStyle(FlowEditorControlButtonStyle())
                 }
             }
             .navigationTitle("Marker Details")
@@ -5153,6 +5182,7 @@ private struct TimelineMarkerEditorPanel: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .buttonStyle(FlowEditorControlButtonStyle())
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
@@ -5162,9 +5192,11 @@ private struct TimelineMarkerEditorPanel: View {
                         onSave(marker)
                         dismiss()
                     }
+                    .buttonStyle(FlowEditorControlButtonStyle())
                 }
             }
         }
+        .tint(FlowTheme.accent)
         .preferredColorScheme(.dark)
     }
 }
