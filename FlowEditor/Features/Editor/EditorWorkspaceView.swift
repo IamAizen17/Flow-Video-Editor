@@ -685,6 +685,14 @@ struct EditorWorkspaceView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar))
+        .onChange(of: project.markers.map(\.id)) { markerIDs in
+            if let selectedTimelineMarkerID, !markerIDs.contains(selectedTimelineMarkerID) {
+                self.selectedTimelineMarkerID = nil
+            }
+            if let editingMarker, !markerIDs.contains(editingMarker.id) {
+                self.editingMarker = nil
+            }
+        }
         .sheet(item: $editingMarker) { marker in
             TimelineMarkerEditorPanel(
                 marker: marker,
