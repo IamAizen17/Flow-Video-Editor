@@ -61,6 +61,7 @@ struct FlowUnavailableFeatureRow: View {
 }
 
 struct FlowCompactIconButton: View {
+    @Environment(\.isEnabled) private var isEnabled
     let symbol: String
     let accessibilityLabel: String
     var isEmphasized = false
@@ -94,12 +95,13 @@ struct FlowCompactIconButton: View {
     }
 
     private var foreground: Color {
-        if isDisabled { return FlowTheme.subtleText }
+        if isDisabled || !isEnabled { return FlowTheme.subtleText }
         if isDestructive { return Color.red }
         return isEmphasized ? Color.white : (isSelected ? FlowTheme.accent : FlowTheme.primaryText)
     }
 
     private var background: Color {
+        if isDisabled || !isEnabled { return FlowTheme.elevated.opacity(0.45) }
         if isEmphasized { return FlowTheme.accent }
         if isSelected { return FlowTheme.accent.opacity(0.16) }
         return FlowTheme.elevated.opacity(0.88)
@@ -130,6 +132,7 @@ enum FlowActionButtonAppearance: Equatable {
 }
 
 struct FlowActionButton: View {
+    @Environment(\.isEnabled) private var isEnabled
     let title: String
     var symbol: String? = nil
     var appearance: FlowActionButtonAppearance = .secondary
@@ -168,7 +171,7 @@ struct FlowActionButton: View {
     }
 
     private var foreground: Color {
-        if isDisabled { return FlowTheme.subtleText }
+        if isDisabled || !isEnabled { return FlowTheme.subtleText }
         switch appearance {
         case .primary: return .white
         case .secondary: return FlowTheme.primaryText
@@ -177,6 +180,7 @@ struct FlowActionButton: View {
     }
 
     private var background: Color {
+        if isDisabled || !isEnabled { return FlowTheme.elevated.opacity(0.45) }
         switch appearance {
         case .primary: return FlowTheme.accent
         case .secondary: return FlowTheme.elevated
