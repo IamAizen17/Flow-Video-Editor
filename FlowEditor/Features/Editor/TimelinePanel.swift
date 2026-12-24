@@ -43,7 +43,7 @@ struct TimelinePanel: View {
     var onSeek: (Double) -> Void
     var onScrub: (Double) -> Void
     var onMoveClip: (UUID, Int, Bool) -> Void
-    var onTrimClip: (UUID, TimelineTrimEdge, Int) -> Void
+    var onTrimClip: (UUID, TimelineTrimEdge, Int, Bool) -> Void
     var onReorderLayer: (UUID, UUID) -> Void
     var onEditLayerKeyframes: (UUID, [TimelineKeyframe]) -> Void = { _, _ in }
     var onBeginEditTransaction: () -> Void = {}
@@ -1340,7 +1340,7 @@ struct TimelinePanel: View {
                             let proposed = snappedFrame(proposedFrame, excluding: clip.id, frameRate: frameRate)
                             target = max(TimelineEngine.destinationFrame(startFrame: clip.startFrame, offset: 1), proposed)
                         }
-                        onTrimClip(clip.id, edge, target)
+                        onTrimClip(clip.id, edge, target, false)
                         onCommitEditTransaction()
                         _ = interactionController.commit(.trim)
                         _ = editViewportTransaction.commit()
@@ -1373,7 +1373,7 @@ struct TimelinePanel: View {
                         clip.maximumEndFrame
                     )
                 }
-                onTrimClip(clip.id, edge, target)
+                onTrimClip(clip.id, edge, target, true)
                 emitTimelineHaptic(.medium)
             }
     }

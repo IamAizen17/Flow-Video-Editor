@@ -3536,7 +3536,7 @@ struct EditorWorkspaceView: View {
     }
 
 
-    private func trimTimelineClip(_ id: UUID, edge: TimelineTrimEdge, to frame: Int) {
+    private func trimTimelineClip(_ id: UUID, edge: TimelineTrimEdge, to frame: Int, commit: Bool) {
         let compositionID = activeCompositionID ?? project.rootCompositionID
         var updatedProject = project
         guard TimelineWorkspaceCommandService.trimClip(
@@ -3547,8 +3547,10 @@ struct EditorWorkspaceView: View {
             to: frame
         ) else { return }
         project = updatedProject
-        persistTimelineEdit(in: compositionID)
-        refreshAudioMix()
+        if commit {
+            persistTimelineEdit(in: compositionID)
+            refreshAudioMix()
+        }
         refreshCompositionPreview(idle: false)
     }
 
