@@ -81,4 +81,25 @@ jobs:
             DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {print $2; exit}')"
           fi
           test -n "$DEVICE_ID"
-          xcodebuild test -project FlowEditor.xcodeproj -scheme FlowEditor -destination "platform=iOS Simulator,id=$DEVICE_ID" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
+          RESULT_BUNDLE="$RUNNER_TEMP/FlowEditor-TestResults.xcresult"
+          xcodebuild test -project FlowEditor.xcodeproj -scheme FlowEditor -destination "platform=iOS Simulator,id=$DEVICE_ID" -parallel-testing-enabled NO -resultBundlePath "$RESULT_BUNDLE" CODE_SIGNING_ALLOWED=NO
+      - name: Print XCTest failure diagnostics
+        if: failure()
+        run: |
+          set +e
+          RESULT_BUNDLE="$RUNNER_TEMP/FlowEditor-TestResults.xcresult"
+          if [ -d "$RESULT_BUNDLE" ]; then
+            xcrun xcresulttool get test-results summary --path "$RESULT_BUNDLE" --format json
+            xcrun xcresulttool get test-results tests --path "$RESULT_BUNDLE" --format json
+            xcrun xcresulttool get object --legacy --format json --path "$RESULT_BUNDLE" | grep -A12 -B8 -E 'CompositionExportTests|issue|failure|message' | head -240
+          else
+            echo "No XCTest result bundle was produced."
+          fi
+      - name: Upload XCTest result bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flow-ios-xctest-results
+          path: ${{ runner.temp }}/FlowEditor-TestResults.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
