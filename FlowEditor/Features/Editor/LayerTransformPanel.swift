@@ -18,6 +18,7 @@ private enum TimelineTransformClipboard {
 struct LayerTransformPanel: View {
     @State private var initialTransform: TimelineTransform
     let externalTransform: TimelineTransform?
+    let externalKeyframes: [TimelineKeyframe]?
     let layerName: String
     let compositionSize: CGSize
     let sourceSize: CGSize
@@ -56,6 +57,7 @@ struct LayerTransformPanel: View {
     init(
         transform: TimelineTransform,
         externalTransform: TimelineTransform? = nil,
+        externalKeyframes: [TimelineKeyframe]? = nil,
         keyframes: [TimelineKeyframe],
         currentFrame: Int,
         frameRate: Int = 30,
@@ -73,6 +75,7 @@ struct LayerTransformPanel: View {
     ) {
         _initialTransform = State(initialValue: transform)
         self.externalTransform = externalTransform
+        self.externalKeyframes = externalKeyframes
         self.layerName = layerName
         self.compositionSize = compositionSize
         self.sourceSize = sourceSize ?? compositionSize
@@ -192,6 +195,12 @@ struct LayerTransformPanel: View {
             committedTransform = updated
             lastPreviewedTransform = updated
             updateAnchorPointOverlay(for: updated)
+        })
+        .onChange(of: externalKeyframes, perform: { updated in
+            guard let updated, updated != keyframes else { return }
+            keyframes = updated
+            refreshTransformFromKeyframes()
+            updateAnchorPointOverlay(for: transform, keyframes: updated)
         })
         .onAppear { updateAnchorPointOverlay(for: transform) }
         .onDisappear {
