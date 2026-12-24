@@ -58,6 +58,35 @@ final class TimelineGraphEngineTests: XCTestCase {
         }
     }
 
+    func testTypedKeyframeValuesPreserveScalarAndVectorSemanticsAcrossSerialization() throws {
+        let original = [
+            TimelineKeyframe(frame: 0, property: "position", values: [12, -8]),
+            TimelineKeyframe(frame: 10, property: "opacity", values: [75])
+        ]
+
+        let encoded = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode([TimelineKeyframe].self, from: encoded)
+
+        XCTAssertEqual(decoded[0].typedValue, .vector2(12, -8))
+        XCTAssertEqual(decoded[1].typedValue, .scalar(75))
+    }
+
+    func testTypedKeyframeCreationUsesTheCanonicalEvaluator() {
+        let keyframes = TimelineGraphEngine.addKeyframe(
+            [],
+            property: "position",
+            frame: 12,
+            value: .vector2(120, -48),
+            interpolation: .linear
+        )
+
+        XCTAssertEqual(keyframes.first?.typedValue, .vector2(120, -48))
+        XCTAssertEqual(
+            TimelineGraphEngine.evaluate(keyframes: keyframes, property: "position", at: 12, fallback: [0, 0]),
+            [120, -48]
+        )
+    }
+
     func testLinearTrackEvaluatesExactEndpointsAndMidpoint() {
         let keyframes = [
             TimelineKeyframe(frame: 0, property: "opacity", values: [0], interpolation: .linear),
