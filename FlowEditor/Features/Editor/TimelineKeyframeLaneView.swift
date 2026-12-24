@@ -95,6 +95,9 @@ struct TimelineKeyframeLaneView: View {
                     )
                     let selected = selectedKeyframeIDs.contains(keyframe.id)
                     Button {
+                        if selectedKeyframeProperty != property {
+                            selectedKeyframeIDs.removeAll()
+                        }
                         selectedKeyframeProperty = property
                         if isMultiSelectEnabled {
                             if selected {
