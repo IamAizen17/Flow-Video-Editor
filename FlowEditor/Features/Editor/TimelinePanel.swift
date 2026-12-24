@@ -87,12 +87,12 @@ struct TimelinePanel: View {
     @GestureState private var isRangeSelectionGestureActive = false
     @GestureState private var isKeyframeMoveGestureActive = false
 
-    private let labelWidth: CGFloat = 126
+    private let labelWidth: CGFloat = EditorWorkspaceLayoutMetrics.timelineLabelWidth
     private let trackNameWidth: CGFloat = 50
     private let hierarchyControlWidth: CGFloat = 12
     private let trackControlWidth: CGFloat = 64
-    private let reorderControlWidth: CGFloat = 40
-    private let rowHeight: CGFloat = 40
+    private let reorderControlWidth: CGFloat = EditorWorkspaceLayoutMetrics.timelineReorderControlWidth
+    private let rowHeight: CGFloat = EditorWorkspaceLayoutMetrics.timelineLayerRowHeight
     private let basePointsPerSecond: CGFloat = 34.0
     private var pointsPerSecond: CGFloat { basePointsPerSecond * CGFloat(viewport.zoomScale) }
     private var playheadTime: Double {
@@ -451,7 +451,7 @@ struct TimelinePanel: View {
                         }
                     }
                 }
-                .frame(width: layout.laneWidth, height: 25)
+                .frame(width: layout.laneWidth, height: EditorWorkspaceLayoutMetrics.timelineRulerHeight)
 
                 ForEach(markers) { marker in
                     let markerColor = markerTint(marker.color)
@@ -481,7 +481,7 @@ struct TimelinePanel: View {
                     .offset(x: layout.centeredX(forFrame: marker.frame, frameRate: frameRate, itemWidth: 18))
                 }
             }
-            .frame(width: layout.laneWidth, height: 25, alignment: .topLeading)
+            .frame(width: layout.laneWidth, height: EditorWorkspaceLayoutMetrics.timelineRulerHeight, alignment: .topLeading)
             .clipped()
             .contentShape(Rectangle())
             .gesture(
@@ -527,7 +527,7 @@ struct TimelinePanel: View {
             .overlay(alignment: .bottom) { Rectangle().fill(FlowTheme.separator).frame(height: 1) }
             Color.clear.frame(width: reorderControlWidth, height: 25)
         }
-        .frame(height: 25)
+        .frame(height: EditorWorkspaceLayoutMetrics.timelineRulerHeight)
         .background(FlowTheme.surface)
         .accessibilityIdentifier("editor.timeline.ruler")
     }

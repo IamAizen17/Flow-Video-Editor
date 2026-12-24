@@ -730,6 +730,7 @@ struct EditorWorkspaceView: View {
                     .opacity(isPropertyPanelPresented ? 0 : 1)
                     .allowsHitTesting(!isPropertyPanelPresented)
                     .accessibilityHidden(isPropertyPanelPresented)
+                    .accessibilityIdentifier("editor.bottomDock")
             }
             .padding(.bottom, 8)
 
@@ -2625,11 +2626,12 @@ struct EditorWorkspaceView: View {
         .font(.system(size: 12, weight: .semibold))
         .foregroundStyle(FlowTheme.primaryText)
         .padding(.horizontal, 7)
-        .frame(height: 44)
+        .frame(height: EditorWorkspaceLayoutMetrics.transportHeight)
         .background(FlowTheme.surface)
         .overlay(alignment: .top) {
             Rectangle().fill(FlowTheme.separator).frame(height: 0.8)
         }
+        .accessibilityIdentifier("editor.transport")
     }
 
     private var timelineHeader: some View {
@@ -2677,6 +2679,8 @@ struct EditorWorkspaceView: View {
             .accessibilityLabel("Timeline size: \(timelineWorkspaceMode.rawValue)")
         }
         .padding(.horizontal, 13).padding(.vertical, 6)
+        .frame(height: EditorWorkspaceLayoutMetrics.timelineHeaderHeight)
+        .accessibilityIdentifier("editor.timeline.header")
         .overlay(alignment: .top) { Capsule().fill(FlowTheme.secondaryText.opacity(0.32)).frame(width: 34, height: 3).padding(.top, 2) }
         .background(FlowTheme.surface)
         .overlay(alignment: .top) { Rectangle().fill(FlowTheme.separator).frame(height: 1) }
@@ -5047,7 +5051,7 @@ private struct TimelineResizableWorkspace<Preview: View, Transport: View, Header
             .fill(FlowTheme.secondaryText.opacity(0.55))
             .frame(width: 38, height: 4)
             .frame(maxWidth: .infinity)
-            .frame(height: 16)
+            .frame(height: EditorWorkspaceLayoutMetrics.resizeHandleHeight)
             .background(FlowTheme.surface)
             .contentShape(Rectangle())
             .gesture(

@@ -5,6 +5,10 @@ struct EditorWorkspaceLayoutMetrics: Equatable {
     static let transportHeight: CGFloat = 44
     static let resizeHandleHeight: CGFloat = 16
     static let timelineHeaderHeight: CGFloat = 42
+    static let timelineRulerHeight: CGFloat = 25
+    static let timelineLayerRowHeight: CGFloat = 40
+    static let timelineLabelWidth: CGFloat = 126
+    static let timelineReorderControlWidth: CGFloat = 40
 
     let workspaceHeight: CGFloat
     let previewMinimumHeight: CGFloat

@@ -335,3 +335,12 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Moved the dock into the workspace's vertical stack and placed the compact workspace inside an inner GeometryReader. The layout now measures the actual remaining height after the active header and dock; the dock's intrinsic height is reserved rather than guessed.
 - Kept contextual property panels as overlays and retained the dock's layout footprint while those panels are open, preventing the timeline/preview from jumping when an inspector opens.
 - Updated design documentation to describe the measured workspace contract. CI run #248 for the preceding source head is pending; the latest documentation commit will trigger a fresh run. Simulator evidence is still outstanding.
+
+
+### 2026-12-24 - P0 layout tokens and preview geometry tests
+
+- Centralized timeline ruler, layer row, label column, reorder grip, transport, resize-handle and timeline-header dimensions in the editor layout metrics.
+- Extracted aspect-fit composition sizing into `EditorPreviewCanvasMetrics` so portrait/landscape fit, zoom bounds and invalid geometry can be tested without rendering SwiftUI.
+- Added stable identifiers for the transport row, timeline header and bottom dock.
+- Added preview geometry regression coverage for portrait and landscape aspect ratios, zoom scaling and invalid dimensions.
+- P0 remains open pending the active Simulator workflow and screenshot review.

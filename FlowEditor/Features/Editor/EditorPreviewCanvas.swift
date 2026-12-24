@@ -26,6 +26,33 @@ enum EditorPreviewContentMode: Equatable {
     }
 }
 
+struct EditorPreviewCanvasMetrics: Equatable {
+    let size: CGSize
+
+    init(
+        containerSize: CGSize,
+        compositionWidth: Int,
+        compositionHeight: Int,
+        fitScale: CGFloat = 1,
+        zoomScale: Double = 1
+    ) {
+        let containerWidth = containerSize.width.isFinite ? max(containerSize.width, 0) : 0
+        let containerHeight = containerSize.height.isFinite ? max(containerSize.height, 0) : 0
+        let sourceWidth = max(CGFloat(compositionWidth), 1)
+        let sourceHeight = max(CGFloat(compositionHeight), 1)
+        let aspect = sourceWidth / sourceHeight
+        let fitWidth = min(containerWidth, containerHeight * aspect)
+        let fitHeight = min(containerHeight, containerWidth / max(aspect, 0.01))
+        let safeFitScale = fitScale.isFinite ? max(fitScale, 0.01) : 1
+        let safeZoomScale = zoomScale.isFinite ? CGFloat(min(max(zoomScale, 0.25), 2)) : 1
+
+        size = CGSize(
+            width: max(fitWidth * safeFitScale * safeZoomScale, 0),
+            height: max(fitHeight * safeFitScale * safeZoomScale, 0)
+        )
+    }
+}
+
 enum EditorMotionPathHandle: Equatable {
     case incoming
     case outgoing
@@ -78,11 +105,13 @@ struct EditorPreviewCanvas: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let aspect = max(CGFloat(project.width), 1) / max(CGFloat(project.height), 1)
-            let safeFitScale = fitScale.isFinite ? max(fitScale, 0.01) : 1
-            let safeZoomScale = scale.isFinite ? CGFloat(min(max(scale, 0.25), 2.0)) : 1
-            let baseWidth = min(proxy.size.width, proxy.size.height * aspect) * safeFitScale
-            let baseHeight = min(proxy.size.height, proxy.size.width / max(aspect, 0.01)) * safeFitScale
+            let canvasMetrics = EditorPreviewCanvasMetrics(
+                containerSize: proxy.size,
+                compositionWidth: project.width,
+                compositionHeight: project.height,
+                fitScale: fitScale,
+                zoomScale: scale
+            )
             ZStack {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(FlowTheme.surface)
@@ -149,7 +178,7 @@ struct EditorPreviewCanvas: View {
                         .allowsHitTesting(false)
                     }
                 }
-                .frame(width: baseWidth * safeZoomScale, height: baseHeight * safeZoomScale)
+                .frame(width: canvasMetrics.size.width, height: canvasMetrics.size.height)
                 .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .gesture(
