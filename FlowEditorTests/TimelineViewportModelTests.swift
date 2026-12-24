@@ -56,6 +56,20 @@ final class TimelineViewportModelTests: XCTestCase {
         XCTAssertTrue(viewport.visibleTimeRange.contains(120) || viewport.offset > manuallyChosenOffset)
     }
 
+
+    func testCenteredPlaybackKeepsPlayheadAtViewportCenterAcrossFrameUpdates() {
+        var viewport = TimelineViewportModel(centerTime: 0)
+        viewport.updateGeometry(laneWidth: 360, frameRate: 30, duration: 120)
+        viewport.setFollowMode(.centered, frameRate: 30)
+
+        for frame in stride(from: 30, through: 1_800, by: 30) {
+            viewport.updatePlayback(frame: frame, frameRate: 30)
+            let transform = viewport.makeTransform(frameRate: 30)
+            XCTAssertEqual(transform.x(forFrame: frame), 180, accuracy: 0.0001)
+            XCTAssertEqual(viewport.centerTime, Double(frame) / 30, accuracy: 0.0001)
+        }
+    }
+
     func testFitCompositionAndSelectionRange() {
         var viewport = TimelineViewportModel()
         viewport.fitComposition(duration: 60, laneWidth: 360)
