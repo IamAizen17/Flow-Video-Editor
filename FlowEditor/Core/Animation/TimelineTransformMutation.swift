@@ -25,9 +25,9 @@ enum TimelineTransformMutation {
             updateBase: (inout TimelineTransform) -> Void
         ) {
             guard changed else { return }
-            let hasTrack = result.keyframes.contains(where: { $0.property == property })
-            if autoKeyframeEnabled || hasTrack {
-                if autoKeyframeEnabled, !hasTrack, frame > 0 {
+            let trackExists = result.keyframes.contains(where: { $0.property == property })
+            if autoKeyframeEnabled || trackExists {
+                if autoKeyframeEnabled, !trackExists, frame > 0 {
                     result.keyframes = TimelineGraphEngine.addKeyframe(
                         result.keyframes,
                         property: property,
