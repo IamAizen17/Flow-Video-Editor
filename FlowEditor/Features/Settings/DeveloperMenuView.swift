@@ -36,7 +36,6 @@ struct DeveloperMenuView: View {
                         metric("Metal pooled textures", bytes: monitor.cacheUsage.metalTextureBytes)
                         metric("Disk cache size", bytes: monitor.diskCacheBytes)
                         metric("Export peak RAM", bytes: monitor.exportPeakMemoryBytes)
-                        metric("Cache evictions", count: monitor.cacheUsage.totalBytes == 0 ? 0 : 0)
                         metric("Memory warnings", count: monitor.memoryWarningCount)
                         HStack {
                             Text("Memory pressure")
