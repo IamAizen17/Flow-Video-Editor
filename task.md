@@ -398,3 +398,12 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Added accessible ruler/playhead elements and a UI assertion that the playhead aligns with the ruler centre during playback.
 - Added a regression test for extreme preview scale inputs and fixed ambiguous numeric literals found by the first simulator compile.
 - Latest Test Run #308: the project-specification and workflow YAML/shell validation job passed. The iOS Simulator build/test job is queued; no simulator pass is claimed yet.
+
+
+### 2026-12-24 - P0 layout assertions expanded
+
+- Expanded the XCUITest layout gate to assert horizontal screen bounds, header/preview separation, composition centring, timeline minimum height, and no vertical overlap in portrait and landscape.
+- The playback screenshot state now checks that the playhead aligns with the ruler lane centre.
+- The test adds a shape layer, opens/closes Move & Transform, and switches Compact/Expanded/Compact to verify selection survives contextual panel and workspace-mode changes.
+- Added cleanup to restore simulator orientation even when a UI assertion fails.
+- Test Run #321 passed project/XcodeGen/workflow validation. Its iOS Simulator build/test job remains queued.
