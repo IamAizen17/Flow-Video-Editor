@@ -2515,12 +2515,12 @@ struct EditorWorkspaceView: View {
 
     private var transport: some View {
         HStack(spacing: 0) {
-            HStack(spacing: 11) {
+            HStack(spacing: EditorWorkspaceLayoutMetrics.transportUndoRedoSpacing) {
                 Button(action: undoTimelineEdit) {
                     Image(systemName: "arrow.uturn.backward")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(timelineHistory.canUndo ? FlowTheme.primaryText : FlowTheme.subtleText)
-                        .frame(width: 34, height: 34)
+                        .frame(width: EditorWorkspaceLayoutMetrics.transportButtonSize, height: EditorWorkspaceLayoutMetrics.transportButtonSize)
 
                 }
                 .disabled(!timelineHistory.canUndo)
@@ -2531,7 +2531,7 @@ struct EditorWorkspaceView: View {
                     Image(systemName: "arrow.uturn.forward")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(timelineHistory.canRedo ? FlowTheme.primaryText : FlowTheme.subtleText)
-                        .frame(width: 34, height: 34)
+                        .frame(width: EditorWorkspaceLayoutMetrics.transportButtonSize, height: EditorWorkspaceLayoutMetrics.transportButtonSize)
 
                 }
                 .disabled(!timelineHistory.canRedo)
@@ -2539,16 +2539,16 @@ struct EditorWorkspaceView: View {
                 .accessibilityIdentifier("editor.redo")
                 .buttonStyle(.plain)
             }
-            .frame(width: 80, alignment: .leading)
+            .frame(width: EditorWorkspaceLayoutMetrics.transportUndoRedoWidth, alignment: .leading)
 
             Spacer(minLength: 0)
 
-            HStack(spacing: 8) {
+            HStack(spacing: EditorWorkspaceLayoutMetrics.transportStepSpacing) {
                 Button { stepFrame(-1) } label: {
                     Image(systemName: "backward.frame.fill")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(FlowTheme.primaryText)
-                        .frame(width: 34, height: 34)
+                        .frame(width: EditorWorkspaceLayoutMetrics.transportButtonSize, height: EditorWorkspaceLayoutMetrics.transportButtonSize)
 
                 }
                 .accessibilityLabel("Previous frame")
@@ -2561,7 +2561,7 @@ struct EditorWorkspaceView: View {
                     Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(FlowTheme.accent)
-                        .frame(width: 40, height: 40)
+                        .frame(width: EditorWorkspaceLayoutMetrics.transportPlayButtonSize, height: EditorWorkspaceLayoutMetrics.transportPlayButtonSize)
                         .background(FlowTheme.accent.opacity(0.13), in: Circle())
                 }
                 .disabled(activeComposition == nil)
@@ -2580,23 +2580,23 @@ struct EditorWorkspaceView: View {
                     Image(systemName: "forward.frame.fill")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(FlowTheme.primaryText)
-                        .frame(width: 34, height: 34)
+                        .frame(width: EditorWorkspaceLayoutMetrics.transportButtonSize, height: EditorWorkspaceLayoutMetrics.transportButtonSize)
 
                 }
                 .accessibilityLabel("Next frame")
                 .accessibilityIdentifier("editor.nextFrame")
                 .buttonStyle(.plain)
             }
-            .frame(width: 126)
+            .frame(width: EditorWorkspaceLayoutMetrics.transportPlaybackWidth)
 
             Spacer(minLength: 0)
 
-            HStack(spacing: 5) {
+            HStack(spacing: EditorWorkspaceLayoutMetrics.transportUtilitySpacing) {
                 Button { addMarker() } label: {
                     Image(systemName: hasMarkerAtPlayhead ? "bookmark.fill" : "bookmark")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(hasMarkerAtPlayhead ? FlowTheme.accent : FlowTheme.primaryText)
-                        .frame(width: 30, height: 36)
+                        .frame(width: EditorWorkspaceLayoutMetrics.transportUtilityButtonWidth, height: EditorWorkspaceLayoutMetrics.transportUtilityButtonHeight)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(hasMarkerAtPlayhead ? "Remove marker at frame \(currentFrame)" : "Add marker at frame \(currentFrame)")
@@ -2612,7 +2612,7 @@ struct EditorWorkspaceView: View {
                 } label: {
                     Image(systemName: "square.stack.3d.up")
                         .font(.system(size: 13, weight: .medium))
-                        .frame(width: 30, height: 36)
+                        .frame(width: EditorWorkspaceLayoutMetrics.transportUtilityButtonWidth, height: EditorWorkspaceLayoutMetrics.transportUtilityButtonHeight)
                 }
                 .accessibilityLabel("Layer clipboard")
                 .accessibilityIdentifier("editor.layerClipboard")
@@ -2661,12 +2661,12 @@ struct EditorWorkspaceView: View {
                 } label: {
                     Image(systemName: "square.dashed")
                         .font(.system(size: 13, weight: .medium))
-                        .frame(width: 30, height: 36)
+                        .frame(width: EditorWorkspaceLayoutMetrics.transportUtilityButtonWidth, height: EditorWorkspaceLayoutMetrics.transportUtilityButtonHeight)
                 }
                 .accessibilityLabel("Composition view")
                 .accessibilityIdentifier("editor.compositionView")
             }
-            .frame(width: 100, alignment: .trailing)
+            .frame(width: EditorWorkspaceLayoutMetrics.transportUtilityWidth, alignment: .trailing)
         }
         .font(.system(size: 12, weight: .semibold))
         .foregroundStyle(FlowTheme.primaryText)
