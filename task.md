@@ -367,3 +367,13 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Marked P0-001 through P0-003 complete based on the source inventory and committed reference map. Visual parity and device verification remain open.
 - Switched the vertical track list to `LazyVStack` so offscreen track rows are not eagerly laid out; added stable identifiers for the track list and timeline panel.
 - Added workspace-header accessibility identification. Simulator verification remains pending.
+
+
+### 2026-12-24 - P0 short-height layout and accessibility audit
+
+- Added a short-workspace layout tier for landscape phone heights. It preserves a 48-point preview minimum and a 64-point timeline minimum while keeping the transport, resize handle and timeline header within the measured vertical budget.
+- Added regression coverage for a 214-point workspace so the timeline ruler and preview remain within the available height without overflow.
+- Completed stable accessibility identifiers for the main editor header, transport controls, preview modes/navigation, timecode, timeline size mode, ruler, track list, timeline panel and bottom dock.
+- Audited the compositor blend-mode implementation and corrected stale architecture documentation: the eight declared TimelineBlendMode values are connected; broader mode parity remains unverified.
+- Updated timeline design documentation to distinguish implemented frame-snapped editing and in-session undo/redo from the remaining advanced ripple and persistent-history work.
+- P0 still requires a passing simulator workflow and screenshot review across compact/large iPhone and iPad orientations.
