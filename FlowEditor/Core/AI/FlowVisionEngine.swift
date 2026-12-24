@@ -415,7 +415,7 @@ actor FlowVisionEngine {
     }
 
     private static func points(_ observation: VNRecognizedPointsObservation) -> [FlowVisionPoint] {
-        let recognized = (try? observation.recognizedPoints(.all)) ?? [:]
+        let recognized = (try? observation.recognizedPoints(forGroupKey: .all)) ?? [:]
         return recognized.map { key, point in
             FlowVisionPoint(name: String(describing: key), x: Double(point.location.x), y: Double(point.location.y), confidence: Double(point.confidence))
         }.filter { $0.confidence > 0.05 }.sorted { $0.name < $1.name }
@@ -430,7 +430,7 @@ actor FlowVisionEngine {
         case .right: return .right
         case .rightMirrored: return .rightMirrored
         case .upMirrored: return .upMirrored
-        case .up, .unknown: return .up
+        case .up: return .up
         @unknown default: return .up
         }
     }
