@@ -377,3 +377,12 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Audited the compositor blend-mode implementation and corrected stale architecture documentation: the eight declared TimelineBlendMode values are connected; broader mode parity remains unverified.
 - Updated timeline design documentation to distinguish implemented frame-snapped editing and in-session undo/redo from the remaining advanced ripple and persistent-history work.
 - P0 still requires a passing simulator workflow and screenshot review across compact/large iPhone and iPad orientations.
+
+
+### 2026-12-24 - P0 simulator UI coverage and CI correction
+
+- Added an XCUITest target with portrait/landscape workspace geometry assertions and screenshot attachments for empty composition, selected shape layer, playback and Move & Transform inspector states.
+- Updated the simulator workflow to run the UI regression suite on a compact/standard iPhone, a large iPhone and an iPad when those simulators are available. The xcresult artifact retains the screenshots.
+- Changed workflow concurrency to use a unique group per run so a new push does not replace an active or queued test run. This allows implementation to continue while earlier test runs execute.
+- The first completed simulator attempt failed to compile because shorthand .nan, .infinity and .zero literals in the new preview tests were ambiguous. Replaced them with explicit CGFloat.nan, CGFloat.infinity, Double.infinity and CGSize.zero. The corrected commit has a new test run queued.
+- P0 screenshot tasks remain open until the current UI tests pass and their simulator captures are reviewed.
