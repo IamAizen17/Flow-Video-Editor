@@ -154,6 +154,8 @@ struct EditorPreviewCanvas: View {
     var isIsolatedLayerMode: Bool = false
     var isolatedLayerName: String? = nil
     var isCompositionRendering: Bool = false
+    var compositionWidth: Int? = nil
+    var compositionHeight: Int? = nil
     var fitScale: CGFloat = 1
     @Binding var scale: Double
     @Binding var scaleMode: EditorPreviewScaleMode
@@ -195,8 +197,8 @@ struct EditorPreviewCanvas: View {
             let canvasContainerSize = EditorPreviewCanvasMetrics.contentSize(for: proxy.size)
             let canvasMetrics = EditorPreviewCanvasMetrics(
                 containerSize: canvasContainerSize,
-                compositionWidth: project.width,
-                compositionHeight: project.height,
+                compositionWidth: contentMode == .composite ? (compositionWidth ?? project.width) : project.width,
+                compositionHeight: contentMode == .composite ? (compositionHeight ?? project.height) : project.height,
                 scaleMode: scaleMode,
                 displayScale: displayScale,
                 fitScale: fitScale,
