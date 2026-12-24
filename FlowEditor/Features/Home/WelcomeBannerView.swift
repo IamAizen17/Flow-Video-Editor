@@ -2,11 +2,12 @@ import SwiftUI
 import ImageIO
 import UIKit
 
-/// Loads the optional looping welcome animation from FlowEditor/Resources/WelcomeBanner/WelcomeBanner.gif.
-/// The GIF is intentionally kept outside the asset catalogue so it can be replaced without
-/// changing Swift source. Frames are downsampled before being retained in memory.
+/// Loads the optional welcome artwork from FlowEditor/Resources/WelcomeBanner.
+/// WelcomeBanner.gif is used when animation is enabled; WelcomeBanner.png is used otherwise.
+/// GIF frames are downsampled before being retained in memory.
 struct WelcomeBannerView: View {
-    @State private var animation: UIImage?
+    @AppStorage("flow.home.animatedWelcomeBanner") private var animatedBannerEnabled = true
+    @State private var bannerImage: UIImage?
 
     var body: some View {
         ZStack {
@@ -16,8 +17,8 @@ struct WelcomeBannerView: View {
                 endPoint: .bottomTrailing
             )
 
-            if let animation {
-                Image(uiImage: animation)
+            if let bannerImage {
+                Image(uiImage: bannerImage)
                     .resizable()
                     .scaledToFill()
             } else {
@@ -30,17 +31,32 @@ struct WelcomeBannerView: View {
         .clipped()
         .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 7).stroke(FlowTheme.separator, lineWidth: 0.8))
-        .accessibilityLabel("Flow Editor animated welcome artwork")
-        .task {
-            guard animation == nil else { return }
-            animation = await Task.detached(priority: .utility) {
-                Self.loadAnimation()
+        .accessibilityLabel(animatedBannerEnabled ? "Flow Editor animated welcome artwork" : "Flow Editor welcome artwork")
+        .task(id: animatedBannerEnabled) {
+            bannerImage = await Task.detached(priority: .utility) {
+                if animatedBannerEnabled {
+                    return Self.loadAnimation() ?? Self.loadStaticBanner()
+                }
+                return Self.loadStaticBanner()
             }.value
         }
     }
 
+    private static func bannerURL(extension fileExtension: String) -> URL? {
+        Bundle.main.url(
+            forResource: "WelcomeBanner",
+            withExtension: fileExtension,
+            subdirectory: "WelcomeBanner"
+        )
+    }
+
+    private static func loadStaticBanner() -> UIImage? {
+        guard let url = bannerURL(extension: "png") else { return nil }
+        return UIImage(contentsOfFile: url.path)
+    }
+
     private static func loadAnimation() -> UIImage? {
-        guard let url = Bundle.main.url(forResource: "WelcomeBanner", withExtension: "gif", subdirectory: "WelcomeBanner"),
+        guard let url = bannerURL(extension: "gif"),
               let source = CGImageSourceCreateWithURL(url as CFURL, nil) else {
             return nil
         }
