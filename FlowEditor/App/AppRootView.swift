@@ -64,7 +64,13 @@ struct AppRootView: View {
             }
             .confirmationDialog("Delete \(selectedProjectIDs.count) selected projects?", isPresented: $showingBulkDeleteConfirmation, titleVisibility: .visible) {
                 Button("Delete \(selectedProjectIDs.count) Projects", role: .destructive) {
+                    let deletedCount = selectedProjectIDs.count
                     projectStore.deleteProjects(withIDs: selectedProjectIDs)
+                    if let error = projectStore.lastError {
+                        AppFeedbackCenter.shared.presentError("Project deletion failed", error)
+                    } else {
+                        AppFeedbackCenter.shared.presentSuccess("Projects deleted", "\(deletedCount) projects were deleted.")
+                    }
                     selectedProjectIDs.removeAll()
                 }
                 Button("Cancel", role: .cancel) {}
