@@ -26,7 +26,7 @@ func validateJSON(_ url: URL) {
     }
 }
 
-let swiftRoots = ["FlowEditor", "FlowEditorTests", "Scripts"].map {
+let swiftRoots = ["FlowEditor", "FlowEditorTests", "FlowEditorUITests", "Scripts"].map {
     root.appendingPathComponent($0, isDirectory: true)
 }
 let swiftSources = swiftRoots.flatMap { files(at: $0, matching: "swift") }
