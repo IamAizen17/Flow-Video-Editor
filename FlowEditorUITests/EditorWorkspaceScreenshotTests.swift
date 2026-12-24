@@ -56,6 +56,7 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         XCTAssertTrue(bottomDock.waitForExistence(timeout: 10), "The editor bottom dock is missing.")
 
         assertWorkspaceDoesNotOverlap(
+            app: app,
             header: header,
             preview: preview,
             transport: transport,
@@ -126,6 +127,7 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [landscapeExpectation], timeout: 10), .completed)
 
         assertWorkspaceDoesNotOverlap(
+            app: app,
             header: header,
             preview: preview,
             transport: transport,
@@ -144,6 +146,7 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
     }
 
     private func assertWorkspaceDoesNotOverlap(
+        app: XCUIApplication,
         header: XCUIElement,
         preview: XCUIElement,
         transport: XCUIElement,
@@ -151,6 +154,11 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         timeline: XCUIElement,
         bottomDock: XCUIElement
     ) {
+        let windowFrame = app.windows.firstMatch.frame
+        for element in [header, preview, transport, timelineHeader, timeline, bottomDock] {
+            XCTAssertGreaterThanOrEqual(element.frame.minX, windowFrame.minX - 1, "An editor region extends beyond the left edge of the screen.")
+            XCTAssertLessThanOrEqual(element.frame.maxX, windowFrame.maxX + 1, "An editor region extends beyond the right edge of the screen.")
+        }
         XCTAssertLessThanOrEqual(header.frame.maxY, preview.frame.minY + 1, "The header overlaps the composition preview.")
         XCTAssertGreaterThan(preview.frame.height, 0, "The composition preview has no usable height.")
         XCTAssertGreaterThanOrEqual(timeline.frame.height, 25, "The timeline does not have enough height to show its ruler.")
