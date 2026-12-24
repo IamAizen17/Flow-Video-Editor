@@ -723,6 +723,7 @@ struct EditorWorkspaceView: View {
                 } else {
                     header
                         .transition(.move(edge: .top).combined(with: .opacity))
+                        .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("editor.workspace.header")
                     GeometryReader { workspaceGeometry in
                         compactWorkspace(geometry: workspaceGeometry)
