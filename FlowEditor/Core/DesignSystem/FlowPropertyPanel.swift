@@ -118,10 +118,21 @@ struct FlowPropertyPanel<Content: View>: View {
                     .minimumScaleFactor(0.7)
             }
             .foregroundStyle(action.isActive ? FlowTheme.accent : FlowTheme.secondaryText)
-            .frame(width: 46, height: 39)
-            .contentShape(Rectangle())
+            .frame(width: 46, height: 42)
+            .background(
+                action.isActive ? FlowTheme.accent.opacity(0.14) : FlowTheme.elevated.opacity(0.58),
+                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(
+                        action.isActive ? FlowTheme.accent.opacity(0.5) : FlowTheme.separator,
+                        lineWidth: action.isActive ? 0.9 : 0.65
+                    )
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlowEditorControlButtonStyle())
         .disabled(!action.isEnabled)
         .opacity(action.isEnabled ? 1 : 0.35)
     }
@@ -158,7 +169,7 @@ struct FlowPropertyPanel<Content: View>: View {
                                 .stroke(selectedTab == tab.id ? FlowTheme.accent.opacity(0.55) : FlowTheme.separator, lineWidth: 0.7)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FlowEditorControlButtonStyle())
                 }
             }
             .padding(.horizontal, 10)
@@ -291,7 +302,7 @@ struct FlowTrackpad: View {
                     .background(fineMode ? FlowTheme.accent : FlowTheme.elevated, in: Capsule())
                     .overlay(Capsule().stroke(FlowTheme.separator, lineWidth: 0.8))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlowEditorControlButtonStyle())
                 .padding(10)
                 .zIndex(2)
             }
@@ -341,7 +352,7 @@ struct FlowPairedRulerSlider: View {
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(isLinked ? FlowTheme.accent : FlowTheme.secondaryText)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlowEditorControlButtonStyle())
             }
             if isLinked {
                 FlowRulerSlider(
