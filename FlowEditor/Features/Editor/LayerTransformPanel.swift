@@ -504,7 +504,7 @@ struct LayerTransformPanel: View {
                 snappingEnabled: trackpadSnappingEnabled,
                 snapStep: 5,
                 onEditingChanged: { editing in
-                    if !editing { commitKeyframe(property: "position", values: [transform.positionX, transform.positionY]) }
+                    handleControlEditing(editing, property: "position", values: [transform.positionX, transform.positionY])
                 }
             )
         case "anchor":
@@ -515,7 +515,7 @@ struct LayerTransformPanel: View {
                 yRange: 0...1,
                 snappingEnabled: false,
                 onEditingChanged: { editing in
-                    if !editing { commitKeyframe(property: "anchor", values: [transform.anchorX, transform.anchorY]) }
+                    handleControlEditing(editing, property: "anchor", values: [transform.anchorX, transform.anchorY])
                 }
             )
         case "rotate":
@@ -526,7 +526,7 @@ struct LayerTransformPanel: View {
                 }
                 if useRotationDial {
                     FlowRotationDial(value: $transform.rotation, range: -360...360) { editing in
-                        if !editing { commitKeyframe(property: "rotation", values: [transform.rotation]) }
+                        handleControlEditing(editing, property: "rotation", values: [transform.rotation])
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -537,7 +537,7 @@ struct LayerTransformPanel: View {
                         step: 0.1,
                         suffix: "°",
                         onEditingChanged: { editing in
-                            if !editing { commitKeyframe(property: "rotation", values: [transform.rotation]) }
+                            handleControlEditing(editing, property: "rotation", values: [transform.rotation])
                         }
                     )
                 }
@@ -554,7 +554,7 @@ struct LayerTransformPanel: View {
                 suffix: "%",
                 isLinked: $scaleLinked,
                 onEditingChanged: { editing in
-                    if !editing { commitKeyframe(property: "scale", values: [transform.scaleX, transform.scaleY]) }
+                    handleControlEditing(editing, property: "scale", values: [transform.scaleX, transform.scaleY])
                 }
             )
         case "skew":
@@ -569,7 +569,7 @@ struct LayerTransformPanel: View {
                 suffix: "°",
                 isLinked: $skewLinked,
                 onEditingChanged: { editing in
-                    if !editing { commitKeyframe(property: "skew", values: [transform.skewX, transform.skewY]) }
+                    handleControlEditing(editing, property: "skew", values: [transform.skewX, transform.skewY])
                 }
             )
         default:
@@ -878,13 +878,23 @@ struct LayerTransformPanel: View {
         }
     }
 
+    private func handleControlEditing(_ editing: Bool, property: String, values: [Double]) {
+        if editing {
+            beginHistoryTransactionIfNeeded()
+        } else {
+            commitKeyframe(property: property, values: values)
+        }
+    }
+
     private func commitKeyframe(property: String, values: [Double]) {
-        guard autoKeyframeEnabled || keyframes.contains(where: { $0.property == property }) else { return }
-        keyframes = TimelineGraphEngine.addKeyframe(keyframes, property: property, frame: currentFrame, values: values, interpolation: .easeInOut)
-        hasUserEdits = true
-        didCommit = false
-        onPreviewChange(committedTransform, keyframes)
-        updateAnchorPointOverlay(for: transform)
+        if autoKeyframeEnabled || keyframes.contains(where: { $0.property == property }) {
+            keyframes = TimelineGraphEngine.addKeyframe(keyframes, property: property, frame: currentFrame, values: values, interpolation: .easeInOut)
+            hasUserEdits = true
+            didCommit = false
+            onPreviewChange(committedTransform, keyframes)
+            updateAnchorPointOverlay(for: transform)
+        }
+        endHistoryTransaction()
     }
 }
 
