@@ -831,13 +831,15 @@ Do not move a task to a later priority merely because its UI is easier to implem
 
 ## Current implementation inventory
 
-- `Features/AI/AIWorkspaceView.swift`: FLOW Intelligence tool library, source selection, workspaces, history display and output actions.
+- `Features/AI/AIWorkspaceView.swift`: FLOW Intelligence tool library, source selection, standard and advanced workspaces, history retry/deletion/cleanup and output actions.
+- `Features/AI/FlowAIAdvancedWorkspaceView.swift`: optical-flow, visual-similarity, registration, tracking, trajectories, custom Core ML, lens-smudge, person-instance selection, VisionKit document scanning and live interactive text/barcode workflows.
+- `Core/AI/FlowVisionAdvancedEngine.swift`: rectangle tracking, trajectory detection, translation/homography registration, custom Core ML inference, lens-smudge confidence and bounded optical-flow vectors.
 - `Core/AI/FlowVisionModels.swift`: typed still/video analysis result models.
 - `Core/AI/FlowVisionEngine.swift`: still-image segmentation, OCR, classification, faces, barcodes, rectangles, documents, contours, horizon, saliency, 2D/3D human pose, hand pose, animal pose, aesthetics, feature-print comparison and optical-flow generation.
 - `Core/AI/FlowVisionVideoTracker.swift`: bounded manually seeded object tracking.
-- `Core/AI/FlowVisionVideoCutoutExporter.swift`: transparent silent HEVC-with-alpha video export.
+- `Core/AI/FlowVisionVideoCutoutExporter.swift`: transparent HEVC-with-alpha video export with first-track audio passthrough when supported.
 - `Core/AI/FlowAIExportService.swift`: durable PNG/JSON output and Photos saving.
-- `Core/AI/FlowAIHistoryStore.swift`: bounded persistent activity metadata.
+- `Core/AI/FlowAIHistoryStore.swift`: bounded persistent activity metadata, source restoration for retries, deletion and orphaned-output cleanup.
 - `ProjectStore.addGeneratedMedia`: generated media-bin import without timeline mutation.
 - Implementation is not considered complete until the CI and real-device acceptance gates above pass.
 
