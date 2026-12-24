@@ -591,7 +591,7 @@ struct TimelinePanel: View {
                         }
                         guard interactionController.owner == .rulerScrub else { return }
                         let delta = value.translation.width - rulerLastTranslation
-                        viewport.pan(horizontalPoints: Double(delta))
+                        viewport.pan(horizontalPoints: Double(delta), duration: duration)
                         rulerViewportTransaction.updatePreview(viewport)
                         rulerLastTranslation = value.translation.width
                         let targetFrame = TimelineTimebase.frame(for: viewport.centerTime, frameRate: frameRate)
@@ -612,7 +612,7 @@ struct TimelinePanel: View {
                     .onEnded { value in
                         let targetTime = frameAlignedTime(layout.seconds(forLaneX: value.location.x))
                         let delta = (layout.viewportCenterTime - targetTime) * Double(layout.pointsPerSecond)
-                        viewport.pan(horizontalPoints: delta)
+                        viewport.pan(horizontalPoints: delta, duration: duration)
                         onScrub(viewport.centerTime)
                         onSeek(viewport.centerTime)
                     }
@@ -1801,7 +1801,8 @@ private struct TimelinePinchZoomModifier: ViewModifier {
                 .background {
                     TimelineTwoFingerPanRecognizer(
                         viewport: $viewport,
-                        interactionController: $interactionController
+                        interactionController: $interactionController,
+                        duration: duration
                     )
                     .allowsHitTesting(false)
                 }
