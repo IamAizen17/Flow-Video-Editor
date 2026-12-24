@@ -871,7 +871,9 @@ struct EditorWorkspaceView: View {
 
         switch timelineWorkspaceMode {
         case .compact:
-            preferred = min(max(workspaceHeight * (isCompactViewport ? 0.31 : 0.34), minimumTimelineHeight), isCompactViewport ? 190 : 270)
+            // The previous 19% timeline allocation left too little room for editing.
+            // A 40% allocation reduces the preview region by about 30% after fixed chrome.
+            preferred = min(max(workspaceHeight * 0.40, minimumTimelineHeight), isCompactViewport ? 220 : 380)
         case .expanded:
             preferred = min(max(workspaceHeight * 0.42, isCompactViewport ? 150 : 180), isCompactViewport ? 250 : 340)
         case .fullScreen:
