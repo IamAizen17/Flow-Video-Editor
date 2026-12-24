@@ -721,7 +721,9 @@ struct EditorWorkspaceView: View {
                     timelineHeader
                     timelinePanel
                 } else {
-                    header.transition(.move(edge: .top).combined(with: .opacity))
+                    header
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .accessibilityIdentifier("editor.workspace.header")
                     GeometryReader { workspaceGeometry in
                         compactWorkspace(geometry: workspaceGeometry)
                     }
