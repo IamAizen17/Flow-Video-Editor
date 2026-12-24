@@ -339,7 +339,6 @@ struct EditorWorkspaceView: View {
     private var previewTransformOverlay: EditorTransformOverlayState? {
         guard showingTransformSettings,
               let layer = selectedTimelineLayer,
-              layer.parentLayerID == nil,
               let composition = activeComposition,
               TimelineFrameScheduler.canEditLayer(layer.id, in: composition) else { return nil }
         let compositionSize = CGSize(width: CGFloat(composition.width), height: CGFloat(composition.height))
@@ -347,6 +346,12 @@ struct EditorWorkspaceView: View {
             CGSize(width: CGFloat($0.width), height: CGFloat($0.height))
         } ?? frameCompositor.sourceSize(for: layer, project: project, repository: repository) ?? compositionSize
         let resolved = frameCompositor.resolvedTransform(for: layer, composition: composition, frame: currentFrame)
+        guard frameCompositor.localTransform(
+            fromResolvedTransform: resolved,
+            for: layer,
+            composition: composition,
+            frame: currentFrame
+        ) != nil else { return nil }
         return EditorTransformOverlayState(
             layerID: layer.id,
             transform: resolved,
@@ -4953,21 +4958,26 @@ struct EditorWorkspaceView: View {
                   $0.id == selectedAssetID || $0.sourceMediaID == selectedAssetID
               }) else { return }
         var layer = project.compositions[compositionIndex].layers[layerIndex]
-        guard layer.parentLayerID == nil,
-              TimelineFrameScheduler.canEditLayer(layer.id, in: project.compositions[compositionIndex]) else { return }
+        guard TimelineFrameScheduler.canEditLayer(layer.id, in: project.compositions[compositionIndex]) else { return }
         if isEditing, pendingHistorySnapshot == nil {
             beginTimelineHistoryTransaction()
         }
 
         let composition = project.compositions[compositionIndex]
-        let previous = frameCompositor.resolvedTransform(for: layer, composition: composition, frame: currentFrame)
+        let previousLocal = frameCompositor.evaluatedTransform(for: layer, composition: composition, frame: currentFrame)
+        guard let updatedLocal = frameCompositor.localTransform(
+            fromResolvedTransform: transform,
+            for: layer,
+            composition: composition,
+            frame: currentFrame
+        ) else { return }
         let localFrame = TimelineKeyframeEditing.localFrame(
             compositionFrame: currentFrame,
             layerStartFrame: layer.startFrame
         )
         let mutation = TimelineTransformMutation.applying(
-            updated: transform,
-            baseline: previous,
+            updated: updatedLocal,
+            baseline: previousLocal,
             baseTransform: layer.transform,
             keyframes: layer.keyframes,
             frame: localFrame,
