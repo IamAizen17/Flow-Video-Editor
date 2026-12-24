@@ -45,6 +45,8 @@ Coral pink is the primary semantic interaction color, sampled from the Flow icon
 ## 4. Geometry and typography
 
 - Spacing base: 4 pt; common gaps 8, 12 and 16 pt.
+- Workspace geometry is centralized in `EditorWorkspaceLayoutMetrics`: header height/insets, preview inset, transport, resize handle, timeline header/ruler/rows, marker geometry, tool dock and minimum hit-target dimensions.
+- Safe-area ownership belongs to the outer editor workspace container. Child regions measure only the height and width remaining after the container's safe-area insets; never subtract the header or safe area a second time.
 - Compact controls: 32–38 pt visual height.
 - Minimum interactive target: 44 × 44 pt where practical.
 - Small radius: 6 pt; standard radius: 8–10 pt; sheet radius: 14–18 pt.
