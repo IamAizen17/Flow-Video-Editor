@@ -99,12 +99,12 @@ final class EditorPreviewCanvasMetricsTests: XCTestCase {
             canvasSize: CGSize(width: 200, height: 100)
         )
 
-        XCTAssertEqual(offset, .zero)
+        XCTAssertEqual(offset, CGSize.zero)
     }
 
     func testNonFinitePreviewPanCannotProduceNonFiniteOffset() {
         let offset = EditorPreviewPanMetrics.clampedOffset(
-            CGSize(width: .nan, height: .infinity),
+            CGSize(width: CGFloat.nan, height: CGFloat.infinity),
             containerSize: CGSize(width: 320, height: 240),
             canvasSize: CGSize(width: 640, height: 360)
         )
@@ -114,11 +114,11 @@ final class EditorPreviewCanvasMetricsTests: XCTestCase {
 
     func testInvalidCompositionAndContainerDimensionsRemainFiniteAndNonnegative() {
         let metrics = EditorPreviewCanvasMetrics(
-            containerSize: CGSize(width: .infinity, height: .nan),
+            containerSize: CGSize(width: CGFloat.infinity, height: CGFloat.nan),
             compositionWidth: -1920,
             compositionHeight: 0,
-            fitScale: .nan,
-            zoomScale: .infinity
+            fitScale: CGFloat.nan,
+            zoomScale: Double.infinity
         )
 
         XCTAssertTrue(metrics.size.width.isFinite)
