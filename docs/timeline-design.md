@@ -23,7 +23,7 @@ Project format, preview and editing preferences are serialized in the project ma
 
 ## Timeline engine requirements
 
-The editor uses explicit frame-based composition, layer, clip and marker models. The scheduler resolves simultaneous visible layers, clip gaps, source-in, playback rate and nested composition frame-rate conversion. Layer ordering is deterministic and shared by the preview compositor and export. Clip drag/trim gestures, snapping/ripple behavior, undo/redo and full edit history remain incomplete.
+The editor uses explicit frame-based composition, layer, clip and marker models. The scheduler resolves simultaneous visible layers, clip gaps, source-in, playback rate and nested composition frame-rate conversion. Layer ordering is deterministic and shared by the preview compositor and export. Frame-snapped clip drag/trim/split, layer reorder and in-session project-snapshot undo/redo are connected. Advanced ripple editing and undo-history persistence across app relaunch remain incomplete.
 
 The composition preview uses an asynchronous frame-cache publication path. Exact and nearest cached frames are decoded off the main actor, and nearest-frame selection uses a per-composition sorted frame index. Render and cache intervals are signposted for Instruments. The compositor assembles transforms, opacity, shadows, mattes and blend modes in a CIImage graph, then materializes one final CGImage. Package effects are batched per layer into one Metal command buffer.
 
@@ -31,7 +31,7 @@ Composition duration must be computed from the maximum clip end time, while reta
 
 ## Functional boundaries
 
-Current connected behavior includes composition-level frame scheduling, nested precomposition, transforms, opacity, mattes, blend modes, shape/text rendering, per-layer effects, preview-quality scaling, Auto quality adaptation, source-frame tolerance selection, synchronized multi-track audio scheduling and composition export. Motion blur, advanced snapping/ripple edits, full keyframe graph editing, undo/redo, full SVG/PSD interchange and physical-device performance qualification remain incomplete.
+Current connected behavior includes composition-level frame scheduling, nested precomposition, transforms, opacity, matte workflows, supported blend modes, shape/text rendering, per-layer effects, preview-quality scaling, Auto quality adaptation, source-frame tolerance selection, synchronized multi-track audio scheduling, Value/Speed/Easing graph editing and composition export. Motion blur, advanced ripple behavior, persistent undo history, full SVG/PSD interchange and physical-device performance qualification remain incomplete.
 
 Preview uses BGRA8Unorm for Metal package textures; final/export uses RGBA16Float. The low-memory path retains conservative CIContext caching, cache count/byte limits and texture-pool budgets for devices with 4 GB RAM or less. These settings include iPhone X-class devices.
 
