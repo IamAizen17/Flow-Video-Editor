@@ -306,3 +306,12 @@ The AI destination keeps the shared Flow brand header and bottom navigation. Its
 - Recent activity remains an honest empty state until persistent operation records and result references are implemented.
 - Use existing FlowTheme and FlowSpacing tokens. Respect the active theme, accent, font, density and reduced-motion preference.
 - AI analysis is on-device by default. No cloud upload or generative-AI claim is implied by Apple Vision.
+
+
+## FLOW Intelligence workspace
+
+The AI page is a standalone visual-analysis workspace, not a chatbot and not an editor mode. It uses the shared FLOW header/dock and semantic theme. Tools are grouped by Cutout & Segmentation, Motion & Tracking, Recognition, Pose & Movement, and Image Intelligence.
+
+Each tool opens a dedicated workflow: choose media, configure analysis, process, preview, then export. Supported outputs can be saved to Photos, shared through the system share sheet, or copied into a selected FLOW project's media bin. Project insertion only adds a media asset; it does not create a timeline layer or mutate the composition. History displays completed and failed operations.
+
+Tool availability must reflect verified end-to-end capability, not merely the existence of a Vision request. Show accurate format limitations, especially that transparent HEVC output requires encoder support and is currently silent.
