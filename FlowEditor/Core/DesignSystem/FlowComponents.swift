@@ -121,7 +121,7 @@ struct FlowEditorControlButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(isEnabled && configuration.isPressed ? pressedScale : 1)
-            .opacity(isEnabled ? (configuration.isPressed ? 0.82 : 1) : 0.48)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.82 : 1) : 0.55)
             .animation(.snappy(duration: 0.16), value: configuration.isPressed)
             .animation(.easeOut(duration: 0.12), value: isEnabled)
     }

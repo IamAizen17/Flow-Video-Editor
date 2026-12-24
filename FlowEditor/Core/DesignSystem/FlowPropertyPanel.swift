@@ -134,7 +134,6 @@ struct FlowPropertyPanel<Content: View>: View {
         }
         .buttonStyle(FlowEditorControlButtonStyle())
         .disabled(!action.isEnabled)
-        .opacity(action.isEnabled ? 1 : 0.35)
     }
 
     private var centerSurface: some View {
