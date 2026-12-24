@@ -71,6 +71,40 @@ final class TimelineTransformOverlayGeometryTests: XCTestCase {
         XCTAssertEqual(point.y, 0.75, accuracy: 0.0001)
     }
 
+    func testAnchorOverlayUsesConfiguredCompositionAnchor() {
+        var transform = TimelineTransform.identity
+        transform.anchorX = 0.25
+        transform.anchorY = 0.75
+
+        let point = TimelineTransformOverlayGeometry.normalizedAnchorPoint(
+            for: transform,
+            compositionSize: CGSize(width: 1080, height: 1920)
+        )
+
+        XCTAssertEqual(point.x, 0.25, accuracy: 0.0001)
+        XCTAssertEqual(point.y, 0.25, accuracy: 0.0001)
+    }
+
+    func testMoveSnappingTargetsCompositionCenterWithNonDefaultAnchor() {
+        var transform = TimelineTransform.identity
+        transform.anchorX = 0.25
+        transform.anchorY = 0.75
+        transform.positionX = 240
+        transform.positionY = -190
+
+        let result = TimelineTransformOverlayGeometry.moved(
+            transform,
+            by: CGSize(width: 10, height: 10),
+            compositionSize: CGSize(width: 1000, height: 800),
+            snapThreshold: 2
+        )
+
+        XCTAssertTrue(result.snappedX)
+        XCTAssertTrue(result.snappedY)
+        XCTAssertEqual(result.transform.positionX, 250, accuracy: 0.0001)
+        XCTAssertEqual(result.transform.positionY, -200, accuracy: 0.0001)
+    }
+
     func testAnchorOverlayIsCenteredWhenPositionIsZero() {
         let point = TimelineTransformOverlayGeometry.normalizedAnchorPoint(
             for: .identity,
