@@ -316,3 +316,16 @@ Implementation evidence is tracked separately from final verification. The Home 
 - [ ] Verify font availability, contrast for custom accent colours, and layout at both compact and large text sizes on iPhone and iPad.
 - [ ] Run the full CI test workflow and fix any compile or validation failures.
 - [ ] Add the 2400 × 1200 `WelcomeBanner.png` image and its imageset manifest at the documented path.
+
+## Memory profiles and developer diagnostics (2026-12-24)
+
+- [x] Add Dynamic, Conservative, Balanced, Performance and Maximum memory cache profiles to the memory budget policy.
+- [x] Persist the selected profile and apply its budgets through the existing memory-pressure participant system.
+- [x] Add a Developer Options sheet opened by ten taps on the FLOW brand header.
+- [x] Add live process RAM, session peak RAM, system-available memory, preview/decoded/Metal cache usage, disk cache size, memory-pressure state, memory-warning count and export peak RAM.
+- [x] Add developer cache-clearing actions for preview memory and all registered disposable caches.
+- [ ] Instrument raster cache resident bytes independently from Metal texture-pool bytes.
+- [ ] Track active pixel-buffer count and dimensions across preview pools and decoded-frame caches.
+- [ ] Track cache eviction counts from NSCache and explicit LRU trims.
+- [ ] Add tests for profile selection, Dynamic tier selection, budget propagation and diagnostics accounting.
+- [ ] Run iOS simulator build and test suite; verify the ten-tap gesture and cache purge behavior on device.
