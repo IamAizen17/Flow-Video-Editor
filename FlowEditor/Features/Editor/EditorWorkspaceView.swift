@@ -339,6 +339,7 @@ struct EditorWorkspaceView: View {
     private var transformOverlayState: EditorTransformOverlayState? {
         guard showingTransformSettings,
               let layer = selectedTimelineLayer,
+              layer.parentLayerID == nil,
               let composition = activeComposition else { return nil }
         let sourceSize = layer.shape.map {
             CGSize(width: CGFloat($0.width), height: CGFloat($0.height))
