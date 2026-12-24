@@ -9,6 +9,21 @@ struct EditorWorkspaceLayoutMetrics: Equatable {
     static let timelineLayerRowHeight: CGFloat = 40
     static let timelineLabelWidth: CGFloat = 126
     static let timelineReorderControlWidth: CGFloat = 40
+    static let timelineTrackControlWidth: CGFloat = 64
+    static let timelineMarkerWidth: CGFloat = 18
+    static let timelineMarkerHeight: CGFloat = 22
+    static let transportUndoRedoSpacing: CGFloat = 11
+    static let transportStepSpacing: CGFloat = 8
+    static let transportUtilitySpacing: CGFloat = 5
+    static let transportUndoRedoWidth: CGFloat = 80
+    static let transportPlaybackWidth: CGFloat = 126
+    static let transportUtilityWidth: CGFloat = 100
+    static let transportButtonSize: CGFloat = 34
+    static let transportPlayButtonSize: CGFloat = 40
+    static let transportUtilityButtonWidth: CGFloat = 30
+    static let transportUtilityButtonHeight: CGFloat = 36
+    static let toolDockButtonSize: CGFloat = 54
+    static let toolDockIconSize: CGFloat = 20
 
     let workspaceHeight: CGFloat
     let previewMinimumHeight: CGFloat
