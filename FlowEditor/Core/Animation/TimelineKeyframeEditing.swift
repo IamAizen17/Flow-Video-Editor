@@ -42,6 +42,10 @@ enum TimelineKeyframeEditing {
         keyframes.filter { ids.contains($0.id) }
     }
 
+    static func deleting(_ keyframes: [TimelineKeyframe], ids: Set<UUID>) -> [TimelineKeyframe] {
+        keyframes.filter { !ids.contains($0.id) }
+    }
+
     static func pasting(
         _ copied: [TimelineKeyframe],
         into existing: [TimelineKeyframe],
