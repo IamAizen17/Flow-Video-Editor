@@ -16,9 +16,7 @@ enum TimelineKeyframeAnimationState: String, Equatable {
     static func resolve(keyframes: [TimelineKeyframe], property: String, frame: Int) -> TimelineKeyframeAnimationState {
         let track = TimelineKeyframeEditing.canonicalized(keyframes.filter { $0.property == property })
         if track.contains(where: { $0.frame == frame }) { return .keyed }
-        guard let first = track.first, let last = track.last,
-              first.frame < frame, frame < last.frame else { return .staticValue }
-        return .interpolated
+        return track.isEmpty ? .staticValue : .interpolated
     }
 }
 
