@@ -103,8 +103,7 @@ struct TimelinePanel: View {
 
     private func playheadPositionX(in layout: TimelineCoordinateSpace) -> CGFloat {
         let frameTolerance = 0.5 / Double(max(frameRate, 1))
-        let isCentered = playbackState.isPlaying
-            || viewport.followMode == .centered
+        let isCentered = viewport.followMode == .centered
             || (viewport.followMode == .off && abs(playheadTime - layout.viewportCenterTime) <= frameTolerance)
         return isCentered ? layout.laneWidth / 2 : layout.x(forSeconds: playheadTime)
     }
@@ -261,9 +260,8 @@ struct TimelinePanel: View {
                 viewport.updateGeometry(laneWidth: Double(laneWidth), frameRate: frameRate, duration: duration)
             }
             .onChange(of: playbackState.frame) { frame in
-                if playbackState.isPlaying {
-                    viewport.setFollowMode(.centered, frameRate: frameRate)
-                }
+                // Follow mode is selected when playback starts. Do not re-enable it
+                // on every frame: manual pan/zoom must be able to suspend auto-follow.
                 viewport.updatePlayback(frame: frame, frameRate: frameRate)
             }
             .onChange(of: currentTime) { time in
