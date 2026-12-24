@@ -2609,7 +2609,7 @@ struct EditorWorkspaceView: View {
                 anchorPointCrosshair: anchorPointCrosshair
             )
             .frame(maxWidth: 560, maxHeight: .infinity)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, EditorWorkspaceLayoutMetrics.previewHorizontalInset)
 
             Spacer(minLength: 0)
         }
