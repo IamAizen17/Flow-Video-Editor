@@ -14,42 +14,42 @@ enum FlowTheme {
         case "White Theme": return Color(hex: "#F3F5F8")
         case "Dark Theme (OLED)": return .black
         case "Eye Protection": return Color(hex: "#DCE6D2")
-        case "Custom": return storedColor("flow.theme.background", fallback: "#090B0F")
-        default: return Color(hex: "#090B0F")
+        case "Custom": return storedColor("flow.theme.background", fallback: "#0B0716")
+        default: return Color(hex: "#0B0716")
         }
     }
 
     static var surface: Color {
         switch theme {
         case "White Theme": return Color(hex: "#FFFFFF")
-        case "Dark Theme (OLED)": return Color(hex: "#090B0F")
+        case "Dark Theme (OLED)": return Color(hex: "#09000F")
         case "Eye Protection": return Color(hex: "#E8EEDF")
-        case "Custom": return storedColor("flow.theme.surface", fallback: "#10141B")
-        default: return Color(hex: "#10141B")
+        case "Custom": return storedColor("flow.theme.surface", fallback: "#151021")
+        default: return Color(hex: "#151021")
         }
     }
 
     static var elevated: Color {
         switch theme {
         case "White Theme": return Color(hex: "#E8EDF3")
-        case "Dark Theme (OLED)": return Color(hex: "#11151C")
+        case "Dark Theme (OLED)": return Color(hex: "#130D20")
         case "Eye Protection": return Color(hex: "#D0DAC5")
-        case "Custom": return storedColor("flow.theme.elevated", fallback: "#171D26")
-        default: return Color(hex: "#171D26")
+        case "Custom": return storedColor("flow.theme.elevated", fallback: "#211A30")
+        default: return Color(hex: "#211A30")
         }
     }
 
     static var raised: Color {
-        theme == "White Theme" ? Color(hex: "#DDE5EE") : Color(hex: "#202936")
+        theme == "White Theme" ? Color(hex: "#DDE5EE") : Color(hex: "#2B2140")
     }
 
     static var accent: Color {
         if theme == "Custom" {
-            return storedColor("flow.theme.accent", fallback: "#3185FF")
+            return storedColor("flow.theme.accent", fallback: "#FF5A79")
         }
         return theme == "White Theme" || theme == "Eye Protection"
-            ? Color(hex: "#1768DB")
-            : Color(hex: "#3185FF")
+            ? Color(hex: "#D83E61")
+            : Color(hex: "#FF5A79")
     }
 
     private static var lightSurface: Bool {
@@ -78,7 +78,7 @@ enum FlowTheme {
     static var separator: Color {
         ["White Theme", "Eye Protection"].contains(theme)
             ? Color.black.opacity(0.10)
-            : Color(hex: "#28313D").opacity(0.9)
+            : Color(hex: "#382B4C").opacity(0.9)
     }
 
     static func panel<Content: ShapeStyle>(_ style: Content) -> some View {
