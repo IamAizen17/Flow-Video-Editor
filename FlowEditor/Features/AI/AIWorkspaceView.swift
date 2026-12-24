@@ -261,7 +261,7 @@ struct AIWorkspaceView: View {
     }
 
     private var advancedToolsCard: some View {
-        Button { activeSheet = .advanced } label: {
+        Button { activeSheet = .advanced(nil) } label: {
             HStack(spacing: 11) {
                 Image(systemName: "waveform.path")
                     .font(.system(size: 19, weight: .medium))
@@ -433,27 +433,6 @@ struct AIWorkspaceView: View {
     }
 
     @MainActor
-    private func restoreSourceIfNeeded() async {
-        guard let retryRecord else { return }
-        do {
-            guard let sourceURL = try await history.sourceURL(for: retryRecord),
-                  FileManager.default.fileExists(atPath: sourceURL.path) else {
-                errorMessage = "The original source file is no longer available. Import it again to retry."
-                return
-            }
-            if tool.isVideoTool {
-                videoURL = sourceURL
-            } else {
-                image = UIImage(contentsOfFile: sourceURL.path)
-                sourceImageURL = sourceURL
-            }
-            statusMessage = "Source restored from AI history. Run the tool to retry."
-        } catch {
-            errorMessage = "The original source could not be restored."
-        }
-    }
-
-    @MainActor
     private func reloadHistory() async {
         do {
             activity = try await historyStore.records()
@@ -531,7 +510,7 @@ private struct FlowAICategorySheet: View {
 
 private struct FlowAIToolWorkspace: View {
     let tool: FlowAITool
-    let retryRecord: FlowAIActivityRecord? = nil
+    let retryRecord: FlowAIActivityRecord?
     let onCompleted: () -> Void
 
     @EnvironmentObject private var projectStore: ProjectStore
@@ -668,6 +647,27 @@ private struct FlowAIToolWorkspace: View {
         .tint(FlowTheme.accent)
         .task { await restoreSourceIfNeeded() }
         .onDisappear { processingTask?.cancel() }
+    }
+
+    @MainActor
+    private func restoreSourceIfNeeded() async {
+        guard let retryRecord else { return }
+        do {
+            guard let sourceURL = try await history.sourceURL(for: retryRecord),
+                  FileManager.default.fileExists(atPath: sourceURL.path) else {
+                errorMessage = "The original source file is no longer available. Import it again to retry."
+                return
+            }
+            if tool.isVideoTool {
+                videoURL = sourceURL
+            } else {
+                image = UIImage(contentsOfFile: sourceURL.path)
+                sourceImageURL = sourceURL
+            }
+            statusMessage = "Source restored from AI history. Run the tool to retry."
+        } catch {
+            errorMessage = "The original source could not be restored."
+        }
     }
 
     private var toolHeader: some View {
