@@ -4008,10 +4008,15 @@ struct EditorWorkspaceView: View {
         historyCommitTask = nil
         guard let snapshot = pendingHistorySnapshot else { return }
         pendingHistorySnapshot = nil
+        let projectChanged = project != snapshot
         project = snapshot
         lastHistoryProject = snapshot
-        isApplyingHistory = true
+        isApplyingHistory = projectChanged
         store.save(snapshot)
+        if projectChanged {
+            refreshAudioMix()
+            refreshCompositionPreview(idle: false)
+        }
     }
 
     private func reconcileSelectionAfterHistoryRestore() {
