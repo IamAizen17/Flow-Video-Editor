@@ -178,12 +178,12 @@ struct EditorTransformOverlay: View {
                 case .move:
                     let width = max(state.compositionSize.width, 1)
                     let height = max(state.compositionSize.height, 1)
-                    let proposedX = width * start.anchorX + start.positionX + delta.x
-                    let proposedY = height * start.anchorY + start.positionY + delta.y
+                    let proposedX = width * CGFloat(start.anchorX) + CGFloat(start.positionX) + delta.x
+                    let proposedY = height * CGFloat(start.anchorY) + CGFloat(start.positionY) + delta.y
                     let snapX = nearestSnap(proposedX, candidates: [0, width / 2, width], threshold: width * 8 / previewSize.width)
                     let snapY = nearestSnap(proposedY, candidates: [0, height / 2, height], threshold: height * 8 / previewSize.height)
-                    updated.positionX = (snapX ?? proposedX) - width * start.anchorX
-                    updated.positionY = (snapY ?? proposedY) - height * start.anchorY
+                    updated.positionX = Double((snapX ?? proposedX) - width * CGFloat(start.anchorX))
+                    updated.positionY = Double((snapY ?? proposedY) - height * CGFloat(start.anchorY))
                     verticalSnapGuide = snapX.map { $0 / width }
                     horizontalSnapGuide = snapY.map { 1 - $0 / height }
                 case .scale(let index):
