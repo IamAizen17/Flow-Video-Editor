@@ -29,8 +29,8 @@ private enum FlowAIAdvancedTool: String, CaseIterable, Identifiable {
 }
 
 struct FlowAIAdvancedWorkspaceView: View {
-    let retryRecord: FlowAIActivityRecord? = nil
-    let onCompleted: () -> Void = {}
+    let retryRecord: FlowAIActivityRecord?
+    let onCompleted: () -> Void
     @EnvironmentObject private var projectStore: ProjectStore
     @Environment(\.dismiss) private var dismiss
     @State private var tool: FlowAIAdvancedTool = .opticalFlow
@@ -757,10 +757,10 @@ private struct FlowLiveDataScannerView: UIViewControllerRepresentable {
     final class Coordinator: NSObject, DataScannerViewControllerDelegate {
         let onRecognized: ([String]) -> Void
         init(onRecognized: @escaping ([String]) -> Void) { self.onRecognized = onRecognized }
-        func dataScanner(_ dataScanner: DataScannerViewController, didAdd addedItems: [DataScannerViewController.RecognizedItem], allItems: [DataScannerViewController.RecognizedItem]) { publish(allItems) }
-        func dataScanner(_ dataScanner: DataScannerViewController, didUpdate updatedItems: [DataScannerViewController.RecognizedItem], allItems: [DataScannerViewController.RecognizedItem]) { publish(allItems) }
-        func dataScanner(_ dataScanner: DataScannerViewController, didRemove removedItems: [DataScannerViewController.RecognizedItem], allItems: [DataScannerViewController.RecognizedItem]) { publish(allItems) }
-        func dataScanner(_ dataScanner: DataScannerViewController, didTapOn item: DataScannerViewController.RecognizedItem) {
+        func dataScanner(_ dataScanner: DataScannerViewController, didAdd addedItems: [RecognizedItem], allItems: [RecognizedItem]) { publish(allItems) }
+        func dataScanner(_ dataScanner: DataScannerViewController, didUpdate updatedItems: [RecognizedItem], allItems: [RecognizedItem]) { publish(allItems) }
+        func dataScanner(_ dataScanner: DataScannerViewController, didRemove removedItems: [RecognizedItem], allItems: [RecognizedItem]) { publish(allItems) }
+        func dataScanner(_ dataScanner: DataScannerViewController, didTapOn item: RecognizedItem) {
             let value: String?
             switch item {
             case .text(let text): value = text.transcript
@@ -770,7 +770,7 @@ private struct FlowLiveDataScannerView: UIViewControllerRepresentable {
             if let value { UIPasteboard.general.string = value }
         }
 
-        private func publish(_ items: [DataScannerViewController.RecognizedItem]) {
+        private func publish(_ items: [RecognizedItem]) {
             let values = items.compactMap { item -> String? in
                 switch item {
                 case .text(let text): return text.transcript
