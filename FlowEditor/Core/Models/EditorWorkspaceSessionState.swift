@@ -47,8 +47,8 @@ struct EditorWorkspaceSessionState: Codable, Equatable {
         self.timelineFollowMode = timelineViewport.followMode
         self.previewScale = previewScale.isFinite ? min(max(previewScale, 0.1), 8) : 1
         self.previewScaleMode = previewScaleMode
-        self.previewPanX = previewPanOffset.width.isFinite ? previewPanOffset.width : 0
-        self.previewPanY = previewPanOffset.height.isFinite ? previewPanOffset.height : 0
+        self.previewPanX = previewPanOffset.width.isFinite ? Double(previewPanOffset.width) : 0
+        self.previewPanY = previewPanOffset.height.isFinite ? Double(previewPanOffset.height) : 0
         self.selectedTool = selectedTool
         self.workspaceMode = workspaceMode
         self.activePanel = activePanel
