@@ -39,3 +39,10 @@ The compositor/cache signposts use the `PreviewPerformance` category and can be 
 - `TimelineAudioAutomationTests` checks fractional-frame Bezier evaluation and adaptive AVAudioMix ramp sampling, including non-finite curve probes and maximum ramp intervals.
 - `TimelineTimeRemapRegressionTests` checks lower/upper source bounds, frame-blend behavior at the final source frame, clip visibility bounds, split keyframe rebasing and precomposition source-frame equivalence.
 - Preview and export both use `TimelineAudioMixer`; preview assigns its AVMutableComposition and AVAudioMix to the synchronized audio player item, while export uses the same mixer before M4A mixdown and MP4 muxing.
+
+
+## Editor workspace layout regression coverage
+
+- `EditorWorkspaceLayoutMetricsTests` verifies the 40% timeline allocation, at least 30% preview-height reduction against the 19% baseline, compact landscape minimums, persisted-height clamping after resize, and finite geometry under invalid inputs.
+- `TimelineViewportModelTests` verifies centred playback follow and that manual pan suspends follow until explicitly re-enabled.
+- `TimelinePanelInteractionTests` verifies ruler-to-time mapping, frame-zero clamping and shared timeline coordinates.
