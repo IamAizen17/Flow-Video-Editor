@@ -10,6 +10,23 @@ final class TimelineKeyframeEditingTests: XCTestCase {
         XCTAssertEqual(TimelineKeyframeEditing.localFrame(compositionFrame: Int.max, layerStartFrame: Int.min), Int.max)
     }
 
+    func testPropertyLaneOrderingIsStableAndKeepsTransformChannelsFirst() {
+        let keyframes = [
+            TimelineKeyframe(frame: 0, property: "custom:z", values: [1]),
+            TimelineKeyframe(frame: 0, property: "opacity", values: [100]),
+            TimelineKeyframe(frame: 0, property: "rotation", values: [0]),
+            TimelineKeyframe(frame: 0, property: "position", values: [0, 0]),
+            TimelineKeyframe(frame: 0, property: "custom:a", values: [1]),
+            TimelineKeyframe(frame: 0, property: "scale", values: [100, 100])
+        ]
+
+        XCTAssertEqual(
+            TimelineKeyframeLaneLayout.orderedProperties(in: keyframes),
+            ["position", "scale", "rotation", "opacity", "custom:a", "custom:z"]
+        )
+        XCTAssertTrue(TimelineKeyframeLaneLayout.orderedProperties(in: []).isEmpty)
+    }
+
     func testCanonicalizationPrefersExplicitlySelectedDuplicateDeterministically() {
         var first = TimelineKeyframe(frame: 12, property: "opacity", values: [20])
         first.id = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
