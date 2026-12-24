@@ -326,8 +326,8 @@ struct AIWorkspaceView: View {
                 VStack(spacing: 0) {
                     ForEach(activity.prefix(8)) { record in
                         HStack(spacing: 10) {
-                            Image(systemName: record.status == .completed ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                                .foregroundStyle(record.status == .completed ? FlowTheme.accent : .red)
+                            Image(systemName: record.status == .completed ? "checkmark.circle.fill" : (record.status == .cancelled ? "xmark.circle" : "exclamationmark.circle.fill"))
+                                .foregroundStyle(record.status == .completed ? FlowTheme.accent : (record.status == .cancelled ? FlowTheme.secondaryText : .red))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(record.toolName).font(.system(size: 10, weight: .semibold)).foregroundStyle(FlowTheme.primaryText)
                                 Text(record.sourceName).font(.system(size: 8)).foregroundStyle(FlowTheme.secondaryText).lineLimit(1)
@@ -456,6 +456,7 @@ private struct FlowAIToolWorkspace: View {
     @State private var seedWidth = 0.5
     @State private var seedHeight = 0.5
     @State private var progressValue = 0.0
+    @State private var processingTask: Task<Void, Never>?
 
     private let vision = FlowVisionEngine()
     private let tracker = FlowVisionVideoTracker()
@@ -501,6 +502,10 @@ private struct FlowAIToolWorkspace: View {
                                 Text("Running Apple Vision analysis…")
                                     .font(.system(size: 11, weight: .medium))
                                     .foregroundStyle(FlowTheme.secondaryText)
+                                Spacer()
+                                Button("Cancel", action: cancelProcessing)
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(.red)
                             }
                             if tool == .personVideoCutout {
                                 ProgressView(value: progressValue).tint(FlowTheme.accent)
@@ -564,6 +569,7 @@ private struct FlowAIToolWorkspace: View {
             }
         }
         .tint(FlowTheme.accent)
+        .onDisappear { processingTask?.cancel() }
     }
 
     private var toolHeader: some View {
@@ -757,7 +763,7 @@ private struct FlowAIToolWorkspace: View {
         isProcessing = true
         resetMessages()
         clearOutput()
-        Task {
+        processingTask = Task {
             do {
                 if tool.isVideoTool {
                     guard let videoURL else { throw FlowVisionEngineError.invalidVideo }
@@ -801,6 +807,7 @@ private struct FlowAIToolWorkspace: View {
                         let result = try await (tool == .personCutout
                             ? vision.createPersonCutout(from: image)
                             : vision.createForegroundCutout(from: image))
+                        try Task.checkCancellation()
                         let url = try FlowAIExportService.writePNG(result, name: tool == .personCutout ? "FLOW-Person-Cutout" : "FLOW-Foreground-Cutout")
                         await MainActor.run {
                             outputImage = result
@@ -809,6 +816,7 @@ private struct FlowAIToolWorkspace: View {
                         }
                     } else {
                         let result = try await vision.analyzeImage(image, modules: Self.analysisModules(for: tool))
+                        try Task.checkCancellation()
                         let url = try FlowAIExportService.writeJSON(result, name: "FLOW-Image-Analysis")
                         await MainActor.run {
                             outputURL = url
@@ -825,6 +833,7 @@ private struct FlowAIToolWorkspace: View {
                 }
                 await MainActor.run {
                     isProcessing = false
+                    processingTask = nil
                     statusMessage = "AI result created. The original media was not changed."
                     onCompleted()
                 }
@@ -834,12 +843,18 @@ private struct FlowAIToolWorkspace: View {
                     toolName: tool.title,
                     sourceName: videoURL?.lastPathComponent ?? "Selected photo",
                     outputURL: nil,
-                    status: .failed,
+                    status: error is CancellationError ? .cancelled : .failed,
                     message: error.localizedDescription
                 ))
                 await MainActor.run {
                     isProcessing = false
-                    errorMessage = error.localizedDescription
+                    processingTask = nil
+                    if error is CancellationError {
+                        errorMessage = nil
+                        statusMessage = "Processing cancelled."
+                    } else {
+                        errorMessage = error.localizedDescription
+                    }
                     onCompleted()
                 }
             }
@@ -925,12 +940,21 @@ private struct FlowAIToolWorkspace: View {
         isSaving = false
     }
 
+    private func cancelProcessing() {
+        processingTask?.cancel()
+        processingTask = nil
+        isProcessing = false
+        statusMessage = "Cancellation requested."
+    }
+
     private func reset() {
         photoItem = nil
         image = nil
         videoURL = nil
         clearOutput()
         resetMessages()
+        processingTask?.cancel()
+        processingTask = nil
     }
 
     private func clearOutput() {
