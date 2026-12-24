@@ -68,7 +68,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 ## P0.3 Toolbar and transport
 
-- [ ] **FLOW-P0-015** Rebuild the top toolbar hierarchy and responsive title treatment.
+- [~] **FLOW-P0-015** Rebuild the top toolbar hierarchy and responsive title treatment.
 - [~] **FLOW-P0-016** Replace boxed/rectangular Undo and Redo treatments with compact icon controls matching the editor's visual language.
 - [~] **FLOW-P0-017** Audit every control in the transport row: icon, hit target, enabled state, accessibility label, action, and spacing.
 - [~] **FLOW-P0-018** Connect Undo/Redo availability to the active project's actual history state.
@@ -428,3 +428,18 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Changed magnification to a simultaneous gesture so preview navigation does not take exclusive ownership from content-specific gestures.
 - Added unit coverage for navigation-mode, scale-lock, and editing-overlay arbitration.
 - The new simulator workflow is still pending; no test pass is claimed yet.
+
+
+### 2026-12-24 - P0.3 responsive toolbar implementation
+
+- Added a responsive project-title metadata treatment using a width-aware fallback so the full dimensions/frame-rate label contracts cleanly on narrow iPhone widths without pushing export/settings controls offscreen.
+- Added stable accessibility identifiers for the project title, metadata, rename, project actions, settings and export entry points.
+- Exact Alight Motion toolbar icon ordering and spacing remain gated on a current app capture; the responsive Flow toolbar is implemented without claiming pixel parity.
+
+### 2026-12-24 - P0.4 ruler density and P0.5 workspace context
+
+- Replaced the ruler's fixed candidate list with a 1-2-5 interval progression. At high zoom, intervals resolve to whole-frame multiples; at lower zoom they use stable time divisions with at least 64 points of separation to reduce label collisions.
+- Added regression tests for ruler density, frame alignment and invalid geometry. Tests are intentionally deferred until the implementation pass is complete.
+- Added a project-scoped, UI-only workspace session snapshot covering active composition, selected layer/clip, current time, timeline centre/zoom/follow mode, preview scale/mode/pan, selected tool, workspace mode and active inspector.
+- Session state is stored separately from the serialized project, restored after project timeline initialization, and saved on scene inactivity/background and workspace close. Invalid or stale layer/composition selections are discarded during restore.
+- Added round-trip and invalid-value regression tests. P0.1 baseline captures and all P0 verification gates remain open for the later test/review pass.
