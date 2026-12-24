@@ -297,10 +297,11 @@ struct TimelineViewportTransform: Equatable {
 /// Chooses ruler divisions from a 1-2-5 progression while preserving frame alignment
 /// at high zoom levels. The minimum on-screen spacing prevents label collisions.
 enum TimelineRulerMetrics {
-    static func tickInterval(pointsPerSecond: Double, frameRate: Int, minimumSpacing: Double = 64) -> Double {
+    static let minimumLabelSpacing: Double = 64
+
+    static func tickInterval(pointsPerSecond: Double, frameRate: Int, minimumSpacing: Double = minimumLabelSpacing) -> Double {
         let scale = pointsPerSecond.isFinite ? max(pointsPerSecond, 0.001) : 0.001
-        let defaultSpacing = Double(EditorWorkspaceLayoutMetrics.rulerMinimumLabelSpacing)
-        let spacing = minimumSpacing.isFinite ? max(minimumSpacing, defaultSpacing) : defaultSpacing
+        let spacing = minimumSpacing.isFinite ? max(minimumSpacing, minimumLabelSpacing) : minimumLabelSpacing
         let requiredSeconds = spacing / scale
         let fps = Double(TimelineTimebase.normalizedFrameRate(frameRate))
         let requiredFrames = max(requiredSeconds * fps, 1)
