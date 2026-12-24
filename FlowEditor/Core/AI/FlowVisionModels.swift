@@ -60,6 +60,26 @@ struct FlowVisionPoint3D: Codable, Equatable, Identifiable {
     let confidence: Double
 }
 
+enum FlowVisionAnalysisModule: String, CaseIterable, Codable, Hashable {
+    case textRecognition
+    case classification
+    case faces
+    case humanRectangles
+    case barcodes
+    case rectangles
+    case documents
+    case bodyPose
+    case bodyPose3D
+    case handPose
+    case animalPose
+    case contours
+    case horizon
+    case saliency
+    case aesthetics
+
+    static var all: Set<FlowVisionAnalysisModule> { Set(allCases) }
+}
+
 struct FlowVisionAnalysisResult: Codable, Equatable {
     let createdAt: Date
     let imageWidth: Int
