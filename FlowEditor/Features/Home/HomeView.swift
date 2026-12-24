@@ -18,7 +18,7 @@ struct HomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: FlowSpacing.medium) {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 5) {
                         Text("WELCOME TO FLOW EDITOR")
