@@ -537,6 +537,8 @@ struct TimelinePanel: View {
                                     draggingMarkerID = marker.id
                                     markerDragStartFrame = marker.frame
                                     markerDragStartX = layout.x(forFrame: marker.frame, frameRate: frameRate)
+                                        + value.startLocation.x
+                                        - EditorWorkspaceLayoutMetrics.timelineMarkerWidth / 2
                                 }
                                 guard interactionController.owner == .markerMove,
                                       let startFrame = markerDragStartFrame,
