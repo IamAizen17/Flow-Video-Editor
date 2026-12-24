@@ -1,5 +1,15 @@
 import Foundation
 
+enum TimelineKeyframeLaneLayout {
+    private static let preferredPropertyOrder = ["position", "anchor", "scale", "rotation", "skew", "opacity"]
+
+    static func orderedProperties(in keyframes: [TimelineKeyframe]) -> [String] {
+        let available = Set(keyframes.map(\.property))
+        return preferredPropertyOrder.filter(available.contains)
+            + available.subtracting(preferredPropertyOrder).sorted()
+    }
+}
+
 enum TimelineKeyframeEditing {
     static func compositionFrame(localFrame: Int, layerStartFrame: Int) -> Int {
         let (sum, overflow) = localFrame.addingReportingOverflow(layerStartFrame)
