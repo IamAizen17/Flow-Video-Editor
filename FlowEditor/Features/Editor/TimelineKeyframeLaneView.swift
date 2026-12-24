@@ -9,9 +9,13 @@ struct TimelineKeyframeLaneView: View {
     @Binding var selectedKeyframeIDs: Set<UUID>
     @Binding var selectedKeyframeProperty: String
     let onSeek: (Double) -> Void
+    let onSelect: (TimelineKeyframe) -> Void
 
     private var orderedProperties: [String] {
-        TimelineKeyframeLaneLayout.orderedProperties(in: keyframes)
+        let preferredOrder = ["position", "anchor", "scale", "rotation", "skew", "opacity"]
+        let available = Set(keyframes.map(\.property))
+        return preferredOrder.filter(available.contains)
+            + available.subtracting(preferredOrder).sorted()
     }
 
     var body: some View {
@@ -92,19 +96,8 @@ struct TimelineKeyframeLaneView: View {
                     )
                     let selected = selectedKeyframeIDs.contains(keyframe.id)
                     Button {
-                        if selectedKeyframeProperty != property {
-                            selectedKeyframeIDs.removeAll()
-                        }
                         selectedKeyframeProperty = property
-                        if isMultiSelectEnabled {
-                            if selected {
-                                selectedKeyframeIDs.remove(keyframe.id)
-                            } else {
-                                selectedKeyframeIDs.insert(keyframe.id)
-                            }
-                        } else {
-                            selectedKeyframeIDs = [keyframe.id]
-                        }
+                        onSelect(keyframe)
                         onSeek(TimelineTimebase.seconds(for: compositionFrame, frameRate: frameRate))
                     } label: {
                         Image(systemName: "diamond.fill")

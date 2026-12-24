@@ -247,11 +247,15 @@ struct EditorPreviewCanvas: View {
                         }
                         .allowsHitTesting(false)
                     }
+                    if let transformOverlay {
+                        EditorTransformOverlayView(state: transformOverlay) { updated, editing in
+                            onTransformOverlayChange?(updated, editing)
+                        }
+                        .id(transformOverlay.layerID)
+                        .allowsHitTesting(onTransformOverlayChange != nil)
+                    }
                     if !motionPathPoints.isEmpty {
                         motionPathOverlay
-                    }
-                    if let transformOverlay, let onTransformOverlayChange {
-                        EditorTransformOverlay(state: transformOverlay, onChange: onTransformOverlayChange)
                     }
                     if showGrid { CompositionGridOverlay() }
                     if isIsolatedLayerMode && !isCompositionRendering {

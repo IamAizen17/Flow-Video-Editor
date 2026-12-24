@@ -1,14 +1,6 @@
 import SwiftUI
 import UIKit
 
-enum TimelineTransformOverlayGeometry {
-    static func normalizedAnchorPoint(for transform: TimelineTransform, compositionSize: CGSize) -> CGPoint {
-        let width = max(compositionSize.width, 1)
-        let height = max(compositionSize.height, 1)
-        return CGPoint(x: 0.5 + transform.positionX / width, y: 0.5 - transform.positionY / height)
-    }
-}
-
 @MainActor
 private enum TimelineTransformClipboard {
     static var transform: TimelineTransform?
@@ -17,8 +9,8 @@ private enum TimelineTransformClipboard {
 
 struct LayerTransformPanel: View {
     @State private var initialTransform: TimelineTransform
-    let externalTransform: TimelineTransform?
-    let externalKeyframes: [TimelineKeyframe]?
+    private let externalTransform: TimelineTransform
+    private let externalKeyframes: [TimelineKeyframe]
     let layerName: String
     let compositionSize: CGSize
     let sourceSize: CGSize
@@ -56,8 +48,6 @@ struct LayerTransformPanel: View {
 
     init(
         transform: TimelineTransform,
-        externalTransform: TimelineTransform? = nil,
-        externalKeyframes: [TimelineKeyframe]? = nil,
         keyframes: [TimelineKeyframe],
         currentFrame: Int,
         frameRate: Int = 30,
@@ -74,8 +64,8 @@ struct LayerTransformPanel: View {
         onApply: @escaping (TimelineTransform, [TimelineKeyframe]) -> Void
     ) {
         _initialTransform = State(initialValue: transform)
-        self.externalTransform = externalTransform
-        self.externalKeyframes = externalKeyframes
+        self.externalTransform = transform
+        self.externalKeyframes = keyframes
         self.layerName = layerName
         self.compositionSize = compositionSize
         self.sourceSize = sourceSize ?? compositionSize
@@ -111,23 +101,6 @@ struct LayerTransformPanel: View {
         case "skew": return "skew"
         case "anchor": return "anchor"
         default: return nil
-        }
-    }
-
-    private var animationState: TimelineKeyframeAnimationState {
-        guard let property = activeProperty else { return .staticValue }
-        return TimelineKeyframeAnimationState.resolve(
-            keyframes: keyframes,
-            property: property,
-            frame: currentFrame
-        )
-    }
-
-    private var animationStateTint: Color {
-        switch animationState {
-        case .keyed: return FlowTheme.accent
-        case .interpolated: return .cyan
-        case .staticValue: return FlowTheme.secondaryText
         }
     }
 
@@ -183,6 +156,22 @@ struct LayerTransformPanel: View {
         .background(FlowTheme.background)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("editor.layerTransform.panel")
+        .onChange(of: externalTransform, perform: { updated in
+            guard updated != transform else { return }
+            suppressNextTransformPreview = true
+            transform = updated
+            committedTransform = updated
+            lastPreviewedTransform = updated
+            scaleLinked = abs(updated.scaleX - updated.scaleY) < 0.0001
+            hasUserEdits = true
+            didCommit = false
+        })
+        .onChange(of: externalKeyframes, perform: { updated in
+            guard updated != keyframes else { return }
+            keyframes = updated
+            hasUserEdits = true
+            didCommit = false
+        })
         .onChange(of: transform, perform: { updated in
             if suppressNextTransformPreview {
                 suppressNextTransformPreview = false
@@ -204,20 +193,6 @@ struct LayerTransformPanel: View {
         .onChange(of: currentFrame, perform: { _ in
             refreshTransformFromKeyframes()
             updateAnchorPointOverlay(for: transform)
-        })
-        .onChange(of: externalTransform, perform: { updated in
-            guard let updated, updated != transform else { return }
-            suppressNextTransformPreview = true
-            transform = updated
-            committedTransform = updated
-            lastPreviewedTransform = updated
-            updateAnchorPointOverlay(for: updated)
-        })
-        .onChange(of: externalKeyframes, perform: { updated in
-            guard let updated, updated != keyframes else { return }
-            keyframes = updated
-            refreshTransformFromKeyframes()
-            updateAnchorPointOverlay(for: transform, keyframes: updated)
         })
         .onAppear { updateAnchorPointOverlay(for: transform) }
         .onDisappear {
@@ -292,8 +267,7 @@ struct LayerTransformPanel: View {
     }
 
     private var valueDisplay: some View {
-        VStack(spacing: 4) {
-            HStack(spacing: 0) {
+        HStack(spacing: 0) {
             ForEach(readouts) { item in
                 VStack(spacing: 3) {
                     Text(item.title)
@@ -349,22 +323,6 @@ struct LayerTransformPanel: View {
                 .frame(maxWidth: .infinity)
             }
         }
-            HStack(spacing: 5) {
-                Text("ANIMATION")
-                    .font(.system(size: 6, weight: .bold, design: .monospaced))
-                    .tracking(0.7)
-                    .foregroundStyle(FlowTheme.subtleText)
-                Spacer(minLength: 0)
-                Circle()
-                    .fill(animationStateTint)
-                    .frame(width: 5, height: 5)
-                Text(animationState.title)
-                    .font(.system(size: 6, weight: .bold, design: .monospaced))
-                    .tracking(0.6)
-                    .foregroundStyle(animationStateTint)
-                    .accessibilityIdentifier("editor.transform.animationState")
-            }
-            .padding(.horizontal, 18)
         .padding(.horizontal, 18)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
@@ -382,7 +340,9 @@ struct LayerTransformPanel: View {
 
     private var utilityRail: some View {
         VStack(spacing: 13) {
-            railAction("Keyframe", symbol: keyframeIsActive ? "diamond.fill" : "diamond", active: keyframeIsActive) { toggleCurrentAnimation() }
+            railAction(keyframeActionTitle, symbol: keyframeActionSymbol, active: keyframeState != .staticValue) { toggleCurrentAnimation() }
+                .accessibilityLabel("Keyframe state: \(keyframeActionTitle)")
+                .accessibilityHint(keyframeState == .keyed ? "Remove the keyframe at the current frame." : "Add a keyframe for the selected transform property.")
             railAction("Graph", symbol: "chart.xyaxis.line", active: false) { openGraphEditor() }
             Spacer(minLength: 0)
         }
@@ -428,9 +388,29 @@ struct LayerTransformPanel: View {
         .accessibilityLabel("More transform settings")
     }
 
-    private var keyframeIsActive: Bool {
-        guard let property = activeProperty else { return false }
-        return keyframes.contains { $0.property == property && $0.frame == currentFrame }
+    private enum KeyframeState {
+        case staticValue
+        case interpolated
+        case keyed
+    }
+
+    private var keyframeState: KeyframeState {
+        guard let property = activeProperty else { return .staticValue }
+        let propertyKeyframes = keyframes.filter { $0.property == property }
+        if propertyKeyframes.contains(where: { $0.frame == currentFrame }) { return .keyed }
+        return propertyKeyframes.isEmpty ? .staticValue : .interpolated
+    }
+
+    private var keyframeActionTitle: String {
+        switch keyframeState {
+        case .staticValue: return "Add Key"
+        case .interpolated: return "Animated"
+        case .keyed: return "Keyed"
+        }
+    }
+
+    private var keyframeActionSymbol: String {
+        keyframeState == .keyed ? "diamond.fill" : "diamond"
     }
 
     private func railAction(_ title: String, symbol: String, active: Bool, action: @escaping () -> Void) -> some View {
@@ -603,16 +583,215 @@ struct LayerTransformPanel: View {
     }
 
     private func previewKeyframes(for updated: TimelineTransform) -> [TimelineKeyframe] {
-        let mutation = TimelineTransformMutation.applying(
-            updated: updated,
-            baseline: lastPreviewedTransform,
-            baseTransform: committedTransform,
-            keyframes: keyframes,
-            frame: currentFrame,
-            autoKeyframeEnabled: autoKeyframeEnabled
+        var result = keyframes
+
+        func add(_ property: String, changed: Bool, values: [Double]) {
+            guard changed,
+                  autoKeyframeEnabled || keyframes.contains(where: { $0.property == property }) else { return }
+            result = TimelineGraphEngine.addKeyframe(
+                result,
+                property: property,
+                frame: currentFrame,
+                values: values,
+                interpolation: .easeInOut
+            )
+        }
+
+        add(
+            "position",
+            changed: lastPreviewedTransform.positionX != updated.positionX || lastPreviewedTransform.positionY != updated.positionY,
+            values: [updated.positionX, updated.positionY]
         )
+        add(
+            "anchor",
+            changed: lastPreviewedTransform.anchorX != updated.anchorX || lastPreviewedTransform.anchorY != updated.anchorY,
+            values: [updated.anchorX, updated.anchorY]
+        )
+        add("rotation", changed: lastPreviewedTransform.rotation != updated.rotation, values: [updated.rotation])
+        add(
+            "scale",
+            changed: lastPreviewedTransform.scaleX != updated.scaleX || lastPreviewedTransform.scaleY != updated.scaleY,
+            values: [updated.scaleX, updated.scaleY]
+        )
+        add(
+            "skew",
+            changed: lastPreviewedTransform.skewX != updated.skewX || lastPreviewedTransform.skewY != updated.skewY,
+            values: [updated.skewX, updated.skewY]
+        )
+        add("opacity", changed: lastPreviewedTransform.opacity != updated.opacity, values: [updated.opacity])
+
         lastPreviewedTransform = updated
-        return mutation.keyframes
+        return result
+    }
+
+    private func closePanel() {
+        if editingReadoutID != nil { commitReadoutInput() }
+        isReadoutFocused = false
+        commitChanges()
+        onAnchorPointChange(nil)
+        if let onClose { onClose() } else { dismiss() }
+    }
+
+    private func commitChanges() {
+        guard hasUserEdits, !didCommit else { return }
+        onApply(committedTransform, keyframes)
+        didCommit = true
+    }
+
+    private func readout(_ title: String, _ value: Double, _ suffix: String) -> FlowPropertyPanelReadout {
+        FlowPropertyPanelReadout(id: title, title: title, value: "\(value.formatted(.number.precision(.fractionLength(0...2))))\(suffix)")
+    }
+
+    private func beginEditingReadout(_ identifier: String) {
+        guard let value = numericValue(for: identifier) else { return }
+        editingReadoutID = identifier
+        readoutInput = value.formatted(.number.grouping(.never).locale(Locale(identifier: "en_US_POSIX")).precision(.fractionLength(0...2)))
+        isReadoutFocused = true
+    }
+
+    private func numericValue(for identifier: String) -> Double? {
+        switch identifier {
+        case "X": return transform.positionX
+        case "Y": return transform.positionY
+        case "ROTATION": return transform.rotation
+        case "UNIFORM SCALE", "X SCALE": return transform.scaleX
+        case "Y SCALE": return transform.scaleY
+        case "X SKEW": return transform.skewX
+        case "Y SKEW": return transform.skewY
+        case "ANCHOR X": return transform.anchorX
+        case "ANCHOR Y": return transform.anchorY
+        default: return nil
+        }
+    }
+
+    private func commitReadoutInput() {
+        guard let identifier = editingReadoutID else {
+            isReadoutFocused = false
+            return
+        }
+        let normalized = readoutInput.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
+        guard let value = Double(normalized), value.isFinite else {
+            editingReadoutID = nil
+            isReadoutFocused = false
+            return
+        }
+        let property: String
+        switch identifier {
+        case "X":
+            transform.positionX = min(max(value, -Double(compositionSize.width)), Double(compositionSize.width))
+            property = "position"
+        case "Y":
+            transform.positionY = min(max(value, -Double(compositionSize.height)), Double(compositionSize.height))
+            property = "position"
+        case "ROTATION":
+            transform.rotation = min(max(value, -360), 360)
+            property = "rotation"
+        case "UNIFORM SCALE":
+            let bounded = min(max(value, 0), 800)
+            transform.scaleX = bounded
+            transform.scaleY = bounded
+            scaleLinked = true
+            property = "scale"
+        case "X SCALE":
+            transform.scaleX = min(max(value, 0), 800)
+            if scaleLinked { transform.scaleY = transform.scaleX }
+            property = "scale"
+        case "Y SCALE":
+            transform.scaleY = min(max(value, 0), 800)
+            if scaleLinked { transform.scaleX = transform.scaleY }
+            property = "scale"
+        case "X SKEW":
+            transform.skewX = min(max(value, -80), 80)
+            property = "skew"
+        case "Y SKEW":
+            transform.skewY = min(max(value, -80), 80)
+            property = "skew"
+        case "ANCHOR X":
+            transform.anchorX = min(max(value, 0), 1)
+            property = "anchor"
+        case "ANCHOR Y":
+            transform.anchorY = min(max(value, 0), 1)
+            property = "anchor"
+        default:
+            editingReadoutID = nil
+            isReadoutFocused = false
+            return
+        }
+        let values: [Double]
+        switch property {
+        case "position": values = [transform.positionX, transform.positionY]
+        case "rotation": values = [transform.rotation]
+        case "scale": values = [transform.scaleX, transform.scaleY]
+        case "skew": values = [transform.skewX, transform.skewY]
+        case "anchor": values = [transform.anchorX, transform.anchorY]
+        default: values = []
+        }
+        if autoKeyframeEnabled || keyframes.contains(where: { $0.property == property }) {
+            keyframes = TimelineGraphEngine.addKeyframe(
+                keyframes,
+                property: property,
+                frame: currentFrame,
+                values: values,
+                interpolation: .easeInOut
+            )
+        }
+        if transform != committedTransform {
+            suppressNextTransformPreview = true
+        }
+        committedTransform = transform
+        hasUserEdits = true
+        didCommit = false
+        onPreviewChange(committedTransform, keyframes)
+        updateAnchorPointOverlay(for: transform)
+        editingReadoutID = nil
+        isReadoutFocused = false
+    }
+
+    private func copyCurrentProperty() {
+        guard let property = activeProperty else { return }
+        TimelineTransformClipboard.properties[property] = activeValues
+    }
+
+    private func pasteCurrentProperty() {
+        guard let property = activeProperty, let values = TimelineTransformClipboard.properties[property] else { return }
+        switch property {
+        case "position": if values.count > 1 { transform.positionX = values[0]; transform.positionY = values[1] }
+        case "rotation": if let value = values.first { transform.rotation = value }
+        case "scale":
+            if values.count > 1 {
+                transform.scaleX = values[0]
+                transform.scaleY = values[1]
+                scaleLinked = abs(values[0] - values[1]) < 0.0001
+            }
+        case "skew": if values.count > 1 { transform.skewX = values[0]; transform.skewY = values[1] }
+        case "anchor": if values.count > 1 { transform.anchorX = values[0]; transform.anchorY = values[1] }
+        default: break
+        }
+    }
+
+    private enum CompScaleMode { case fit, stretch, fill }
+
+    private func setScaleMode(_ mode: CompScaleMode) {
+        let sourceWidth = max(sourceSize.width, 1)
+        let sourceHeight = max(sourceSize.height, 1)
+        let widthScale = compositionSize.width / sourceWidth * 100
+        let heightScale = compositionSize.height / sourceHeight * 100
+        switch mode {
+        case .fit:
+            let scale = min(widthScale, heightScale)
+            transform.scaleX = scale
+            transform.scaleY = scale
+            scaleLinked = true
+        case .fill:
+            let scale = max(widthScale, heightScale)
+            transform.scaleX = scale
+            transform.scaleY = scale
+            scaleLinked = true
+        case .stretch:
+            transform.scaleX = widthScale
+            transform.scaleY = heightScale
+            scaleLinked = false
+        }
     }
 
     private func initialValues(for property: String) -> [Double] {

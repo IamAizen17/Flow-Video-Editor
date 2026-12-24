@@ -1797,7 +1797,12 @@ struct TimelinePanel: View {
             isMultiSelectEnabled: $isKeyframeMultiSelectEnabled,
             selectedKeyframeIDs: $selectedKeyframeIDs,
             selectedKeyframeProperty: $selectedKeyframeProperty,
-            onSeek: onSeek
+            onSeek: onSeek,
+            onSelect: { keyframe in
+                if let selectedAssetID {
+                    selectTimelineKeyframe(keyframe, layerID: selectedAssetID)
+                }
+            }
         )
     }
 

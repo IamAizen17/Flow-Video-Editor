@@ -99,7 +99,6 @@ struct EditorWorkspaceView: View {
     @State private var audioUnsupportedWarningSignature: String?
     @State private var isPreviewingGraphKeyframeEdit = false
     @State private var graphKeyframeEditSnapshot: EditorProject?
-    @State private var transformOverlayEditSnapshot: EditorProject?
     @State private var activeCompositionID: UUID?
     @State private var player: AVPlayer?
     @State private var videoOutput: AVPlayerItemVideoOutput?
@@ -336,20 +335,22 @@ struct EditorWorkspaceView: View {
         guard let selectedAssetID, let activeComposition else { return nil }
         return activeComposition.layers.first { $0.id == selectedAssetID || $0.sourceMediaID == selectedAssetID }
     }
-    private var transformOverlayState: EditorTransformOverlayState? {
+
+    private var previewTransformOverlay: EditorTransformOverlayState? {
         guard showingTransformSettings,
               let layer = selectedTimelineLayer,
-              layer.parentLayerID == nil,
               let composition = activeComposition,
               TimelineFrameScheduler.canEditLayer(layer.id, in: composition) else { return nil }
+        let compositionSize = CGSize(width: CGFloat(composition.width), height: CGFloat(composition.height))
         let sourceSize = layer.shape.map {
             CGSize(width: CGFloat($0.width), height: CGFloat($0.height))
-        } ?? frameCompositor.sourceSize(for: layer, project: project, repository: repository)
-            ?? CGSize(width: CGFloat(composition.width), height: CGFloat(composition.height))
+        } ?? frameCompositor.sourceSize(for: layer, project: project, repository: repository) ?? compositionSize
+        let resolved = frameCompositor.resolvedTransform(for: layer, composition: composition, frame: currentFrame)
         return EditorTransformOverlayState(
-            transform: frameCompositor.resolvedTransform(for: layer, composition: composition, frame: currentFrame),
+            layerID: layer.id,
+            transform: resolved,
             sourceSize: sourceSize,
-            compositionSize: CGSize(width: CGFloat(composition.width), height: CGFloat(composition.height))
+            compositionSize: compositionSize
         )
     }
     private var selectedAssets: [MediaAsset] { timelineMedia.filter { selectedAssetIDs.contains($0.id) } }
@@ -1548,41 +1549,6 @@ struct EditorWorkspaceView: View {
                     isScaleLocked: project.previewSettings.lockCompositionScale,
                     showGrid: showGrid,
                     anchorPointCrosshair: anchorPointCrosshair,
-                    transformOverlay: transformOverlayState,
-                    onTransformOverlayChange: { updatedTransform, isFinal in
-                        guard let layer = selectedTimelineLayer,
-                              let composition = activeComposition else { return }
-                        let baseline = frameCompositor.resolvedTransform(
-                            for: layer,
-                            composition: composition,
-                            frame: currentFrame
-                        )
-                        let localFrame = TimelineKeyframeEditing.localFrame(
-                            compositionFrame: currentFrame,
-                            layerStartFrame: layer.startFrame
-                        )
-                        let mutation = TimelineTransformMutation.applying(
-                            updated: updatedTransform,
-                            baseline: baseline,
-                            baseTransform: layer.transform,
-                            keyframes: layer.keyframes,
-                            frame: localFrame,
-                            autoKeyframeEnabled: autoKeyframeEnabled
-                        )
-                        if transformOverlayEditSnapshot == nil {
-                            transformOverlayEditSnapshot = project
-                        }
-                        if isFinal {
-                            updateSelectedLayerTransform(mutation.baseTransform, mutation.keyframes)
-                            if let snapshot = transformOverlayEditSnapshot, snapshot != project {
-                                timelineHistory.recordTransaction(before: snapshot, after: project)
-                                lastHistoryProject = project
-                            }
-                            transformOverlayEditSnapshot = nil
-                        } else {
-                            previewSelectedLayerTransform(mutation.baseTransform, keyframes: mutation.keyframes)
-                        }
-                    },
                     motionPathPoints: selectedMotionPathPoints,
                     motionPathCurve: selectedMotionPathCurve,
                     motionPathCurrentPosition: selectedMotionPathCurrentPosition,
@@ -2146,8 +2112,6 @@ struct EditorWorkspaceView: View {
            let composition = activeComposition {
             LayerTransformPanel(
                 transform: layer.transform,
-                externalTransform: layer.transform,
-                externalKeyframes: layer.keyframes,
                 keyframes: layer.keyframes,
                 currentFrame: TimelineKeyframeEditing.localFrame(compositionFrame: currentFrame, layerStartFrame: layer.startFrame),
                 frameRate: composition.frameRate,
@@ -2684,7 +2648,9 @@ struct EditorWorkspaceView: View {
                 isNavigationEnabled: isPreviewNavigationEnabled && selectedAssetID == nil && selectedAssetIDs.isEmpty,
                 isScaleLocked: project.previewSettings.lockCompositionScale,
                 showGrid: showGrid,
-                anchorPointCrosshair: anchorPointCrosshair
+                anchorPointCrosshair: anchorPointCrosshair,
+                transformOverlay: previewTransformOverlay,
+                onTransformOverlayChange: updateTransformFromPreviewOverlay
             )
             .frame(maxWidth: 560, maxHeight: .infinity)
             .padding(.horizontal, EditorWorkspaceLayoutMetrics.previewHorizontalInset)
@@ -4977,6 +4943,70 @@ struct EditorWorkspaceView: View {
         TimelineGraphEngine.invalidateCompositionAndAncestors(project: &project, compositionID: compositionID)
         store.save(project)
         refreshCompositionPreview(idle: false)
+    }
+
+    private func updateTransformFromPreviewOverlay(_ transform: TimelineTransform, isEditing: Bool) {
+        let compositionID = activeCompositionID ?? project.rootCompositionID
+        guard let compositionIndex = project.compositions.firstIndex(where: { $0.id == compositionID }),
+              let layerIndex = project.compositions[compositionIndex].layers.firstIndex(where: {
+                  $0.id == selectedAssetID || $0.sourceMediaID == selectedAssetID
+              }) else { return }
+        var layer = project.compositions[compositionIndex].layers[layerIndex]
+        guard TimelineFrameScheduler.canEditLayer(layer.id, in: project.compositions[compositionIndex]) else { return }
+        if isEditing, pendingHistorySnapshot == nil {
+            beginTimelineHistoryTransaction()
+        }
+
+        let composition = project.compositions[compositionIndex]
+        let previous = frameCompositor.resolvedTransform(for: layer, composition: composition, frame: currentFrame)
+        let localFrame = TimelineKeyframeEditing.localFrame(
+            compositionFrame: currentFrame,
+            layerStartFrame: layer.startFrame
+        )
+        var updatedKeyframes = layer.keyframes
+
+        func updateTrack(_ property: String, changed: Bool, values: [Double]) {
+            guard changed,
+                  autoKeyframeEnabled || updatedKeyframes.contains(where: { $0.property == property }) else { return }
+            updatedKeyframes = TimelineGraphEngine.addKeyframe(
+                updatedKeyframes,
+                property: property,
+                frame: localFrame,
+                values: values,
+                interpolation: .easeInOut
+            )
+        }
+
+        updateTrack(
+            "position",
+            changed: previous.positionX != transform.positionX || previous.positionY != transform.positionY,
+            values: [transform.positionX, transform.positionY]
+        )
+        updateTrack(
+            "scale",
+            changed: previous.scaleX != transform.scaleX || previous.scaleY != transform.scaleY,
+            values: [transform.scaleX, transform.scaleY]
+        )
+        updateTrack("rotation", changed: previous.rotation != transform.rotation, values: [transform.rotation])
+        updateTrack(
+            "skew",
+            changed: previous.skewX != transform.skewX || previous.skewY != transform.skewY,
+            values: [transform.skewX, transform.skewY]
+        )
+
+        layer.transform = transform
+        layer.keyframes = updatedKeyframes.sorted {
+            $0.frame == $1.frame ? $0.property < $1.property : $0.frame < $1.frame
+        }
+        project.compositions[compositionIndex].layers[layerIndex] = layer
+        TimelineGraphEngine.invalidateCompositionAndAncestors(project: &project, compositionID: compositionID)
+        refreshLiveCompositionPreview()
+
+        if !isEditing {
+            commitPendingHistoryTransaction()
+            store.save(project)
+            refreshCompositionPreview(idle: false)
+        }
     }
 
     private func previewSelectedLayerTransform(_ transform: TimelineTransform, keyframes: [TimelineKeyframe]) {

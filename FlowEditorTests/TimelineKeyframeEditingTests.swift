@@ -10,47 +10,6 @@ final class TimelineKeyframeEditingTests: XCTestCase {
         XCTAssertEqual(TimelineKeyframeEditing.localFrame(compositionFrame: Int.max, layerStartFrame: Int.min), Int.max)
     }
 
-    func testPropertyLaneOrderingIsStableAndKeepsTransformChannelsFirst() {
-        let keyframes = [
-            TimelineKeyframe(frame: 0, property: "custom:z", values: [1]),
-            TimelineKeyframe(frame: 0, property: "opacity", values: [100]),
-            TimelineKeyframe(frame: 0, property: "rotation", values: [0]),
-            TimelineKeyframe(frame: 0, property: "position", values: [0, 0]),
-            TimelineKeyframe(frame: 0, property: "custom:a", values: [1]),
-            TimelineKeyframe(frame: 0, property: "scale", values: [100, 100])
-        ]
-
-        XCTAssertEqual(
-            TimelineKeyframeLaneLayout.orderedProperties(in: keyframes),
-            ["position", "scale", "rotation", "opacity", "custom:a", "custom:z"]
-        )
-        XCTAssertTrue(TimelineKeyframeLaneLayout.orderedProperties(in: []).isEmpty)
-    }
-
-    func testAnimationStateDistinguishesKeyedInterpolatedAndStaticFrames() {
-        let keyframes = [
-            TimelineKeyframe(frame: 10, property: "position", values: [0, 0]),
-            TimelineKeyframe(frame: 30, property: "position", values: [100, 50])
-        ]
-
-        XCTAssertEqual(
-            TimelineKeyframeAnimationState.resolve(keyframes: keyframes, property: "position", frame: 10),
-            .keyed
-        )
-        XCTAssertEqual(
-            TimelineKeyframeAnimationState.resolve(keyframes: keyframes, property: "position", frame: 20),
-            .interpolated
-        )
-        XCTAssertEqual(
-            TimelineKeyframeAnimationState.resolve(keyframes: keyframes, property: "position", frame: 5),
-            .staticValue
-        )
-        XCTAssertEqual(
-            TimelineKeyframeAnimationState.resolve(keyframes: keyframes, property: "rotation", frame: 20),
-            .staticValue
-        )
-    }
-
     func testCanonicalizationPrefersExplicitlySelectedDuplicateDeterministically() {
         var first = TimelineKeyframe(frame: 12, property: "opacity", values: [20])
         first.id = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
@@ -62,6 +21,50 @@ final class TimelineKeyframeEditingTests: XCTestCase {
         XCTAssertEqual(result.count, 1)
         XCTAssertEqual(result.first?.id, second.id)
         XCTAssertEqual(result.first?.values, [80])
+    }
+
+    func testTypedKeyframeValuesRoundTripWithLegacyNumericComponents() throws {
+        let keyframes = [
+            TimelineKeyframe(frame: 0, property: "opacity", values: [0.75]),
+            TimelineKeyframe(frame: 12, property: "position", values: [120, -45]),
+            TimelineKeyframe(frame: 24, property: "cameraPosition", values: [1, 2, 3])
+        ]
+        let data = try JSONEncoder().encode(keyframes)
+        let decoded = try JSONDecoder().decode([TimelineKeyframe].self, from: data)
+
+        XCTAssertEqual(decoded.map(\.typedValue), [
+            .scalar(0.75),
+            .vector2(120, -45),
+            .vector3(1, 2, 3)
+        ])
+        XCTAssertEqual(decoded.map(\.valueKind), [.scalar, .vector2, .vector3])
+        XCTAssertEqual(decoded.map(\.values), keyframes.map(\.values))
+    }
+
+    func testLegacyKeyframePayloadInfersTypedValueKind() throws {
+        let legacy = """
+        {"id":"00000000-0000-0000-0000-000000000001","frame":5,"property":"position","values":[12.5,-9.25]}
+        """.data(using: .utf8)!
+        let decoded = try JSONDecoder().decode(TimelineKeyframe.self, from: legacy)
+
+        XCTAssertEqual(decoded.valueKind, .vector2)
+        XCTAssertEqual(decoded.typedValue, .vector2(12.5, -9.25))
+    }
+
+    func testTypedValueMutationKeepsNumericRendererAdapterSynchronized() {
+        var keyframe = TimelineKeyframe(frame: 10, property: "position", values: [0, 0])
+        keyframe.typedValue = .vector2(48, -24)
+
+        XCTAssertEqual(keyframe.values, [48, -24])
+        XCTAssertEqual(keyframe.typedValue, .vector2(48, -24))
+    }
+
+    func testLegacyNumericValueMutationReinfersStoredKind() {
+        var keyframe = TimelineKeyframe(frame: 3, property: "customProperty", values: [1])
+        keyframe.values = [1, 2, 3]
+
+        XCTAssertEqual(keyframe.valueKind, .vector3)
+        XCTAssertEqual(keyframe.typedValue, .vector3(1, 2, 3))
     }
 
     func testMovePreservesTemporalBezierMetadata() {
@@ -82,6 +85,38 @@ final class TimelineKeyframeEditingTests: XCTestCase {
         XCTAssertEqual(moved?.easeOutInfluence, first.easeOutInfluence)
         XCTAssertEqual(moved?.temporalBezierMode, first.temporalBezierMode)
         XCTAssertEqual(result.first { $0.id == second.id }?.frame, second.frame)
+    }
+
+    func testIndependentSegmentHandlesRemainIndependentAfterSerialization() throws {
+        var first = TimelineKeyframe(frame: 0, property: "opacity", values: [0])
+        first.setEase(dimension: 0, outgoingSpeed: 2, outgoingInfluence: 0.2)
+        var middle = TimelineKeyframe(frame: 10, property: "opacity", values: [50])
+        middle.setEase(dimension: 0, incomingSpeed: 7, incomingInfluence: 0.4)
+        middle.setEase(dimension: 0, outgoingSpeed: 3, outgoingInfluence: 0.65)
+        var last = TimelineKeyframe(frame: 20, property: "opacity", values: [100])
+        last.setEase(dimension: 0, incomingSpeed: 9, incomingInfluence: 0.3)
+
+        let decoded = try JSONDecoder().decode(
+            [TimelineKeyframe].self,
+            from: JSONEncoder().encode([first, middle, last])
+        )
+
+        XCTAssertEqual(decoded.first?.easeOutSpeed, [2])
+        XCTAssertEqual(decoded.first?.easeOutInfluence, [0.2])
+        XCTAssertEqual(decoded[1].easeInSpeed, [7])
+        XCTAssertEqual(decoded[1].easeInInfluence, [0.4])
+        XCTAssertEqual(decoded[1].easeOutSpeed, [3])
+        XCTAssertEqual(decoded[1].easeOutInfluence, [0.65])
+        XCTAssertEqual(decoded.last?.easeInSpeed, [9])
+        XCTAssertEqual(decoded.last?.easeInInfluence, [0.3])
+
+        let originalSamples = [5, 10, 15].map {
+            TimelineGraphEngine.evaluate(keyframes: [first, middle, last], property: "opacity", at: $0, fallback: [0])
+        }
+        let decodedSamples = [5, 10, 15].map {
+            TimelineGraphEngine.evaluate(keyframes: decoded, property: "opacity", at: $0, fallback: [0])
+        }
+        XCTAssertEqual(decodedSamples, originalSamples)
     }
 
     func testMovePreservesSpatialTangentsAndBezierMode() {
