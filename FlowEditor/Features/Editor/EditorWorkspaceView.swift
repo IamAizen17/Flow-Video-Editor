@@ -1003,8 +1003,8 @@ struct EditorWorkspaceView: View {
         compositionScale = min(max(snapshot.previewScale.isFinite ? snapshot.previewScale : 1, 0.1), 8)
         compositionPreviewScaleMode = EditorPreviewScaleMode(rawValue: snapshot.previewScaleMode) ?? .fit
         compositionPreviewPanOffset = CGSize(
-            width: snapshot.previewPanX.isFinite ? snapshot.previewPanX : 0,
-            height: snapshot.previewPanY.isFinite ? snapshot.previewPanY : 0
+            width: CGFloat(snapshot.previewPanX.isFinite ? snapshot.previewPanX : 0),
+            height: CGFloat(snapshot.previewPanY.isFinite ? snapshot.previewPanY : 0)
         )
         selectedTool = EditorTool(rawValue: snapshot.selectedTool) ?? .select
         timelineWorkspaceMode = TimelineWorkspaceMode(rawValue: snapshot.workspaceMode) ?? .compact
