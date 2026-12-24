@@ -70,7 +70,6 @@ struct FlowVisionPoint3D: Codable, Equatable, Identifiable {
     let x: Double
     let y: Double
     let z: Double
-    let confidence: Double
 }
 
 enum FlowVisionAnalysisModule: String, CaseIterable, Codable, Hashable {
