@@ -187,7 +187,15 @@ struct ProjectsView: View {
         }
         .confirmationDialog("Delete this project?", isPresented: $showingDelete, titleVisibility: .visible) {
             Button("Delete Project", role: .destructive) {
-                if let selectedProject { store.delete(selectedProject) }
+                if let selectedProject {
+                    let deletedName = selectedProject.name
+                    store.delete(selectedProject)
+                    if let error = store.lastError {
+                        AppFeedbackCenter.shared.presentError("Project deletion failed", error)
+                    } else {
+                        AppFeedbackCenter.shared.presentSuccess("Project deleted", "\(deletedName) was deleted.")
+                    }
+                }
                 selectedProject = nil
             }
             Button("Cancel", role: .cancel) { selectedProject = nil }
@@ -284,6 +292,28 @@ struct ProjectsView: View {
             AppFeedbackCenter.shared.presentError("Project import failed", error.localizedDescription)
         }
     }
+    private func relativeDateLabel(_ date: Date, now: Date = .now) -> String {
+        let elapsed = max(0, Int(now.timeIntervalSince(date)))
+        if elapsed < 60 { return "Just now" }
+        if elapsed < 3_600 {
+            let minutes = max(1, elapsed / 60)
+            return "\(minutes) \(minutes == 1 ? "min" : "mins") ago"
+        }
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        return formatter.string(from: date)
+    }
+
+    private func duplicateProject(_ project: EditorProject) {
+        store.duplicate(project)
+        if let error = store.lastError {
+            AppFeedbackCenter.shared.presentError("Project duplication failed", error)
+        } else {
+            AppFeedbackCenter.shared.presentSuccess("Project duplicated", "\(project.name) was duplicated.")
+        }
+    }
+
     private func projectRow(_ project: EditorProject) -> some View {
         let isSelected = selectedProjectIDs.contains(project.id)
         return HStack(spacing: 12) {
@@ -306,7 +336,7 @@ struct ProjectsView: View {
                         Label("\(project.media.count) assets", systemImage: "square.stack.3d.up")
                             .font(.system(size: 10))
                             .foregroundStyle(FlowTheme.secondaryText)
-                        Text(project.modifiedAt, style: .relative)
+                        Text(relativeDateLabel(project.modifiedAt))
                             .font(.system(size: 9))
                             .foregroundStyle(FlowTheme.subtleText)
                         if !project.tags.isEmpty {
@@ -357,7 +387,7 @@ struct ProjectsView: View {
             renameText = project.name
             showingRename = true
         } label: { Label("Rename Project", systemImage: "pencil") }
-        Button { store.duplicate(project) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
+        Button { duplicateProject(project) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
         Button(role: .destructive) {
             selectedProject = project
             showingDelete = true
@@ -382,7 +412,7 @@ struct ProjectsView: View {
             renameText = project.name
             showingRename = true
         } label: { Label("Rename Project", systemImage: "pencil") }
-        Button { store.duplicate(project) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
+        Button { duplicateProject(project) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
         Button(role: .destructive) {
             selectedProject = project
             showingDelete = true
