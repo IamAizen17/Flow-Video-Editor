@@ -339,6 +339,7 @@ struct EditorWorkspaceView: View {
     private var previewTransformOverlay: EditorTransformOverlayState? {
         guard showingTransformSettings,
               let layer = selectedTimelineLayer,
+              layer.parentLayerID == nil,
               let composition = activeComposition,
               TimelineFrameScheduler.canEditLayer(layer.id, in: composition) else { return nil }
         let compositionSize = CGSize(width: CGFloat(composition.width), height: CGFloat(composition.height))
@@ -4952,7 +4953,8 @@ struct EditorWorkspaceView: View {
                   $0.id == selectedAssetID || $0.sourceMediaID == selectedAssetID
               }) else { return }
         var layer = project.compositions[compositionIndex].layers[layerIndex]
-        guard TimelineFrameScheduler.canEditLayer(layer.id, in: project.compositions[compositionIndex]) else { return }
+        guard layer.parentLayerID == nil,
+              TimelineFrameScheduler.canEditLayer(layer.id, in: project.compositions[compositionIndex]) else { return }
         if isEditing, pendingHistorySnapshot == nil {
             beginTimelineHistoryTransaction()
         }
@@ -4963,41 +4965,17 @@ struct EditorWorkspaceView: View {
             compositionFrame: currentFrame,
             layerStartFrame: layer.startFrame
         )
-        var updatedKeyframes = layer.keyframes
-
-        func updateTrack(_ property: String, changed: Bool, values: [Double]) {
-            guard changed,
-                  autoKeyframeEnabled || updatedKeyframes.contains(where: { $0.property == property }) else { return }
-            updatedKeyframes = TimelineGraphEngine.addKeyframe(
-                updatedKeyframes,
-                property: property,
-                frame: localFrame,
-                values: values,
-                interpolation: .easeInOut
-            )
-        }
-
-        updateTrack(
-            "position",
-            changed: previous.positionX != transform.positionX || previous.positionY != transform.positionY,
-            values: [transform.positionX, transform.positionY]
-        )
-        updateTrack(
-            "scale",
-            changed: previous.scaleX != transform.scaleX || previous.scaleY != transform.scaleY,
-            values: [transform.scaleX, transform.scaleY]
-        )
-        updateTrack("rotation", changed: previous.rotation != transform.rotation, values: [transform.rotation])
-        updateTrack(
-            "skew",
-            changed: previous.skewX != transform.skewX || previous.skewY != transform.skewY,
-            values: [transform.skewX, transform.skewY]
+        let mutation = TimelineTransformMutation.applying(
+            updated: transform,
+            baseline: previous,
+            baseTransform: layer.transform,
+            keyframes: layer.keyframes,
+            frame: localFrame,
+            autoKeyframeEnabled: autoKeyframeEnabled
         )
 
-        layer.transform = transform
-        layer.keyframes = updatedKeyframes.sorted {
-            $0.frame == $1.frame ? $0.property < $1.property : $0.frame < $1.frame
-        }
+        layer.transform = mutation.baseTransform
+        layer.keyframes = mutation.keyframes
         project.compositions[compositionIndex].layers[layerIndex] = layer
         TimelineGraphEngine.invalidateCompositionAndAncestors(project: &project, compositionID: compositionID)
         refreshLiveCompositionPreview()
