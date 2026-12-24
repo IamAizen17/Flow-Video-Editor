@@ -21,6 +21,7 @@ enum TimelineLayerSelection {
 
 enum TimelineGestureOwner: String, CaseIterable, Equatable {
     case viewportPan
+    case twoFingerPan
     case pinchZoom
     case rulerScrub
     case clipMove

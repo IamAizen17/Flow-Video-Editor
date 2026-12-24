@@ -1949,17 +1949,17 @@ private struct TimelineTwoFingerPanRecognizer: UIViewRepresentable {
             switch recognizer.state {
             case .began:
                 previousTranslation = 0
-                ownsGesture = interactionController.wrappedValue.begin(.viewportPan)
+                ownsGesture = interactionController.wrappedValue.begin(.twoFingerPan)
                 if ownsGesture { snapshot = viewport.wrappedValue }
             case .changed:
                 guard ownsGesture,
-                      interactionController.wrappedValue.owner == .viewportPan else { return }
+                      interactionController.wrappedValue.owner == .twoFingerPan else { return }
                 let translation = recognizer.translation(in: recognizer.view).x
                 let delta = translation - previousTranslation
                 previousTranslation = translation
                 viewport.wrappedValue.pan(horizontalPoints: Double(delta))
             case .ended:
-                if ownsGesture { _ = interactionController.wrappedValue.commit(.viewportPan) }
+                if ownsGesture { _ = interactionController.wrappedValue.commit(.twoFingerPan) }
                 clearGesture()
             case .cancelled, .failed:
                 cancelGesture()
@@ -1971,7 +1971,7 @@ private struct TimelineTwoFingerPanRecognizer: UIViewRepresentable {
         private func cancelGesture() {
             guard ownsGesture else { return }
             if let snapshot { viewport.wrappedValue = snapshot }
-            _ = interactionController.wrappedValue.cancel(.viewportPan)
+            _ = interactionController.wrappedValue.cancel(.twoFingerPan)
             clearGesture()
         }
 
