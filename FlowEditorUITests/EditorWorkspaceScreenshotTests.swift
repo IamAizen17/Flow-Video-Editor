@@ -95,6 +95,21 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         )
         attachScreenshot(named: "Flow-Editor-Portrait-Transform-Inspector", from: app)
         app.buttons["Close transform panel"].tap()
+        XCTAssertTrue(transformAction.waitForExistence(timeout: 5), "Closing the inspector must preserve the selected layer.")
+
+        let timelineSize = element("editor.timeline.sizeMode", in: app)
+        timelineSize.tap()
+        let expandedMode = app.buttons["Expanded"]
+        XCTAssertTrue(expandedMode.waitForExistence(timeout: 5), "The expanded timeline mode is unavailable.")
+        expandedMode.tap()
+        XCTAssertTrue(transformAction.waitForExistence(timeout: 5), "Expanding the timeline must preserve layer selection.")
+        attachScreenshot(named: "Flow-Editor-Expanded-Timeline", from: app)
+
+        timelineSize.tap()
+        let compactMode = app.buttons["Compact"]
+        XCTAssertTrue(compactMode.waitForExistence(timeout: 5), "The compact timeline mode is unavailable.")
+        compactMode.tap()
+        XCTAssertTrue(transformAction.waitForExistence(timeout: 5), "Returning to compact mode must preserve layer selection.")
 
         XCUIDevice.shared.orientation = .landscapeLeft
         let landscapeExpectation = XCTNSPredicateExpectation(
