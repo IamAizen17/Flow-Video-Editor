@@ -71,6 +71,38 @@ final class EditorPreviewCanvasMetricsTests: XCTestCase {
         XCTAssertEqual(metrics.size.height, 360, accuracy: 0.001)
     }
 
+
+    func testPreviewPanIsClampedToCanvasOverflow() {
+        let offset = EditorPreviewPanMetrics.clampedOffset(
+            CGSize(width: 500, height: -500),
+            containerSize: CGSize(width: 320, height: 240),
+            canvasSize: CGSize(width: 640, height: 360)
+        )
+
+        XCTAssertEqual(offset.width, 160, accuracy: 0.001)
+        XCTAssertEqual(offset.height, -60, accuracy: 0.001)
+    }
+
+    func testPreviewPanIsDisabledWhenCanvasFitsInsideContainer() {
+        let offset = EditorPreviewPanMetrics.clampedOffset(
+            CGSize(width: 80, height: -80),
+            containerSize: CGSize(width: 320, height: 240),
+            canvasSize: CGSize(width: 200, height: 100)
+        )
+
+        XCTAssertEqual(offset, .zero)
+    }
+
+    func testNonFinitePreviewPanCannotProduceNonFiniteOffset() {
+        let offset = EditorPreviewPanMetrics.clampedOffset(
+            CGSize(width: .nan, height: .infinity),
+            containerSize: CGSize(width: 320, height: 240),
+            canvasSize: CGSize(width: 640, height: 360)
+        )
+
+        XCTAssertEqual(offset, .zero)
+    }
+
     func testInvalidCompositionAndContainerDimensionsRemainFiniteAndNonnegative() {
         let metrics = EditorPreviewCanvasMetrics(
             containerSize: CGSize(width: .infinity, height: .nan),

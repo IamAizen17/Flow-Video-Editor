@@ -192,6 +192,8 @@ struct EditorWorkspaceView: View {
     @State private var showGrid = false
     @State private var compositionScale = 1.0
     @State private var compositionPreviewScaleMode: EditorPreviewScaleMode = .fit
+    @State private var compositionPreviewPanOffset = CGSize.zero
+    @State private var isPreviewNavigationEnabled = false
         @State private var previewQuality = "Auto"
     @State private var previousPreviewScrubFrame: Int?
     @State private var previewScrubDirection = "forward-scrub"
@@ -975,6 +977,7 @@ struct EditorWorkspaceView: View {
 
     private func handleSelectionChange(_ selectedID: UUID?) {
         configurePlayer()
+        isPreviewNavigationEnabled = false
         layerHidden = false
         showKeyframeTracks = false
         layerDockExpanded = false
@@ -1675,6 +1678,8 @@ struct EditorWorkspaceView: View {
                 Button {
                     compositionPreviewScaleMode = .fit
                     compositionScale = 1
+                    compositionPreviewPanOffset = .zero
+                    isPreviewNavigationEnabled = false
                 } label: {
                     Label("Reset Preview to Fit", systemImage: "arrow.up.left.and.arrow.down.right")
                 }
@@ -2467,6 +2472,8 @@ struct EditorWorkspaceView: View {
                 isCompositionRendering: activeComposition?.layers.isEmpty == false,
                 scale: $compositionScale,
                 scaleMode: $compositionPreviewScaleMode,
+                panOffset: $compositionPreviewPanOffset,
+                isNavigationEnabled: isPreviewNavigationEnabled && selectedAssetID == nil,
                 isScaleLocked: project.previewSettings.lockCompositionScale,
                 showGrid: showGrid,
                 anchorPointCrosshair: anchorPointCrosshair
@@ -2606,6 +2613,9 @@ struct EditorWorkspaceView: View {
                         Text("100%").tag(EditorPreviewScaleMode.actual)
                     }
                     .disabled(project.previewSettings.lockCompositionScale)
+                    Toggle("Preview Navigation", isOn: $isPreviewNavigationEnabled)
+                        .disabled(selectedAssetID != nil || project.previewSettings.lockCompositionScale)
+                    Button("Reset Preview Position") { compositionPreviewPanOffset = .zero }
                     Picker("Preview Zoom", selection: $compositionScale) {
                         Text("25%").tag(0.25)
                         Text("50%").tag(0.50)

@@ -34,6 +34,28 @@ enum EditorPreviewScaleMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+struct EditorPreviewPanMetrics {
+    static func clampedOffset(
+        _ proposedOffset: CGSize,
+        containerSize: CGSize,
+        canvasSize: CGSize
+    ) -> CGSize {
+        let containerWidth = containerSize.width.isFinite ? max(containerSize.width, 0) : 0
+        let containerHeight = containerSize.height.isFinite ? max(containerSize.height, 0) : 0
+        let canvasWidth = canvasSize.width.isFinite ? max(canvasSize.width, 0) : 0
+        let canvasHeight = canvasSize.height.isFinite ? max(canvasSize.height, 0) : 0
+        let maximumX = max((canvasWidth - containerWidth) / 2, 0)
+        let maximumY = max((canvasHeight - containerHeight) / 2, 0)
+        let x = proposedOffset.width.isFinite ? proposedOffset.width : 0
+        let y = proposedOffset.height.isFinite ? proposedOffset.height : 0
+
+        return CGSize(
+            width: min(max(x, -maximumX), maximumX),
+            height: min(max(y, -maximumY), maximumY)
+        )
+    }
+}
+
 struct EditorPreviewCanvasMetrics: Equatable {
     let size: CGSize
 
@@ -111,6 +133,8 @@ struct EditorPreviewCanvas: View {
     var fitScale: CGFloat = 1
     @Binding var scale: Double
     @Binding var scaleMode: EditorPreviewScaleMode
+    @Binding var panOffset: CGSize
+    var isNavigationEnabled: Bool = false
     var isScaleLocked: Bool = false
     var showGrid: Bool = false
     var anchorPointCrosshair: CGPoint? = nil
@@ -121,6 +145,7 @@ struct EditorPreviewCanvas: View {
     var onMoveMotionPathHandle: ((UUID, EditorMotionPathHandle, CGPoint) -> Void)? = nil
     @State private var selectedMotionPathPointID: UUID?
     @State private var pinchStartScale: Double?
+    @State private var panStartOffset: CGSize?
 
     private var contentMode: EditorPreviewContentMode {
         EditorPreviewContentMode.resolve(
@@ -141,6 +166,11 @@ struct EditorPreviewCanvas: View {
                 displayScale: displayScale,
                 fitScale: fitScale,
                 zoomScale: scale
+            )
+            let boundedPanOffset = EditorPreviewPanMetrics.clampedOffset(
+                panOffset,
+                containerSize: proxy.size,
+                canvasSize: canvasMetrics.size
             )
             ZStack {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -209,6 +239,7 @@ struct EditorPreviewCanvas: View {
                     }
                 }
                 .frame(width: canvasMetrics.size.width, height: canvasMetrics.size.height)
+                .offset(x: boundedPanOffset.width, y: boundedPanOffset.height)
                 .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .gesture(
@@ -220,11 +251,41 @@ struct EditorPreviewCanvas: View {
                         }
                         .onEnded { _ in pinchStartScale = nil }
                 )
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 2)
+                        .onChanged { value in
+                            guard isNavigationEnabled, !isScaleLocked,
+                                  anchorPointCrosshair == nil,
+                                  motionPathPoints.isEmpty else { return }
+                            if panStartOffset == nil { panStartOffset = panOffset }
+                            let start = panStartOffset ?? panOffset
+                            panOffset = EditorPreviewPanMetrics.clampedOffset(
+                                CGSize(
+                                    width: start.width + value.translation.width,
+                                    height: start.height + value.translation.height
+                                ),
+                                containerSize: proxy.size,
+                                canvasSize: canvasMetrics.size
+                            )
+                        }
+                        .onEnded { _ in panStartOffset = nil }
+                )
+                .onChange(of: canvasMetrics.size) { size in
+                    panOffset = EditorPreviewPanMetrics.clampedOffset(
+                        panOffset,
+                        containerSize: proxy.size,
+                        canvasSize: size
+                    )
+                }
+                .onChange(of: scaleMode) { mode in
+                    if mode == .fit { panOffset = .zero }
+                }
                 .onTapGesture(count: 2) {
                     guard !isScaleLocked else { return }
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
                         scaleMode = .actual
                         scale = 1.0
+                        panOffset = .zero
                     }
                 }
             }

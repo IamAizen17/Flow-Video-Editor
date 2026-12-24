@@ -351,3 +351,10 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Added distinct Fit, Fill and 100% preview modes. Fill uses aspect-fill and is clipped to the preview viewport; 100% maps composition pixels to display points using the current display scale.
 - Double-tapping the preview resets it to 100%; the composition-view menu exposes the three modes and independent zoom presets.
 - Added regression tests for fill cropping geometry and actual-pixel display sizing. Simulator visual verification remains pending.
+
+
+### 2026-12-24 - P0 preview navigation
+
+- Added a dedicated Preview Navigation mode, available only when no layer is selected. It keeps preview pan state separate from layer transforms and disables navigation while anchor/path editing overlays are active.
+- Added bounded pan so the canvas cannot be dragged beyond its available overflow; Fit mode resets pan, and double-tap resets to 100% with a centred canvas.
+- Added tests for pan bounds, fit-mode pan suppression and non-finite gesture values. Gesture arbitration remains subject to simulator/device review.
