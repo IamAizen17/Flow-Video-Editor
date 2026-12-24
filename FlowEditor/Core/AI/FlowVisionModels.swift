@@ -28,12 +28,25 @@ struct FlowVisionPoint: Codable, Equatable, Identifiable {
     let confidence: Double
 }
 
+struct FlowVisionFaceLandmark: Codable, Equatable, Identifiable {
+    var id: String { name }
+    let name: String
+    let points: [FlowVisionPoint]
+}
+
 struct FlowVisionFace: Codable, Equatable, Identifiable {
     let id: Int
     let boundingBox: FlowVisionRect
     let confidence: Double
     let roll: Double?
     let yaw: Double?
+    let landmarks: [FlowVisionFaceLandmark]
+}
+
+struct FlowVisionContour: Codable, Equatable, Identifiable {
+    let id: Int
+    let points: [FlowVisionPoint]
+    let childCount: Int
 }
 
 struct FlowVisionBarcode: Codable, Equatable, Identifiable {
@@ -96,7 +109,7 @@ struct FlowVisionAnalysisResult: Codable, Equatable {
     var faceCaptureQuality: [Double] = []
     var documentRectangles: [FlowVisionShape] = []
     var handPose: [[FlowVisionPoint]] = []
-    var contourCount: Int = 0
+    var contourCount: Int = 0\n    var contours: [FlowVisionContour] = []
     var horizonAngle: Double?
     var attentionRegions: [FlowVisionRect] = []
     var objectnessRegions: [FlowVisionRect] = []
