@@ -2,7 +2,7 @@ import Foundation
 
 /// Computes the compact editor's vertical budget without relying on device-specific constants.
 struct EditorWorkspaceLayoutMetrics: Equatable {
-    static let editorHeaderHeight: CGFloat = 48
+    static let editorHeaderHeight: CGFloat = 50
     static let editorHeaderHorizontalPadding: CGFloat = 10
     static let editorHeaderVerticalPadding: CGFloat = 5
     static let previewHorizontalInset: CGFloat = 8
