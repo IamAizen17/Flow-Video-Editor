@@ -132,10 +132,10 @@ actor FlowVisionVideoCutoutExporter {
             writer.add(audioWriterInput)
         }
 
-        guard reader.startReading else {
+        guard reader.startReading() else {
             throw FlowVisionVideoExportError.readerSetup(reader.error?.localizedDescription ?? "Reader refused to start.")
         }
-        guard writer.startWriting else {
+        guard writer.startWriting() else {
             reader.cancelReading()
             try? FileManager.default.removeItem(at: outputURL)
             throw FlowVisionVideoExportError.writerSetup(writer.error?.localizedDescription ?? "Writer refused to start.")
