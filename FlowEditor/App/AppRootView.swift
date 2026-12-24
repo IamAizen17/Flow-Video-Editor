@@ -71,7 +71,6 @@ struct AppRootView: View {
         .preferredColorScheme(activeTheme == "White Theme" || activeTheme == "Eye Protection" ? .light : .dark)
         .environment(\.locale, Locale(identifier: appLanguage == "system" ? Locale.current.identifier : appLanguage))
          .environment(\.font, FlowTheme.interfaceFont(size: 14))
-        .id("\(activeTheme)-\(interfaceFontFamily)-\(interfaceFontScale)-\(interfaceDensity)")
         .onChange(of: selectedSection) { section in
             if section != .projects { selectedProjectIDs.removeAll() }
         }
