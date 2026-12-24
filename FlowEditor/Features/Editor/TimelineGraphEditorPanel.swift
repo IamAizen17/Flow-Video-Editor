@@ -942,7 +942,7 @@ struct TimelineGraphEditorPanel: View {
             ? selectedKeyframeID.map { Set([$0]) } ?? []
             : selectedKeyframeIDs
         guard !ids.isEmpty else { return }
-        keyframes.removeAll { ids.contains($0.id) }
+        keyframes = TimelineKeyframeEditing.deleting(keyframes, ids: ids)
         selectedKeyframeID = propertyKeyframes.first?.id
         selectedKeyframeIDs = selectedKeyframeID.map { Set([$0]) } ?? []
         isMultiSelectEnabled = false
