@@ -574,6 +574,28 @@ final class TimelineKeyframeEditingTests: XCTestCase {
         XCTAssertTrue(result.pastedIDs.isEmpty)
     }
 
+    func testDeletingRemovesOnlySelectedKeyframes() {
+        let position = TimelineKeyframe(frame: 4, property: "position", values: [12, -8])
+        let rotation = TimelineKeyframe(frame: 9, property: "rotation", values: [45])
+        let opacity = TimelineKeyframe(frame: 12, property: "opacity", values: [70])
+
+        let remaining = TimelineKeyframeEditing.deleting(
+            [position, rotation, opacity],
+            ids: [position.id, opacity.id]
+        )
+
+        XCTAssertEqual(remaining, [rotation])
+    }
+
+    func testDeletingWithEmptySelectionPreservesAllKeyframes() {
+        let keyframes = [
+            TimelineKeyframe(frame: 4, property: "position", values: [12, -8]),
+            TimelineKeyframe(frame: 9, property: "rotation", values: [45])
+        ]
+
+        XCTAssertEqual(TimelineKeyframeEditing.deleting(keyframes, ids: []), keyframes)
+    }
+
     func testPropertyLaneOrderingIsStableAndKeepsTransformChannelsFirst() {
         let keyframes = [
             TimelineKeyframe(frame: 0, property: "custom:z", values: [1]),
