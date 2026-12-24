@@ -27,6 +27,13 @@ struct SettingsView: View {
     @AppStorage("flow.theme.surface") private var customThemeSurface = "#151021"
     @AppStorage("flow.theme.elevated") private var customThemeElevated = "#211A30"
     @AppStorage("flow.theme.accent") private var customThemeAccent = "#FF5A79"
+    @AppStorage("flow.customization.fontFamily") private var interfaceFontFamily = "System"
+    @AppStorage("flow.customization.fontScale") private var interfaceFontScale = 1.0
+    @AppStorage("flow.customization.density") private var interfaceDensity = "Comfortable"
+    @AppStorage("flow.customization.accent") private var customizationAccent = "#FF5A79"
+    @AppStorage("flow.customization.reduceMotion") private var reduceMotion = false
+    @AppStorage("flow.customization.haptics") private var interfaceHaptics = true
+    @State private var expandedSettingsSections: Set<String> = ["CREATE · PROJECT DEFAULTS", "CUSTOMIZE · APPEARANCE", "APP CUSTOMIZATION", "EDIT · EDITOR BEHAVIOR"]
     @State private var showingPurgePreviewCache = false
     @State private var showingPurgeAllCaches = false
     @State private var showingSupport = false
