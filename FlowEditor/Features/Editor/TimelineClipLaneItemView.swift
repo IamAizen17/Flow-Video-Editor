@@ -13,14 +13,6 @@ struct TimelineClipLaneItemView: View {
         ZStack(alignment: .leading) {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(selected ? tint.opacity(0.24) : tint.opacity(0.12))
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [tint.opacity(selected ? 0.18 : 0.10), tint.opacity(0.025)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
             if asset.kind == .audio, let waveform {
                 let fps = Double(TimelineTimebase.normalizedFrameRate(frameRate))
                 let startFraction = min(

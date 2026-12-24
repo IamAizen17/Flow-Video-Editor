@@ -14,8 +14,8 @@ enum FlowTheme {
         case "White Theme": return Color(hex: "#F3F5F8")
         case "Dark Theme (OLED)": return .black
         case "Eye Protection": return Color(hex: "#DCE6D2")
-        case "Custom": return storedColor("flow.theme.background", fallback: "#0B0716")
-        default: return Color(hex: "#0B0716")
+        case "Custom": return storedColor("flow.theme.background", fallback: "#080D16")
+        default: return Color(hex: "#080D16")
         }
     }
 
@@ -24,8 +24,8 @@ enum FlowTheme {
         case "White Theme": return Color(hex: "#FFFFFF")
         case "Dark Theme (OLED)": return Color(hex: "#09000F")
         case "Eye Protection": return Color(hex: "#E8EEDF")
-        case "Custom": return storedColor("flow.theme.surface", fallback: "#151021")
-        default: return Color(hex: "#151021")
+        case "Custom": return storedColor("flow.theme.surface", fallback: "#111A27")
+        default: return Color(hex: "#111A27")
         }
     }
 
@@ -34,13 +34,13 @@ enum FlowTheme {
         case "White Theme": return Color(hex: "#E8EDF3")
         case "Dark Theme (OLED)": return Color(hex: "#130D20")
         case "Eye Protection": return Color(hex: "#D0DAC5")
-        case "Custom": return storedColor("flow.theme.elevated", fallback: "#211A30")
-        default: return Color(hex: "#211A30")
+        case "Custom": return storedColor("flow.theme.elevated", fallback: "#1A2738")
+        default: return Color(hex: "#1A2738")
         }
     }
 
     static var raised: Color {
-        theme == "White Theme" ? Color(hex: "#DDE5EE") : Color(hex: "#2B2140")
+        theme == "White Theme" ? Color(hex: "#DDE5EE") : Color(hex: "#23344A")
     }
 
     static var accent: Color {
@@ -67,7 +67,7 @@ enum FlowTheme {
     private static var lightSurface: Bool {
         if theme == "White Theme" || theme == "Eye Protection" { return true }
         guard theme == "Custom" else { return false }
-        let hex = UserDefaults.standard.string(forKey: "flow.theme.background") ?? "#0B0716"
+        let hex = UserDefaults.standard.string(forKey: "flow.theme.background") ?? "#080D16"
         let value = UInt64(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0x090B0F
         let red = Double((value >> 16) & 0xFF) / 255
         let green = Double((value >> 8) & 0xFF) / 255
@@ -90,7 +90,7 @@ enum FlowTheme {
     static var separator: Color {
         ["White Theme", "Eye Protection"].contains(theme)
             ? Color.black.opacity(0.10)
-            : Color(hex: "#382B4C").opacity(0.9)
+            : Color(hex: "#2A3B50").opacity(0.9)
     }
 
     static func panel<Content: ShapeStyle>(_ style: Content) -> some View {

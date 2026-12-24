@@ -26,16 +26,16 @@ Flow must not become a desktop editor compressed onto a phone. The editor should
 
 | Token | Value | Use |
 |---|---|---|
-| Background | #0B0716 | Main workspace |
-| Surface 1 | #151021 | Panels and sheets |
-| Surface 2 | #211A30 | Elevated controls |
-| Surface 3 | #2B2140 | Selected and pressed surfaces |
+| Background | #080D16 | Main workspace |
+| Surface 1 | #111A27 | Panels and sheets |
+| Surface 2 | #1A2738 | Elevated controls |
+| Surface 3 | #23344A | Selected and pressed surfaces |
 | Accent | #3185FF | Active tools, selection, primary actions |
 | Accent (light) | #1D5FC7 | Primary accent on light surfaces |
 | Primary text | #F3F6FA | Main labels |
 | Secondary text | #929CAB | Supporting labels |
 | Muted text | #667181 | Inactive metadata |
-| Separator | #382B4C | Hairlines and borders |
+| Separator | #2A3B50 | Hairlines and borders |
 | Success | #36C98B | Successful operations |
 | Warning | #F2B84B | Warnings |
 | Error | #F06464 | Errors |

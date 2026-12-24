@@ -17,7 +17,7 @@ struct SettingsView: View {
     @AppStorage("flow.defaults.aspect") private var aspect = "1:1"
     @AppStorage("flow.defaults.resolution") private var resolution = "1080p"
     @AppStorage("flow.defaults.fps") private var frameRate = 30
-    @AppStorage("flow.defaults.background") private var background = "#0B0716"
+    @AppStorage("flow.defaults.background") private var background = "#080D16"
     @AppStorage("flow.export.autoSaveToPhotos") private var autoSaveRendersToPhotos = true
     @AppStorage("flow.preview.cacheWhenIdle") private var cacheFramesWhenIdle = true
     @AppStorage("flow.preview.diskCacheEnabled") private var diskCacheEnabled = true
@@ -25,9 +25,9 @@ struct SettingsView: View {
     @AppStorage("flow.editing.trackpadSnapping") private var trackpadSnappingEnabled = true
     @AppStorage("flow.feedback.enabled") private var taskFeedbackEnabled = true
     @AppStorage("flow.theme") private var theme = "Flow Default"
-    @AppStorage("flow.theme.background") private var customThemeBackground = "#0B0716"
-    @AppStorage("flow.theme.surface") private var customThemeSurface = "#151021"
-    @AppStorage("flow.theme.elevated") private var customThemeElevated = "#211A30"
+    @AppStorage("flow.theme.background") private var customThemeBackground = "#080D16"
+    @AppStorage("flow.theme.surface") private var customThemeSurface = "#111A27"
+    @AppStorage("flow.theme.elevated") private var customThemeElevated = "#1A2738"
     @AppStorage("flow.theme.accent") private var customThemeAccent = "#3185FF"
     @AppStorage("flow.customization.fontFamily") private var interfaceFontFamily = "System"
     @AppStorage("flow.customization.pendingFontFamily") private var pendingFontFamily = ""
@@ -506,7 +506,7 @@ struct SettingsView: View {
         case "Dark Theme (OLED)": return .black
         case "Eye Protection": return Color(hex: "#DCE6D2")
         case "Custom": return Color(hex: customThemeBackground)
-        default: return Color(hex: "#0B0716")
+        default: return Color(hex: "#080D16")
         }
     }
 
