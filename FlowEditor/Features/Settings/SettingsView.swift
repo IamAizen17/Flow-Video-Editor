@@ -54,7 +54,7 @@ struct SettingsView: View {
                         .font(.system(size: 10)).foregroundStyle(FlowTheme.secondaryText)
                 }
 
-                section("PROJECT DEFAULTS", "Starting settings for every new composition.") {
+                section("CREATE · PROJECT DEFAULTS", "Starting settings for every new composition.") {
                     settingRow("Aspect Ratio", detail: "Default composition shape") {
                         Picker("Aspect Ratio", selection: $aspect) {
                             ForEach(["16:9", "9:16", "4:5", "1:1", "4:3", "Custom"], id: \.self) { Text($0).tag($0) }
@@ -97,7 +97,7 @@ struct SettingsView: View {
                     }
                 }
 
-                section("EXPORT", "Choose how completed video renders are saved.") {
+                section("EXPORT · OUTPUT", "Choose how completed video renders are saved.") {
                     Toggle(isOn: $autoSaveRendersToPhotos) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Automatically save renders to Photos")
@@ -111,7 +111,7 @@ struct SettingsView: View {
                     .tint(FlowTheme.accent)
                 }
 
-                section("APPEARANCE", "Choose the workspace appearance and interface colours.") {
+                section("CUSTOMIZE · APPEARANCE", "Choose the workspace appearance and interface colours.") {
                     VStack(alignment: .leading, spacing: 9) {
                         ForEach(["Flow Default", "White Theme", "Dark Theme (OLED)", "Eye Protection", "Custom"], id: \.self) { option in
                             Button { theme = option } label: {
@@ -233,7 +233,7 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                 }
 
-                section("EDITOR BEHAVIOR", "Timeline interaction, language and feedback preferences.") {
+                section("EDIT · EDITOR BEHAVIOR", "Timeline interaction, language and feedback preferences.") {
                     Toggle(isOn: $showAllLayersWhenSelected) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Show All Layers")
@@ -284,7 +284,7 @@ struct SettingsView: View {
                 }
 
 
-                section("PLAYBACK & PERFORMANCE", "Preview quality, caching and live device memory.") {
+                section("PLAYBACK · PERFORMANCE", "Preview quality, caching and live device memory.") {
                     Toggle(isOn: $cacheFramesWhenIdle) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Cache Frames When Idle")
@@ -350,7 +350,7 @@ struct SettingsView: View {
                     }
                 }
 
-                section("STORAGE & CACHE", "Project data and disposable preview resources.") {
+                section("MANAGE · STORAGE & CACHE", "Project data and disposable preview resources.") {
                     settingRow("Project Storage", detail: "Manifests and imported media") {
                         Text(formattedSize(store.storageSize()))
                             .font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(FlowTheme.accent)
@@ -386,7 +386,7 @@ struct SettingsView: View {
                     }
                 }
 
-                section("DIAGNOSTICS", "Run local CPU, GPU and memory checks.") {
+                section("SYSTEM · DIAGNOSTICS", "Run local CPU, GPU and memory checks.") {
                     diagnosticRow("Run CPU Test", detail: "Measure a local processor workload", symbol: "cpu",
                                   running: isRunningCPU, result: cpuResult) { runCPUTest() }
                     divider
@@ -409,7 +409,7 @@ struct SettingsView: View {
                         .font(.system(size: 10)).foregroundStyle(FlowTheme.subtleText)
                 }
 
-                section("ABOUT & SUPPORT", "Version information, release notes and assistance.") {
+                section("ABOUT · SUPPORT", "Version information, release notes and assistance.") {
                     settingRow("Version", detail: "Flow Editor") {
                         Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0").font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(FlowTheme.accent)
                     }
@@ -482,15 +482,29 @@ struct SettingsView: View {
     private var divider: some View { Rectangle().fill(FlowTheme.separator).frame(height: 1) }
 
     private func section<Content: View>(_ title: String, _ subtitle: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
+        DisclosureGroup(
+            isExpanded: Binding(
+                get: { expandedSettingsSections.contains(title) },
+                set: { isExpanded in
+                    if isExpanded { expandedSettingsSections.insert(title) }
+                    else { expandedSettingsSections.remove(title) }
+                }
+            )
+        ) {
+            VStack(alignment: .leading, spacing: 10, content: content)
+                .padding(.top, 10)
+        } label: {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 10, weight: .bold)).tracking(1.5).foregroundStyle(FlowTheme.accent)
-                Text(subtitle).font(.system(size: 11)).foregroundStyle(FlowTheme.secondaryText)
+                Text(title).font(.system(size: 10, weight: .bold)).tracking(1.25).foregroundStyle(FlowTheme.accent)
+                Text(subtitle).font(.system(size: 10)).foregroundStyle(FlowTheme.secondaryText)
             }
-            VStack(alignment: .leading, spacing: 8, content: content)
-                .padding(11).background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 9))
-                .overlay(RoundedRectangle(cornerRadius: 9).stroke(FlowTheme.separator, lineWidth: 0.8))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
+        .tint(FlowTheme.accent)
+        .padding(13)
+        .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(FlowTheme.separator, lineWidth: 0.8))
     }
 
     private func settingRow<Trailing: View>(_ title: String, detail: String, @ViewBuilder trailing: () -> Trailing) -> some View {
