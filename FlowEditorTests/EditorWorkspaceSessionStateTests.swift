@@ -4,8 +4,8 @@ import XCTest
 final class EditorWorkspaceSessionStateTests: XCTestCase {
     func testWorkspaceSessionRoundTripsWithoutSerializingProjectContent() throws {
         let projectID = UUID()
-        let firstLayerID = UUID()
-        let secondLayerID = UUID()
+        let firstLayerID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+        let secondLayerID = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
         var viewport = TimelineViewportModel(
             centerTime: 12,
             zoomScale: 2.5,
