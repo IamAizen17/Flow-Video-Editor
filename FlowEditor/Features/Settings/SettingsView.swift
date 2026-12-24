@@ -32,7 +32,7 @@ struct SettingsView: View {
     @AppStorage("flow.customization.fontFamily") private var interfaceFontFamily = "System"
     @AppStorage("flow.customization.pendingFontFamily") private var pendingFontFamily = ""
     @AppStorage("flow.customization.fontScale") private var interfaceFontScale = 1.0
-    @AppStorage("flow.customization.density") private var interfaceDensity = "Comfortable"
+    @AppStorage("flow.customization.density") private var interfaceDensity = "Default"
     @AppStorage("flow.customization.accent") private var customizationAccent = "#FF5A79"
     @AppStorage("flow.customization.reduceMotion") private var reduceMotion = false
     @AppStorage("flow.customization.haptics") private var interfaceHaptics = true
