@@ -81,6 +81,52 @@ actor FlowVisionEngine {
         return UIImage(cgImage: rendered, scale: image.scale, orientation: .up)
     }
 
+    func createPersonInstanceCutouts(from image: UIImage) throws -> [UIImage] {
+        guard let cgImage = image.cgImage else { throw FlowVisionEngineError.unsupportedImage }
+        let orientation = Self.cgOrientation(for: image.imageOrientation)
+        let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
+        let request = VNGeneratePersonInstanceMaskRequest()
+        try handler.perform([request])
+        guard let observation = request.results?.first, !observation.allInstances.isEmpty else {
+            throw FlowVisionEngineError.noPersonDetected
+        }
+        return try observation.allInstances.enumerated().map { _, instance in
+            let buffer = try observation.generateMaskedImage(
+                ofInstances: IndexSet(integer: instance),
+                from: handler,
+                croppedToInstancesExtent: false
+            )
+            let ciImage = CIImage(cvPixelBuffer: buffer)
+            guard let output = imageContext.createCGImage(ciImage, from: ciImage.extent) else {
+                throw FlowVisionEngineError.outputGenerationFailed
+            }
+            return UIImage(cgImage: output, scale: image.scale, orientation: .up)
+        }
+    }
+
+    func createForegroundInstanceCutouts(from image: UIImage) throws -> [UIImage] {
+        guard let cgImage = image.cgImage else { throw FlowVisionEngineError.unsupportedImage }
+        let orientation = Self.cgOrientation(for: image.imageOrientation)
+        let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
+        let request = VNGenerateForegroundInstanceMaskRequest()
+        try handler.perform([request])
+        guard let observation = request.results?.first, !observation.allInstances.isEmpty else {
+            throw FlowVisionEngineError.noForegroundDetected
+        }
+        return try observation.allInstances.enumerated().map { _, instance in
+            let buffer = try observation.generateMaskedImage(
+                ofInstances: IndexSet(integer: instance),
+                from: handler,
+                croppedToInstancesExtent: false
+            )
+            let ciImage = CIImage(cvPixelBuffer: buffer)
+            guard let output = imageContext.createCGImage(ciImage, from: ciImage.extent) else {
+                throw FlowVisionEngineError.outputGenerationFailed
+            }
+            return UIImage(cgImage: output, scale: image.scale, orientation: .up)
+        }
+    }
+
     func analyzeImage(_ image: UIImage, modules: Set<FlowVisionAnalysisModule> = FlowVisionAnalysisModule.all) throws -> FlowVisionAnalysisResult {
         guard let cgImage = image.cgImage else { throw FlowVisionEngineError.unsupportedImage }
         let orientation = Self.cgOrientation(for: image.imageOrientation)
