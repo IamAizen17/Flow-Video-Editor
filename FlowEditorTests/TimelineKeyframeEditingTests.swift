@@ -530,6 +530,50 @@ final class TimelineKeyframeEditingTests: XCTestCase {
         XCTAssertEqual(result?.spatialOutTangent, boundary.spatialOutTangent)
         XCTAssertEqual(result?.spatialBezierMode, boundary.spatialBezierMode)
     }
+    func testCopyingIncludesOnlySelectedKeyframesAndPreservesSourceIDs() {
+        let position = TimelineKeyframe(frame: 4, property: "position", values: [12, -8])
+        let rotation = TimelineKeyframe(frame: 9, property: "rotation", values: [45])
+        let opacity = TimelineKeyframe(frame: 12, property: "opacity", values: [70])
+
+        let copied = TimelineKeyframeEditing.copying(
+            [position, rotation, opacity],
+            ids: [position.id, opacity.id]
+        )
+
+        XCTAssertEqual(copied.map(\.id), [position.id, opacity.id])
+        XCTAssertEqual(copied.map(\.property), ["position", "opacity"])
+    }
+
+    func testPasteOffsetsKeyframesReplacesSamePropertyFrameAndCreatesNewIDs() {
+        let sourcePosition = TimelineKeyframe(frame: 4, property: "position", values: [12, -8])
+        let sourceRotation = TimelineKeyframe(frame: 9, property: "rotation", values: [45])
+        let existingPosition = TimelineKeyframe(frame: 20, property: "position", values: [999, 999])
+        let existingOpacity = TimelineKeyframe(frame: 20, property: "opacity", values: [70])
+
+        let result = TimelineKeyframeEditing.pasting(
+            [sourcePosition, sourceRotation],
+            into: [existingPosition, existingOpacity],
+            at: 20
+        )
+
+        XCTAssertEqual(result.pastedKeyframes.map(\.frame), [20, 25])
+        XCTAssertNotEqual(result.pastedKeyframes[0].id, sourcePosition.id)
+        XCTAssertNotEqual(result.pastedKeyframes[1].id, sourceRotation.id)
+        XCTAssertEqual(result.pastedIDs, Set(result.pastedKeyframes.map(\.id)))
+        XCTAssertEqual(result.keyframes.first(where: { $0.property == "position" && $0.frame == 20 })?.values, [12, -8])
+        XCTAssertEqual(result.keyframes.first(where: { $0.property == "rotation" && $0.frame == 25 })?.values, [45])
+        XCTAssertEqual(result.keyframes.first(where: { $0.property == "opacity" && $0.frame == 20 })?.values, [70])
+    }
+
+    func testPastingEmptyClipboardLeavesExistingKeyframesUnchanged() {
+        let existing = [TimelineKeyframe(frame: 8, property: "position", values: [2, 3])]
+        let result = TimelineKeyframeEditing.pasting([], into: existing, at: 30)
+
+        XCTAssertEqual(result.keyframes, existing)
+        XCTAssertTrue(result.pastedKeyframes.isEmpty)
+        XCTAssertTrue(result.pastedIDs.isEmpty)
+    }
+
     func testPropertyLaneOrderingIsStableAndKeepsTransformChannelsFirst() {
         let keyframes = [
             TimelineKeyframe(frame: 0, property: "custom:z", values: [1]),
