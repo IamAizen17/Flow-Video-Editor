@@ -331,3 +331,11 @@ The compact editor workspace uses `EditorWorkspaceLayoutMetrics` to derive the p
 The layout calculation is independent of device model and is covered by unit tests for the 30% preview reduction target, compact landscape sizing, saved-height clamping and non-finite input. Simulator screenshot review remains required before visual acceptance.
 
 The editor's bottom tool/layer dock participates in the vertical stack instead of floating over the timeline. The workspace GeometryReader measures the remaining area after the active dock's intrinsic height, so changing between the tool dock, selected-layer actions and multi-selection controls does not hide timeline rows. Contextual inspector panels overlay the reserved dock area without changing the underlying workspace's timeline/preview geometry.
+
+
+## 21. Preview modes and short-height workspace behavior (2026-12-24)
+
+- Fit uses aspect-fit geometry; Fill uses aspect-fill and clips to the preview bounds; 100% maps composition pixels to display points using the active display scale.
+- Preview Navigation is a transient mode available only when no layer is selected. It uses bounded pan and pinch zoom without changing layer transform properties. Fit/double-tap resets return the canvas to centre.
+- Short-height workspaces use a reduced preview minimum and timeline minimum so the ruler remains visible in landscape instead of forcing the timeline below its own usable height.
+- The preview fit calculation subtracts its own horizontal and vertical insets before computing composition geometry, preventing the frame from being clipped by its container padding.
