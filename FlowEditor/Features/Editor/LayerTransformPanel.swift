@@ -158,6 +158,7 @@ struct LayerTransformPanel: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(FlowTheme.background)
+        .accessibilityIdentifier("editor.layerTransform.panel")
         .onChange(of: transform, perform: { updated in
             if suppressNextTransformPreview {
                 suppressNextTransformPreview = false
