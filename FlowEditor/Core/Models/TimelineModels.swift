@@ -295,11 +295,50 @@ enum TimelineEasingPreset: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+enum TimelineKeyframeValue: Equatable {
+    case scalar(Double)
+    case vector2(Double, Double)
+    case vector3(Double, Double, Double)
+    case vector4(Double, Double, Double, Double)
+    case components([Double])
+
+    init(property: String, components: [Double]) {
+        switch (property, components.count) {
+        case ("position", 2), ("anchor", 2), ("scale", 2), ("skew", 2):
+            self = .vector2(components[0], components[1])
+        case (_, 1):
+            self = .scalar(components[0])
+        case (_, 2):
+            self = .vector2(components[0], components[1])
+        case (_, 3):
+            self = .vector3(components[0], components[1], components[2])
+        case (_, 4):
+            self = .vector4(components[0], components[1], components[2], components[3])
+        default:
+            self = .components(components)
+        }
+    }
+
+    var components: [Double] {
+        switch self {
+        case .scalar(let value): return [value]
+        case .vector2(let x, let y): return [x, y]
+        case .vector3(let x, let y, let z): return [x, y, z]
+        case .vector4(let x, let y, let z, let w): return [x, y, z, w]
+        case .components(let values): return values
+        }
+    }
+}
+
 struct TimelineKeyframe: Codable, Identifiable, Equatable {
     var id: UUID
     var frame: Int
     var property: String
     var values: [Double]
+    var typedValue: TimelineKeyframeValue {
+        get { TimelineKeyframeValue(property: property, components: values) }
+        set { values = newValue.components.map { $0.isFinite ? $0 : 0 } }
+    }
     var easeInSpeed: [Double]
     var easeInInfluence: [Double]
     var easeOutSpeed: [Double]
