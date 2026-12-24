@@ -19,6 +19,32 @@ final class EditorWorkspaceLayoutMetricsTests: XCTestCase {
         XCTAssertLessThanOrEqual(updated.previewHeight, baseline.previewHeight * 0.70)
     }
 
+    func testDefaultAllocationTargetsThirtyPercentPreviewReductionAcrossWorkspaceHeights() {
+        for workspaceHeight in [400.0, 500.0, 620.0, 700.0, 900.0, 1_100.0] {
+            let isCompactViewport = workspaceHeight < 500
+            let baseline = EditorWorkspaceLayoutMetrics(
+                workspaceHeight: workspaceHeight,
+                isCompactViewport: isCompactViewport,
+                preferredTimelineFraction: 0.19
+            )
+            let updated = EditorWorkspaceLayoutMetrics(
+                workspaceHeight: workspaceHeight,
+                isCompactViewport: isCompactViewport,
+                preferredTimelineFraction: 0.40,
+                targetPreviewReduction: 0.30
+            )
+            let reduction = 1 - updated.previewHeight / baseline.previewHeight
+
+            XCTAssertGreaterThanOrEqual(
+                reduction,
+                0.30 - 0.001,
+                "A \(workspaceHeight)-point workspace must meet the preview reduction target."
+            )
+            XCTAssertGreaterThanOrEqual(updated.previewHeight, updated.previewMinimumHeight)
+            XCTAssertLessThanOrEqual(updated.timelineHeight, updated.maximumTimelineHeight)
+        }
+    }
+
     func testCompactPhoneLandscapeKeepsPreviewMinimumAndUsesRemainingTimelineSpace() {
         let metrics = EditorWorkspaceLayoutMetrics(
             workspaceHeight: 320,
