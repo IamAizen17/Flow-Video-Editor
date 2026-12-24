@@ -303,3 +303,10 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Research scope is limited to Alight Motion documents in Motive's `docs/research/` and the related timeline/screen/effects specifications.
 - Existing workspace/timeline commit `737007cb5907ea72d9a15d8d123e7615ad79e848` is treated as unverified baseline work until CI and device review complete.
 - Next action: verify that baseline workflow, inspect current workspace/timeline implementation, then continue P0 before advancing to P1.
+
+### 2026-12-24 - First timeline interaction correction
+
+- Updated `TimelinePanel` so playback frame updates no longer force `.centered` follow mode. Playback start still enables centred follow; manual pan/zoom can now turn follow off without being overridden on the next frame.
+- Updated playhead positioning to use the fixed centre only while centred-follow is active. When the user manually takes control, the playhead is positioned from the actual shared viewport transform.
+- Added `testManualPanSuspendsCenteredPlaybackFollowUntilExplicitlyResumed` to verify that manual pan remains authoritative until the user explicitly resumes centred follow.
+- CI verification is pending for commit `94f33a99c588510ceafd3e1b4a97a8812cbab179`. The previous run was cancelled by a newer push; no passing test result is claimed.
