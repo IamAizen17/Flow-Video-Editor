@@ -9,7 +9,7 @@ struct EditorWorkspaceSessionState: Codable, Equatable {
     var selectedAssetIDs: [UUID]
     var selectedClipID: UUID?
     var currentTime: Double
-    var timelineCenterTime: Double
+    var timelineOffset: Double
     var timelineZoomScale: Double
     var timelineFollowMode: TimelineViewportFollowMode
     var previewScale: Double
@@ -41,7 +41,7 @@ struct EditorWorkspaceSessionState: Codable, Equatable {
         self.selectedAssetIDs = selectedAssetIDs.sorted { $0.uuidString < $1.uuidString }
         self.selectedClipID = selectedClipID
         self.currentTime = currentTime.isFinite ? max(currentTime, 0) : 0
-        self.timelineCenterTime = timelineViewport.centerTime.isFinite ? max(timelineViewport.centerTime, 0) : 0
+        self.timelineOffset = timelineViewport.offset.isFinite ? timelineViewport.offset : 0
         self.timelineZoomScale = timelineViewport.zoomScale.isFinite
             ? min(max(timelineViewport.zoomScale, TimelineViewportModel.minimumZoomScale), TimelineViewportModel.maximumZoomScale)
             : 1
