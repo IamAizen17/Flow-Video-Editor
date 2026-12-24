@@ -46,3 +46,10 @@ The compositor/cache signposts use the `PreviewPerformance` category and can be 
 - `EditorWorkspaceLayoutMetricsTests` verifies the 40% timeline allocation, at least 30% preview-height reduction against the 19% baseline, compact landscape minimums, persisted-height clamping after resize, and finite geometry under invalid inputs.
 - `TimelineViewportModelTests` verifies centred playback follow and that manual pan suspends follow until explicitly re-enabled.
 - `TimelinePanelInteractionTests` verifies ruler-to-time mapping, frame-zero clamping and shared timeline coordinates.
+
+
+## P0 workspace regression coverage
+
+- `EditorWorkspaceLayoutMetricsTests` covers the 40% timeline allocation, the 30% preview-height reduction target, persisted-height clamping, short landscape geometry and finite layout inputs.
+- `EditorPreviewCanvasMetricsTests` covers Fit/Fill/100% aspect geometry, pixel-to-point mapping, inset-aware fit size, zoom scaling, bounded pan and invalid input.
+- `TimelineViewportModelTests` covers centred playback-follow and manual-pan suspension. Current simulator results and visual screenshots remain pending.
