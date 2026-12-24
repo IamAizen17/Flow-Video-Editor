@@ -94,6 +94,7 @@ struct EditorWorkspaceView: View {
     @State private var lastHistoryProject: EditorProject
     @State private var isApplyingHistory = false
     @State private var pendingHistorySnapshot: EditorProject?
+    @State private var isTimelineGestureTransactionActive = false
     @State private var historyCommitTask: Task<Void, Never>?
     @State private var audioUnsupportedWarningSignature: String?
     @State private var isPreviewingGraphKeyframeEdit = false
@@ -3962,15 +3963,17 @@ struct EditorWorkspaceView: View {
             if pendingHistorySnapshot == nil {
                 pendingHistorySnapshot = lastHistoryProject
             }
-            historyCommitTask?.cancel()
-            historyCommitTask = Task { @MainActor in
-                do {
-                    try await Task.sleep(nanoseconds: 400_000_000)
-                } catch {
-                    return
+            if !isTimelineGestureTransactionActive {
+                historyCommitTask?.cancel()
+                historyCommitTask = Task { @MainActor in
+                    do {
+                        try await Task.sleep(nanoseconds: 400_000_000)
+                    } catch {
+                        return
+                    }
+                    guard !Task.isCancelled else { return }
+                    commitPendingHistoryTransaction()
                 }
-                guard !Task.isCancelled else { return }
-                commitPendingHistoryTransaction()
             }
         }
         lastHistoryProject = updatedProject
@@ -3982,6 +3985,7 @@ struct EditorWorkspaceView: View {
         if pendingHistorySnapshot == nil {
             pendingHistorySnapshot = project
         }
+        isTimelineGestureTransactionActive = true
     }
 
     private func beginExplicitTimelineTransaction() -> EditorProject {
@@ -4002,6 +4006,7 @@ struct EditorWorkspaceView: View {
     private func commitPendingHistoryTransaction() {
         historyCommitTask?.cancel()
         historyCommitTask = nil
+        isTimelineGestureTransactionActive = false
         guard let snapshot = pendingHistorySnapshot else { return }
         pendingHistorySnapshot = nil
         let changeNotYetObserved = lastHistoryProject != project
@@ -4015,6 +4020,7 @@ struct EditorWorkspaceView: View {
     private func cancelPendingHistoryTransaction() {
         historyCommitTask?.cancel()
         historyCommitTask = nil
+        isTimelineGestureTransactionActive = false
         guard let snapshot = pendingHistorySnapshot else { return }
         pendingHistorySnapshot = nil
         let projectChanged = project != snapshot
