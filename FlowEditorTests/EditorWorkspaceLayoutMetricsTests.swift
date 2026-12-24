@@ -20,7 +20,7 @@ final class EditorWorkspaceLayoutMetricsTests: XCTestCase {
     }
 
     func testDefaultAllocationTargetsThirtyPercentPreviewReductionAcrossWorkspaceHeights() {
-        for workspaceHeight in [400.0, 500.0, 620.0, 700.0, 900.0, 1_100.0] {
+        for workspaceHeight in [CGFloat(400), 500, 620, 700, 900, 1_100] {
             let isCompactViewport = workspaceHeight < 500
             let baseline = EditorWorkspaceLayoutMetrics(
                 workspaceHeight: workspaceHeight,
@@ -81,6 +81,18 @@ final class EditorWorkspaceLayoutMetricsTests: XCTestCase {
             214,
             accuracy: 0.001
         )
+    }
+
+    func testUserResizedTimelineOverridesTheDefaultPreviewReductionTarget() {
+        let metrics = EditorWorkspaceLayoutMetrics(
+            workspaceHeight: 700,
+            isCompactViewport: false,
+            requestedTimelineHeight: 180,
+            targetPreviewReduction: 0.30
+        )
+
+        XCTAssertEqual(metrics.timelineHeight, 180, accuracy: 0.001)
+        XCTAssertEqual(metrics.previewHeight, 418, accuracy: 0.001)
     }
 
     func testPersistedTimelineHeightIsClampedWhenViewportShrinks() {
