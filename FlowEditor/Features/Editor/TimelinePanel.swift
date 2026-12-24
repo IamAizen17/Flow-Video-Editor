@@ -62,6 +62,9 @@ struct TimelinePanel: View {
     @State private var layerDragHorizontalTranslation: CGFloat = 0
     @State private var draggingTrimClipID: UUID?
     @State private var draggingTrimEdge: TimelineTrimEdge?
+    @State private var trimDragStartFrame: Int?
+    @State private var trimDragStartX: CGFloat?
+    @State private var trimDragGrabOffsetFrames: Int?
     @State private var trimTranslation: CGFloat = 0
     @State private var activeSnapFrame: Int?
     @State private var draggingMarkerID: UUID?
@@ -342,6 +345,9 @@ struct TimelinePanel: View {
                 onCancelEditTransaction()
                 draggingTrimClipID = nil
                 draggingTrimEdge = nil
+                trimDragStartFrame = nil
+                trimDragStartX = nil
+                trimDragGrabOffsetFrames = nil
                 trimTranslation = 0
                 activeSnapFrame = nil
                 lastFrameBoundaryHaptic = nil
@@ -1346,17 +1352,34 @@ struct TimelinePanel: View {
                             lastFrameBoundaryHaptic = nil
                             draggingTrimClipID = clip.id
                             draggingTrimEdge = edge
+                            let edgeFrame = edge == .leading ? clip.startFrame : clip.endFrame
+                            let edgeX = layout.x(forFrame: edgeFrame, frameRate: frameRate)
+                            let handleOriginX = edge == .leading ? edgeX : edgeX - 26
+                            let pointerStartX = handleOriginX + value.startLocation.x
+                            let pointerStartFrame = TimelineTimebase.frame(
+                                for: layout.seconds(forLaneX: pointerStartX),
+                                frameRate: frameRate
+                            )
+                            trimDragStartFrame = edgeFrame
+                            trimDragStartX = pointerStartX
+                            trimDragGrabOffsetFrames = edgeFrame - pointerStartFrame
                         }
-                        guard interactionController.owner == .trim else { return }
-                        let edgeOriginX = edge == .leading
-                            ? layout.x(forFrame: clip.startFrame, frameRate: frameRate)
-                            : layout.x(forFrame: clip.endFrame, frameRate: frameRate)
-                        viewport.autoScroll(pointerX: Double(edgeOriginX + value.startLocation.x + value.translation.width), duration: duration)
+                        guard interactionController.owner == .trim,
+                              let startX = trimDragStartX,
+                              let grabOffset = trimDragGrabOffsetFrames else { return }
+                        let pointerX = startX + value.translation.width
+                        viewport.autoScroll(pointerX: Double(pointerX), duration: duration)
                         editViewportTransaction.updatePreview(viewport)
-                        let delta = layout.frameDelta(forTranslation: value.translation.width, frameRate: frameRate)
-                        let proposedFrame = edge == .leading
-                            ? TimelineEngine.destinationFrame(startFrame: clip.startFrame, offset: delta)
-                            : TimelineEngine.destinationFrame(startFrame: clip.endFrame, offset: delta)
+                        let currentLayout = TimelineCoordinateSpace(
+                            viewport: viewport,
+                            laneWidth: layout.laneWidth,
+                            frameRate: frameRate
+                        )
+                        let pointerFrame = TimelineTimebase.frame(
+                            for: currentLayout.seconds(forLaneX: pointerX),
+                            frameRate: frameRate
+                        )
+                        let proposedFrame = pointerFrame + grabOffset
                         emitFrameBoundaryHaptic(proposedFrame, frameRate: frameRate)
                         let snapCandidate = snapCandidateFrame(proposedFrame, excluding: clip.id, frameRate: frameRate)
                         switch edge {
@@ -1397,25 +1420,52 @@ struct TimelinePanel: View {
                             activeSnapFrame = nil
                             return
                         }
-                        let delta = layout.frameDelta(forTranslation: value.translation.width, frameRate: frameRate)
+                        guard let startFrame = trimDragStartFrame,
+                              let startX = trimDragStartX,
+                              let grabOffset = trimDragGrabOffsetFrames else {
+                            onCancelEditTransaction()
+                            _ = interactionController.cancel(.trim)
+                            if let original = editViewportTransaction.cancel() { viewport = original }
+                            draggingTrimClipID = nil
+                            draggingTrimEdge = nil
+                            trimDragStartFrame = nil
+                            trimDragStartX = nil
+                            trimDragGrabOffsetFrames = nil
+                            trimTranslation = 0
+                            activeSnapFrame = nil
+                            return
+                        }
+                        let pointerX = startX + value.translation.width
+                        viewport.autoScroll(pointerX: Double(pointerX), duration: duration)
+                        editViewportTransaction.updatePreview(viewport)
+                        let currentLayout = TimelineCoordinateSpace(
+                            viewport: viewport,
+                            laneWidth: layout.laneWidth,
+                            frameRate: frameRate
+                        )
+                        let pointerFrame = TimelineTimebase.frame(
+                            for: currentLayout.seconds(forLaneX: pointerX),
+                            frameRate: frameRate
+                        )
+                        let proposedFrame = pointerFrame + grabOffset
+                        let snapped = snappedFrame(proposedFrame, excluding: clip.id, frameRate: frameRate)
                         let target: Int
                         switch edge {
                         case .leading:
-                            let proposedFrame = TimelineEngine.destinationFrame(startFrame: clip.startFrame, offset: delta)
-                            let proposed = snappedFrame(proposedFrame, excluding: clip.id, frameRate: frameRate)
-                            target = min(max(proposed, 0), max(clip.endFrame - 1, 0))
+                            target = min(max(snapped, clip.minimumStartFrame), max(clip.endFrame - 1, 0))
                         case .trailing:
-                            let proposedFrame = TimelineEngine.destinationFrame(startFrame: clip.endFrame, offset: delta)
-                            let proposed = snappedFrame(proposedFrame, excluding: clip.id, frameRate: frameRate)
-                            target = max(TimelineEngine.destinationFrame(startFrame: clip.startFrame, offset: 1), proposed)
+                            target = min(max(snapped, startFrame + 1), clip.maximumEndFrame)
                         }
-                        onTrimClip(clip.id, edge, target, false)
+                        onTrimClip(clip.id, edge, target, true)
                         onCommitEditTransaction()
                         _ = interactionController.commit(.trim)
                         _ = editViewportTransaction.commit()
                         emitTimelineHaptic(.medium)
                         draggingTrimClipID = nil
                         draggingTrimEdge = nil
+                        trimDragStartFrame = nil
+                        trimDragStartX = nil
+                        trimDragGrabOffsetFrames = nil
                         trimTranslation = 0
                         activeSnapFrame = nil
                         lastFrameBoundaryHaptic = nil
