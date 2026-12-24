@@ -279,7 +279,7 @@ struct LayerTransformPanel: View {
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(FlowTheme.accent)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(FlowEditorControlButtonStyle())
                             .accessibilityLabel("Apply \(item.title)")
                         }
                     } else if item.id == "z" {
@@ -304,7 +304,7 @@ struct LayerTransformPanel: View {
                                 .frame(maxWidth: .infinity)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(FlowEditorControlButtonStyle())
                         .accessibilityLabel("Edit \(item.title), \(item.value)")
                     }
                 }
@@ -392,7 +392,7 @@ struct LayerTransformPanel: View {
             .frame(width: 40, height: 42)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlowEditorControlButtonStyle())
     }
 
     private var modeTabs: some View {
@@ -435,7 +435,7 @@ struct LayerTransformPanel: View {
                                 .stroke(selectedTab == tab.id || (tab.id == "move" && selectedTab == "anchor") ? FlowTheme.accent.opacity(0.55) : FlowTheme.separator, lineWidth: 0.7)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FlowEditorControlButtonStyle())
                 }
             }
             .padding(.horizontal, 10)
@@ -538,7 +538,7 @@ struct LayerTransformPanel: View {
                 .frame(height: 25)
                 .background(active ? FlowTheme.accent.opacity(0.13) : FlowTheme.elevated, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlowEditorControlButtonStyle())
     }
 
     private func updateAnchorPointOverlay(for value: TimelineTransform, keyframes overlayKeyframes: [TimelineKeyframe]? = nil) {

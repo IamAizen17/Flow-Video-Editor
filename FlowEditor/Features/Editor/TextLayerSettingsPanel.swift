@@ -249,7 +249,7 @@ struct TextLayerSettingsPanel: View {
                 .padding(10)
                 .background(FlowTheme.surface)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlowEditorControlButtonStyle())
             FlowRulerSlider(title: "Font Size", value: $style.fontSize, range: 8...512, step: 1, suffix: " pt", tickCount: 25)
             HStack(spacing: 8) {
                 styleToggle("Bold", symbol: "bold", isOn: $style.isBold)
@@ -268,7 +268,7 @@ struct TextLayerSettingsPanel: View {
                             .padding(.vertical, 11)
                             .background(style.alignment == alignment ? FlowTheme.accent : FlowTheme.elevated)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FlowEditorControlButtonStyle())
                 }
             }
         }
@@ -322,7 +322,7 @@ struct TextLayerSettingsPanel: View {
                         .padding(10)
                         .background(selectedAnimatorID == animator.id ? FlowTheme.accent.opacity(0.12) : FlowTheme.elevated)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FlowEditorControlButtonStyle())
                     Button(role: .destructive) {
                         textAnimators.removeAll { $0.id == animator.id }
                         if selectedAnimatorID == animator.id { selectedAnimatorID = textAnimators.first?.id }

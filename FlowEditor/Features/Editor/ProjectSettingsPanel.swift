@@ -59,7 +59,7 @@ struct ProjectSettingsPanel: View {
                             .background(selectedTab == tab ? FlowTheme.accent.opacity(0.12) : FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 7))
                             .overlay(RoundedRectangle(cornerRadius: 7).stroke(selectedTab == tab ? FlowTheme.accent.opacity(0.55) : FlowTheme.separator, lineWidth: 0.7))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(FlowEditorControlButtonStyle())
                     }
                 }
                 .padding(.horizontal, 12)
@@ -172,7 +172,7 @@ struct ProjectSettingsPanel: View {
                         Circle().fill(Color(hex: color)).frame(width: 30, height: 30)
                             .overlay(Circle().stroke(project.backgroundHex.uppercased() == color ? FlowTheme.accent : Color.white.opacity(0.2), lineWidth: project.backgroundHex.uppercased() == color ? 3 : 1))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FlowEditorControlButtonStyle())
                     .accessibilityLabel(FlowColorPreset.name(for: color))
                 }
             }
@@ -259,7 +259,7 @@ struct ProjectSettingsPanel: View {
                         .padding(.vertical, 11)
                         .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 10))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlowEditorControlButtonStyle())
                 .foregroundStyle(FlowTheme.primaryText)
                 .disabled(!hasEmptyGaps)
                 .opacity(hasEmptyGaps ? 1 : 0.45)
@@ -326,7 +326,7 @@ struct ProjectSettingsPanel: View {
             .background(selected ? FlowTheme.accent.opacity(0.07) : Color.clear, in: RoundedRectangle(cornerRadius: 11))
             .overlay(RoundedRectangle(cornerRadius: 11).stroke(selected ? FlowTheme.accent.opacity(0.45) : FlowTheme.separator, lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlowEditorControlButtonStyle())
     }
 
     private var isCustomAspect: Bool {

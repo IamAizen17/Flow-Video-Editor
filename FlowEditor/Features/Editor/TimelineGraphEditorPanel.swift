@@ -571,7 +571,7 @@ struct TimelineGraphEditorPanel: View {
                                     .stroke(isPresetSelected(preset) ? FlowTheme.accent : FlowTheme.separator, lineWidth: isPresetSelected(preset) ? 1.2 : 0.6)
                             }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FlowEditorControlButtonStyle())
                     .accessibilityLabel(preset.title)
                 }
             }

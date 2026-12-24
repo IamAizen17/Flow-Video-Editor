@@ -67,7 +67,7 @@ struct ShapePickerPanel: View {
                         .frame(width: 34, height: 34)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlowEditorControlButtonStyle())
                 .accessibilityLabel("Close shape picker")
             }
             .padding(.horizontal, 15)
@@ -135,7 +135,7 @@ struct ShapePickerPanel: View {
                 .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(FlowTheme.separator, lineWidth: 0.7))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlowEditorControlButtonStyle())
             .accessibilityLabel("Add \(option.title) shape layer")
         } else {
             VStack(spacing: 5) {
