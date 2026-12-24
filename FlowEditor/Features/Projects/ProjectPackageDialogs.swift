@@ -44,21 +44,17 @@ struct ProjectPackageExportSheet: View {
                     .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 9))
                     .overlay(RoundedRectangle(cornerRadius: 9).stroke(FlowTheme.separator, lineWidth: 0.8))
 
-                    VStack(alignment: .leading, spacing: 7) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "checkmark.shield")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(FlowTheme.accent)
-                            Text("Flow Project Format")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(FlowTheme.primaryText)
-                        }
-                        Text("The .flowproj file uses a compact, reversible encoded format. It is not encrypted and does not prevent someone from reverse engineering or extracting its contents.")
-                            .font(.system(size: 9))
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("About this file")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(FlowTheme.primaryText)
+                        Text("A .flowproj file keeps your editable composition and settings together. Imported media is included only when you enable the option above.")
+                            .font(.system(size: 10))
                             .foregroundStyle(FlowTheme.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 9))
                     .overlay(RoundedRectangle(cornerRadius: 9).stroke(FlowTheme.separator, lineWidth: 0.8))
                 }
