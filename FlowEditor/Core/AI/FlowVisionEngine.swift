@@ -81,7 +81,7 @@ actor FlowVisionEngine {
         return UIImage(cgImage: rendered, scale: image.scale, orientation: .up)
     }
 
-    func analyzeImage(_ image: UIImage) throws -> FlowVisionAnalysisResult {
+    func analyzeImage(_ image: UIImage, modules: Set<FlowVisionAnalysisModule> = .all) throws -> FlowVisionAnalysisResult {
         guard let cgImage = image.cgImage else { throw FlowVisionEngineError.unsupportedImage }
         let orientation = Self.cgOrientation(for: image.imageOrientation)
         let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
@@ -91,107 +91,144 @@ actor FlowVisionEngine {
             imageHeight: cgImage.height
         )
 
-        let textRequest = VNRecognizeTextRequest()
-        textRequest.recognitionLevel = .accurate
-        textRequest.usesLanguageCorrection = true
-        try handler.perform([textRequest])
-        result.text = (textRequest.results ?? []).compactMap { observation in
-            guard let candidate = observation.topCandidates(1).first else { return nil }
-            return FlowVisionTextItem(
-                text: candidate.string,
-                confidence: Double(candidate.confidence),
-                boundingBox: Self.rect(observation.boundingBox)
-            )
-        }
-
-        let classificationRequest = VNClassifyImageRequest()
-        try handler.perform([classificationRequest])
-        result.classifications = (classificationRequest.results ?? [])
-            .prefix(12)
-            .map { FlowVisionClassification(identifier: $0.identifier, confidence: Double($0.confidence)) }
-
-        let faceRequest = VNDetectFaceLandmarksRequest()
-        try handler.perform([faceRequest])
-        result.faces = (faceRequest.results ?? []).enumerated().map { index, face in
-            FlowVisionFace(
-                id: index,
-                boundingBox: Self.rect(face.boundingBox),
-                confidence: Double(face.confidence),
-                roll: face.roll.map { Double(truncating: $0) },
-                yaw: face.yaw.map { Double(truncating: $0) }
-            )
-        }
-
-        let humanRequest = VNDetectHumanRectanglesRequest()
-        try handler.perform([humanRequest])
-        result.humanRectangles = (humanRequest.results ?? []).map { Self.rect($0.boundingBox) }
-
-        let barcodeRequest = VNDetectBarcodesRequest()
-        try handler.perform([barcodeRequest])
-        result.barcodes = (barcodeRequest.results ?? []).map {
-            FlowVisionBarcode(
-                payload: $0.payloadStringValue,
-                symbology: $0.symbology.rawValue,
-                confidence: Double($0.confidence),
-                boundingBox: Self.rect($0.boundingBox)
-            )
-        }
-
-        let rectangleRequest = VNDetectRectanglesRequest()
-        rectangleRequest.maximumObservations = 32
-        try handler.perform([rectangleRequest])
-        result.rectangles = (rectangleRequest.results ?? []).enumerated().map { index, item in
-            let corners = [item.topLeft, item.topRight, item.bottomRight, item.bottomLeft].enumerated().map { pointIndex, point in
-                FlowVisionPoint(name: "corner-\(pointIndex)", x: Double(point.x), y: Double(point.y), confidence: Double(item.confidence))
+        if modules.contains(.textRecognition) {
+            let textRequest = VNRecognizeTextRequest()
+            textRequest.recognitionLevel = .accurate
+            textRequest.usesLanguageCorrection = true
+            try handler.perform([textRequest])
+            result.text = (textRequest.results ?? []).compactMap { observation in
+                guard let candidate = observation.topCandidates(1).first else { return nil }
+                return FlowVisionTextItem(
+                    text: candidate.string,
+                    confidence: Double(candidate.confidence),
+                    boundingBox: Self.rect(observation.boundingBox)
+                )
             }
-            return FlowVisionShape(id: index, boundingBox: Self.rect(item.boundingBox), confidence: Double(item.confidence), corners: corners)
         }
 
-        let bodyRequest = VNDetectHumanBodyPoseRequest()
-        try handler.perform([bodyRequest])
-        result.bodyPose = (bodyRequest.results ?? []).map { Self.points($0) }
+        if modules.contains(.classification) {
+            let classificationRequest = VNClassifyImageRequest()
+            try handler.perform([classificationRequest])
+            result.classifications = (classificationRequest.results ?? [])
+                .prefix(12)
+                .map { FlowVisionClassification(identifier: $0.identifier, confidence: Double($0.confidence)) }
+        }
 
-        let handRequest = VNDetectHumanHandPoseRequest()
-        handRequest.maximumHandCount = 4
-        try handler.perform([handRequest])
-        result.handPose = (handRequest.results ?? []).map { Self.points($0) }
-
-        let contourRequest = VNDetectContoursRequest()
-        contourRequest.maximumImageDimension = 1024
-        try handler.perform([contourRequest])
-        result.contourCount = contourRequest.results?.first?.contourCount ?? 0
-
-        let horizonRequest = VNDetectHorizonRequest()
-        try handler.perform([horizonRequest])
-        result.horizonAngle = horizonRequest.results?.first.map { Double($0.angle) }
-
-        let documentRequest = VNDetectDocumentSegmentationRequest()
-        try handler.perform([documentRequest])
-        result.documentRectangles = (documentRequest.results ?? []).enumerated().map { index, item in
-            let corners = [item.topLeft, item.topRight, item.bottomRight, item.bottomLeft].enumerated().map { pointIndex, point in
-                FlowVisionPoint(name: "document-corner-\\(pointIndex)", x: Double(point.x), y: Double(point.y), confidence: Double(item.confidence))
+        if modules.contains(.faces) {
+            let faceRequest = VNDetectFaceLandmarksRequest()
+            try handler.perform([faceRequest])
+            result.faces = (faceRequest.results ?? []).enumerated().map { index, face in
+                FlowVisionFace(
+                    id: index,
+                    boundingBox: Self.rect(face.boundingBox),
+                    confidence: Double(face.confidence),
+                    roll: face.roll.map { Double(truncating: $0) },
+                    yaw: face.yaw.map { Double(truncating: $0) }
+                )
             }
-            return FlowVisionShape(id: index, boundingBox: Self.rect(item.boundingBox), confidence: Double(item.confidence), corners: corners)
         }
 
-        let animalRequest = VNDetectAnimalBodyPoseRequest()
-        try handler.perform([animalRequest])
-        result.animalPose = (animalRequest.results ?? []).map { Self.points($0) }
+        if modules.contains(.faces) {
+            let faceRequest = VNDetectFaceLandmarksRequest()
+            try handler.perform([faceRequest])
+            let faceQualityRequest = VNDetectFaceCaptureQualityRequest()
+            faceQualityRequest.inputFaceObservations = faceRequest.results ?? []
+            if !(faceRequest.results ?? []).isEmpty {
+                try handler.perform([faceQualityRequest])
+                result.faceCaptureQuality = (faceQualityRequest.results ?? []).compactMap { $0.faceCaptureQuality.map { Double($0) } }
+            }
+        }
 
-        if #available(iOS 17.0, *) {
-            let pose3DRequest = VNDetectHumanBodyPose3DRequest()
-            try handler.perform([pose3DRequest])
-            result.bodyPose3D = (pose3DRequest.results ?? []).flatMap { observation in
-                observation.availableJointNames.compactMap { name in
-                    guard let point = try? observation.recognizedPoint(name) else { return nil }
-                    let position = point.localPosition.columns.3
-                    return FlowVisionPoint3D(
-                        name: String(describing: name),
-                        x: Double(position.x),
-                        y: Double(position.y),
-                        z: Double(position.z),
-                        confidence: Double(point.confidence)
-                    )
+        if modules.contains(.humanRectangles) {
+            let humanRequest = VNDetectHumanRectanglesRequest()
+            try handler.perform([humanRequest])
+            result.humanRectangles = (humanRequest.results ?? []).map { Self.rect($0.boundingBox) }
+        }
+
+        if modules.contains(.barcodes) {
+            let barcodeRequest = VNDetectBarcodesRequest()
+            try handler.perform([barcodeRequest])
+            result.barcodes = (barcodeRequest.results ?? []).map {
+                FlowVisionBarcode(
+                    payload: $0.payloadStringValue,
+                    symbology: $0.symbology.rawValue,
+                    confidence: Double($0.confidence),
+                    boundingBox: Self.rect($0.boundingBox)
+                )
+            }
+        }
+
+        if modules.contains(.rectangles) {
+            let rectangleRequest = VNDetectRectanglesRequest()
+            rectangleRequest.maximumObservations = 32
+            try handler.perform([rectangleRequest])
+            result.rectangles = (rectangleRequest.results ?? []).enumerated().map { index, item in
+                let corners = [item.topLeft, item.topRight, item.bottomRight, item.bottomLeft].enumerated().map { pointIndex, point in
+                    FlowVisionPoint(name: "corner-\(pointIndex)", x: Double(point.x), y: Double(point.y), confidence: Double(item.confidence))
+                }
+                return FlowVisionShape(id: index, boundingBox: Self.rect(item.boundingBox), confidence: Double(item.confidence), corners: corners)
+            }
+        }
+
+        if modules.contains(.bodyPose) {
+            let bodyRequest = VNDetectHumanBodyPoseRequest()
+            try handler.perform([bodyRequest])
+            result.bodyPose = (bodyRequest.results ?? []).map { Self.points($0) }
+        }
+
+        if modules.contains(.handPose) {
+            let handRequest = VNDetectHumanHandPoseRequest()
+            handRequest.maximumHandCount = 4
+            try handler.perform([handRequest])
+            result.handPose = (handRequest.results ?? []).map { Self.points($0) }
+        }
+
+        if modules.contains(.contours) {
+            let contourRequest = VNDetectContoursRequest()
+            contourRequest.maximumImageDimension = 1024
+            try handler.perform([contourRequest])
+            result.contourCount = contourRequest.results?.first?.contourCount ?? 0
+        }
+
+        if modules.contains(.horizon) {
+            let horizonRequest = VNDetectHorizonRequest()
+            try handler.perform([horizonRequest])
+            result.horizonAngle = horizonRequest.results?.first.map { Double($0.angle) }
+        }
+
+        if modules.contains(.documents) {
+            let documentRequest = VNDetectDocumentSegmentationRequest()
+            try handler.perform([documentRequest])
+            result.documentRectangles = (documentRequest.results ?? []).enumerated().map { index, item in
+                let corners = [item.topLeft, item.topRight, item.bottomRight, item.bottomLeft].enumerated().map { pointIndex, point in
+                    FlowVisionPoint(name: "document-corner-\\(pointIndex)", x: Double(point.x), y: Double(point.y), confidence: Double(item.confidence))
+                }
+                return FlowVisionShape(id: index, boundingBox: Self.rect(item.boundingBox), confidence: Double(item.confidence), corners: corners)
+            }
+        }
+
+        if modules.contains(.animalPose) {
+            let animalRequest = VNDetectAnimalBodyPoseRequest()
+            try handler.perform([animalRequest])
+            result.animalPose = (animalRequest.results ?? []).map { Self.points($0) }
+        }
+
+        if modules.contains(.bodyPose3D) {
+            if #available(iOS 17.0, *) {
+                let pose3DRequest = VNDetectHumanBodyPose3DRequest()
+                try handler.perform([pose3DRequest])
+                result.bodyPose3D = (pose3DRequest.results ?? []).flatMap { observation in
+                    observation.availableJointNames.compactMap { name in
+                        guard let point = try? observation.recognizedPoint(name) else { return nil }
+                        let position = point.localPosition.columns.3
+                        return FlowVisionPoint3D(
+                            name: String(describing: name),
+                            x: Double(position.x),
+                            y: Double(position.y),
+                            z: Double(position.z),
+                            confidence: Double(point.confidence)
+                        )
+                    }
                 }
             }
         }
@@ -203,19 +240,24 @@ actor FlowVisionEngine {
             result.faceCaptureQuality = (faceQualityRequest.results ?? []).compactMap { $0.faceCaptureQuality.map { Double($0) } }
         }
 
-        let attentionRequest = VNGenerateAttentionBasedSaliencyImageRequest()
-        try handler.perform([attentionRequest])
-        result.attentionRegions = (attentionRequest.results?.first?.salientObjects ?? []).map { Self.rect($0.boundingBox) }
+        if modules.contains(.saliency) {
+            let attentionRequest = VNGenerateAttentionBasedSaliencyImageRequest()
+            try handler.perform([attentionRequest])
+            result.attentionRegions = (attentionRequest.results?.first?.salientObjects ?? []).map { Self.rect($0.boundingBox) }
 
-        let objectnessRequest = VNGenerateObjectnessBasedSaliencyImageRequest()
-        try handler.perform([objectnessRequest])
-        result.objectnessRegions = (objectnessRequest.results?.first?.salientObjects ?? []).map { Self.rect($0.boundingBox) }
-
-        if #available(iOS 18.0, *) {
-            let aestheticsRequest = VNCalculateImageAestheticsScoresRequest()
-            try handler.perform([aestheticsRequest])
-            result.aestheticsScore = aestheticsRequest.results?.first.map { Double($0.overallScore) }
+            let objectnessRequest = VNGenerateObjectnessBasedSaliencyImageRequest()
+            try handler.perform([objectnessRequest])
+            result.objectnessRegions = (objectnessRequest.results?.first?.salientObjects ?? []).map { Self.rect($0.boundingBox) }
         }
+
+        if modules.contains(.aesthetics) {
+            if #available(iOS 18.0, *) {
+                let aestheticsRequest = VNCalculateImageAestheticsScoresRequest()
+                try handler.perform([aestheticsRequest])
+                result.aestheticsScore = aestheticsRequest.results?.first.map { Double($0.overallScore) }
+            }
+        }
+
         return result
     }
 
