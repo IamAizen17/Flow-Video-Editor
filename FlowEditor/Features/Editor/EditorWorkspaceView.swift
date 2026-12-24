@@ -859,32 +859,35 @@ struct EditorWorkspaceView: View {
     }
 
     private func timelineHeight(for geometry: GeometryProxy) -> CGFloat {
-        let viewportHeight = max(geometry.size.height, 0)
-        let isCompactViewport = viewportHeight < 500
-        let previewMinimumHeight: CGFloat = isCompactViewport ? 88 : 150
-        let fixedChromeHeight: CGFloat = 44 + 16 + 44 + previewMinimumHeight + 8
-        let minimumTimelineHeight: CGFloat = isCompactViewport ? 104 : 128
-        let availableMaximum = max(viewportHeight - fixedChromeHeight, minimumTimelineHeight)
+        // The outer GeometryReader includes the editor header and bottom inset.
+        // Reserve those areas before allocating space to the preview and timeline.
+        let workspaceHeight = max(geometry.size.height - 58, 0)
+        let isCompactViewport = workspaceHeight < 500
+        let minimumTimelineHeight: CGFloat = isCompactViewport ? 96 : 112
+        let previewMinimumHeight: CGFloat = isCompactViewport ? 100 : 132
+        let fixedChromeHeight: CGFloat = previewMinimumHeight + 44 + 16 + 42
+        let availableMaximum = max(workspaceHeight - fixedChromeHeight, minimumTimelineHeight)
         let preferred: CGFloat
 
         switch timelineWorkspaceMode {
         case .compact:
-            preferred = min(max(viewportHeight * 0.20, minimumTimelineHeight), isCompactViewport ? 144 : 220)
+            preferred = min(max(workspaceHeight * 0.19, minimumTimelineHeight), isCompactViewport ? 144 : 190)
         case .expanded:
-            preferred = min(max(viewportHeight * 0.34, isCompactViewport ? 128 : 180), isCompactViewport ? 220 : 320)
+            preferred = min(max(workspaceHeight * 0.30, isCompactViewport ? 120 : 160), isCompactViewport ? 210 : 280)
         case .fullScreen:
-            return viewportHeight
+            return workspaceHeight
         }
 
         return min(max(compactTimelineHeight ?? preferred, minimumTimelineHeight), availableMaximum)
     }
 
     private func compactWorkspace(geometry: GeometryProxy) -> some View {
-        let isCompactViewport = geometry.size.height < 500
-        let minimumHeight: CGFloat = isCompactViewport ? 104 : 128
-        let previewMinimumHeight: CGFloat = isCompactViewport ? 88 : 150
-        let fixedChromeHeight: CGFloat = 44 + 16 + 44 + previewMinimumHeight + 8
-        let maximumTimelineHeight = max(geometry.size.height - fixedChromeHeight, minimumHeight)
+        let workspaceHeight = max(geometry.size.height - 58, 0)
+        let isCompactViewport = workspaceHeight < 500
+        let minimumHeight: CGFloat = isCompactViewport ? 96 : 112
+        let previewMinimumHeight: CGFloat = isCompactViewport ? 100 : 132
+        let fixedChromeHeight: CGFloat = previewMinimumHeight + 44 + 16 + 42
+        let maximumTimelineHeight = max(workspaceHeight - fixedChromeHeight, minimumHeight)
 
         return TimelineResizableWorkspace(
             initialHeight: timelineHeight(for: geometry),
@@ -2538,7 +2541,7 @@ struct EditorWorkspaceView: View {
                 .disabled(!timelineHistory.canRedo)
                 .accessibilityLabel("Redo")
             }
-            .frame(width: 170, alignment: .leading)
+            .frame(width: 80, alignment: .leading)
 
             Spacer(minLength: 0)
 
@@ -2590,7 +2593,7 @@ struct EditorWorkspaceView: View {
                 }
                 .accessibilityLabel("Next frame")
             }
-            .frame(width: 136)
+            .frame(width: 126)
 
             Spacer(minLength: 0)
 
@@ -2643,7 +2646,7 @@ struct EditorWorkspaceView: View {
                 }
                 .accessibilityLabel("Composition view")
             }
-            .frame(width: 170, alignment: .trailing)
+            .frame(width: 100, alignment: .trailing)
         }
         .font(.system(size: 12, weight: .semibold))
         .foregroundStyle(FlowTheme.primaryText)
