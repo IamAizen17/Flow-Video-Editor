@@ -37,7 +37,8 @@ jobs:
             echo "Legacy-branding validator matched an identifier substring."
             exit 1
           fi
-          if ! printf '%s\n' "Astra-Video-Editor" | grep -Eiq "$LEGACY_PATTERN"; then
+          LEGACY_SAMPLE="${LEGACY_ONE}-Video-Editor"
+          if ! printf '%s\n' "$LEGACY_SAMPLE" | grep -Eiq "$LEGACY_PATTERN"; then
             echo "Legacy-branding validator failed its path-token regression check."
             exit 1
           fi
