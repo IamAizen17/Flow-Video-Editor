@@ -749,62 +749,94 @@ Do not move a task to a later priority merely because its UI is easier to implem
 
 ---
 
-# FLOW Intelligence and Apple Vision integration (2026-12-24)
+# FLOW Intelligence and Apple Vision engine (2026-12-24)
 
-> Scope: Build the AI workspace and integrate on-device Apple Vision capabilities. Minimum deployment remains iOS/iPadOS 17. Keep AI services independent of SwiftUI and project mutation. Do not label a capability available until its real processing path and acceptance tests exist.
+> Scope: Build a standalone AI workspace with on-device Apple Vision processing, independent of the main editor. AI results are exported artifacts. Users can save supported image/video results to Photos, share/export any report, or add generated files to a FLOW project's media bin. Do not create timeline layers, keyframes, effects or editor mutations in this phase.
+>
+> Platform: iOS/iPadOS 17 minimum. Use the original Vision request API where required by iOS 17; newer APIs must be availability-gated. Keep Vision services independent of SwiftUI and ProjectStore.
 
-## P0 - AI workspace foundation
+## Architecture contract
 
-- [ ] **AI-P0-001 - Replace the placeholder AI page** with the FLOW Intelligence workspace, preserving the existing global header and bottom navigation.
-- [ ] **AI-P0-002 - Build the featured tool and quick-tool grid** with truthful availability states, accessibility labels and adaptive iPhone/iPad layout.
-- [ ] **AI-P0-003 - Build the categorized Apple Vision tool library** for segmentation, tracking, recognition, pose and image intelligence.
-- [ ] **AI-P0-004 - Add tool detail workspaces** with source selection, clear requirements, progress, cancellation, errors and result actions.
-- [ ] **AI-P0-005 - Add persistent AI activity history** with operation status, timestamps, result references, retry and deletion.
-- [ ] **AI-P0-006 - Preserve FLOW theme, font, density, reduced-motion and localization preferences** throughout AI surfaces.
-- [ ] **AI-P0-007 - Add accessibility identifiers and UI tests** for AI navigation, category browsing, tool status and sheet dismissal.
+- `Core/AI` owns Vision requests, video frame sampling/tracking, result models, export and AI history.
+- `Features/AI` owns the AI workspace, source selection, tool configuration, preview, progress and result actions.
+- `ProjectStore.addGeneratedMedia` copies generated artifacts into project-owned Media storage and updates the media manifest only. It must not create a timeline clip.
+- `FlowAIExportService` writes durable result files and saves supported image/video files to Photos.
+- `FlowAIHistoryStore` stores bounded activity metadata. It must not become the source of truth for project media.
+- Never overwrite imported source media. Never claim identity recognition from face landmarks. Never claim Vision is generative AI or speech recognition.
+- A tool is Available only when its end-to-end processing, output and acceptance tests pass.
 
-## P1 - Vision service foundation and first production feature
+## P0 - Standalone AI workspace and output foundation
 
-- [ ] **AI-P1-001 - Add a Vision service boundary** under Core/AI, independent of SwiftUI and project mutation.
-- [ ] **AI-P1-002 - Implement person segmentation for still images** using VNGeneratePersonSegmentationRequest on iOS 17.
-- [ ] **AI-P1-003 - Preserve image orientation, alpha, scale and dimensions** when creating transparent cutout output.
-- [ ] **AI-P1-004 - Handle unsupported images, missing detections, cancellation and Vision failures** with actionable user messages.
-- [ ] **AI-P1-005 - Add fixture-based unit tests** for valid segmentation, no-person images, orientation, alpha output and error handling.
-- [ ] **AI-P1-006 - Add cutout preview and share/export** without modifying or replacing source media.
-- [ ] **AI-P1-007 - Profile segmentation memory and latency** on supported iPhone/iPad hardware, including A13-class devices.
+- [ ] **AI-P0-001 - Replace the placeholder AI page** with FLOW Intelligence while preserving the shared app header, navigation dock, theme and responsive layout.
+- [ ] **AI-P0-002 - Build the tool catalogue** grouped into Cutout & Segmentation, Motion & Tracking, Recognition, Pose & Movement, and Image Intelligence.
+- [ ] **AI-P0-003 - Add dedicated tool workspaces** with source requirements, import/picker flows, settings, progress, cancellation, errors and reset.
+- [ ] **AI-P0-004 - Add persistent AI activity history** with tool, source, status, timestamp and output reference; bound history size and handle corrupt history safely.
+- [ ] **AI-P0-005 - Add shared result preview and export actions** for PNG, MOV and JSON outputs.
+- [ ] **AI-P0-006 - Add Save to Photos** using add-only Photos authorization for compatible image/video outputs.
+- [ ] **AI-P0-007 - Add Add to Project** which stores generated output in a selected project's media bin without creating a layer or timeline clip.
+- [ ] **AI-P0-008 - Add Share/Export** through the iOS share sheet for every generated artifact, including analysis JSON.
+- [ ] **AI-P0-009 - Add truthful tool status, VoiceOver labels and stable UI test identifiers**.
+- [ ] **AI-P0-010 - Verify all AI screens with FLOW theme, font, accent, density, localization and Reduce Motion settings**.
 
-## P2 - Video analysis, tracking and editing integration
+## P1 - Still-image Apple Vision engine
 
-- [ ] **AI-P2-001 - Implement bounded AVFoundation frame sampling** with explicit timebase, orientation and cancellation.
-- [ ] **AI-P2-002 - Implement VNTrackObjectRequest and rectangle tracking** with confidence validation and stable track identities.
-- [ ] **AI-P2-003 - Implement subject/person tracking** and expose normalized points/rectangles as typed analysis results.
-- [ ] **AI-P2-004 - Implement optical-flow analysis** behind an explicit quality/performance policy.
-- [ ] **AI-P2-005 - Integrate tracking results with FLOW layer transforms/keyframes** through existing timeline command/history services.
-- [ ] **AI-P2-006 - Add Smart Reframe analysis** and a non-destructive crop/keyframe workflow.
-- [ ] **AI-P2-007 - Cache analysis by source identity, revision, request configuration and Vision revision; bound memory and disk use.**
+- [ ] **AI-P1-001 - Establish typed Vision result models** for normalized bounds, points, faces, text, barcodes, shapes, pose, quality and confidence.
+- [ ] **AI-P1-002 - Implement semantic person segmentation** with quality selection and transparent PNG output.
+- [ ] **AI-P1-003 - Implement foreground instance segmentation** and transparent cutout generation for all selected instances.
+- [ ] **AI-P1-004 - Implement OCR** with recognized text, confidence, language configuration and normalized text bounds.
+- [ ] **AI-P1-005 - Implement image classification** with ranked labels and confidence.
+- [ ] **AI-P1-006 - Implement face rectangles/landmarks and face-capture quality** without identity inference.
+- [ ] **AI-P1-007 - Implement barcode and QR detection** with payload, symbology, bounds and confidence.
+- [ ] **AI-P1-008 - Implement human rectangle, rectangle and document-region detection** with normalized corners and confidence.
+- [ ] **AI-P1-009 - Implement contour detection and horizon estimation** with normalized outputs.
+- [ ] **AI-P1-010 - Implement 2D human body, hand and animal pose** with named normalized joints and confidence.
+- [ ] **AI-P1-011 - Implement 3D human body pose** with camera-relative coordinates and depth-data awareness.
+- [ ] **AI-P1-012 - Implement attention/objectness saliency and image-aesthetics scoring**; provide meaningful result visualization and explain score limitations.
+- [ ] **AI-P1-013 - Implement feature-print visual similarity** with distance comparison and input validation.
+- [ ] **AI-P1-014 - Implement optical-flow generation** with equal-dimension validation, accuracy selection and explicit memory release.
+- [ ] **AI-P1-015 - Add fixture tests** for orientation, alpha preservation, empty detections, confidence filtering, normalized coordinates and malformed inputs.
 
-## P3 - Recognition, pose and media intelligence
+## P2 - Video analysis and tracking
 
-- [ ] **AI-P3-001 - Implement OCR and text-region recognition** for stills and sampled video frames.
-- [ ] **AI-P3-002 - Implement face detection and facial landmarks** without claiming identity recognition.
-- [ ] **AI-P3-003 - Implement 2D human body pose and hand pose** with device/performance gating.
-- [ ] **AI-P3-004 - Implement barcode, rectangle, contour and horizon detection** where relevant to editing.
-- [ ] **AI-P3-005 - Implement saliency, feature-print similarity and image-aesthetics analysis.**
-- [ ] **AI-P3-006 - Add custom Core ML model registration** only after model licensing, size, download, privacy and device-budget policies are documented.
+- [ ] **AI-P2-001 - Build bounded AVFoundation frame sampling** with explicit timebase, preferred transform, frame-rate cap, maximum-frame cap and cancellation.
+- [ ] **AI-P2-002 - Implement per-frame Vision analysis reports** with timestamps and stable frame indices.
+- [ ] **AI-P2-003 - Implement manually seeded object tracking** with normalized ROI, confidence threshold, tracking-level selection and sequence reset.
+- [ ] **AI-P2-004 - Implement rectangle tracking** from detected rectangle observations.
+- [ ] **AI-P2-005 - Implement optical-flow sampling between equal-sized video frames** with bounded memory and output summaries.
+- [ ] **AI-P2-006 - Implement transparent person-cutout video export** through AVAssetReader and HEVC-with-alpha AVAssetWriter, with capability checks, progress, cancellation and failure cleanup.
+- [ ] **AI-P2-007 - Preserve source frame timing and orientation** in video outputs; document audio handling and supported output codecs.
+- [ ] **AI-P2-008 - Add long-video limits and configurable sampling density** so full-resolution inference never runs on every frame by default.
 
-## P4 - Production hardening and verification
+## P3 - Output, persistence and reliability
 
-- [ ] **AI-P4-001 - Add cancellation and stale-result protection** across every asynchronous AI workflow.
-- [ ] **AI-P4-002 - Add memory, thermal and battery-aware scheduling** with bounded concurrency and no per-frame full inference.
-- [ ] **AI-P4-003 - Add device/OS capability checks** and document API availability for iOS 17+.
-- [ ] **AI-P4-004 - Add privacy documentation** for on-device processing, media access and optional model assets.
-- [ ] **AI-P4-005 - Add unit, integration and UI regression coverage** for the AI workspace and Vision services.
-- [ ] **AI-P4-006 - Run XcodeGen, simulator build, tests and unsigned IPA workflow**; inspect logs and verify artifacts before closing tasks.
-- [ ] **AI-P4-007 - Update docs/UI-ENGINE-COVERAGE.md** whenever an AI capability becomes genuinely available.
+- [ ] **AI-P3-001 - Verify PNG alpha, pixel dimensions, orientation and color-space behaviour** using real image fixtures.
+- [ ] **AI-P3-002 - Verify transparent HEVC alpha** by reopening exported files and inspecting decoded frame alpha on supported devices.
+- [ ] **AI-P3-003 - Add Photos authorization denial/revocation handling** and verify successful image and video creation.
+- [ ] **AI-P3-004 - Verify project-media import** including atomic file copy, manifest save, rollback, duplicate names and project deletion.
+- [ ] **AI-P3-005 - Add retry and delete controls for AI activity records**; ensure deleted history does not silently delete project or Photos assets.
+- [ ] **AI-P3-006 - Add output retention and storage cleanup** for temporary inputs, orphaned AI outputs and failed jobs.
+- [ ] **AI-P3-007 - Add cancellation/stale-result protection** for all tool workspaces and file imports.
+- [ ] **AI-P3-008 - Add thermal, memory and battery-aware scheduling** with bounded Vision concurrency and no unbounded frame inference.
+- [ ] **AI-P3-009 - Add privacy documentation** for local processing, temporary source copies, Photos permission and project media storage.
+- [ ] **AI-P3-010 - Add full UI, service, persistence and export regression tests** for iPhone and iPad.
 
-## Initial implementation notes
+## P4 - Verification and later editor integration
 
-- The AI workspace is being introduced in FlowEditor/Features/AI/AIWorkspaceView.swift.
-- Vision request execution is isolated in FlowEditor/Core/AI/FlowVisionService.swift.
-- Only still-image Person Cutout is intended to be enabled in the first implementation slice. Tracking, Smart Reframe, OCR, face tracking, pose and image analysis remain planned until their end-to-end paths and tests pass.
-- Do not mark tasks complete based on UI presence or SDK availability alone.
+- [ ] **AI-P4-001 - Run XcodeGen and the complete iOS simulator test suite**; resolve all compiler warnings/errors and test failures.
+- [ ] **AI-P4-002 - Run an unsigned IPA build** and verify the generated artifact.
+- [ ] **AI-P4-003 - Verify real-device segmentation, HEVC alpha encoding, Photos saving and project-media persistence** across supported hardware tiers.
+- [ ] **AI-P4-004 - Profile memory, thermal load, latency and battery impact** for large stills and long videos.
+- [ ] **AI-P4-005 - Update `docs/UI-ENGINE-COVERAGE.md` and release notes** from verified capability status.
+- [ ] **AI-P4-006 - Create a separate future plan for editor integration**: importing AI outputs as layers, mapping tracking to transforms/keyframes, smart reframe, masks, undo/redo, persistence and render parity. This task is intentionally not part of the current standalone AI phase.
+
+## Current implementation inventory
+
+- `Features/AI/AIWorkspaceView.swift`: FLOW Intelligence tool library, source selection, workspaces, history display and output actions.
+- `Core/AI/FlowVisionModels.swift`: typed still/video analysis result models.
+- `Core/AI/FlowVisionEngine.swift`: still-image segmentation, OCR, classification, faces, barcodes, rectangles, documents, contours, horizon, saliency, 2D/3D human pose, hand pose, animal pose, aesthetics, feature-print comparison and optical-flow generation.
+- `Core/AI/FlowVisionVideoTracker.swift`: bounded manually seeded object tracking.
+- `Core/AI/FlowVisionVideoCutoutExporter.swift`: transparent silent HEVC-with-alpha video export.
+- `Core/AI/FlowAIExportService.swift`: durable PNG/JSON output and Photos saving.
+- `Core/AI/FlowAIHistoryStore.swift`: bounded persistent activity metadata.
+- `ProjectStore.addGeneratedMedia`: generated media-bin import without timeline mutation.
+- Implementation is not considered complete until the CI and real-device acceptance gates above pass.
