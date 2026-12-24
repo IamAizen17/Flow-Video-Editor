@@ -863,7 +863,7 @@ struct EditorWorkspaceView: View {
         let isCompactViewport = viewportHeight < 500
         let previewMinimumHeight: CGFloat = isCompactViewport ? 88 : 150
         let fixedChromeHeight: CGFloat = 44 + 16 + 44 + previewMinimumHeight + 8
-        let availableMaximum = max(viewportHeight - 44 - fixedChromeHeight, 96)
+        let availableMaximum = max(viewportHeight - fixedChromeHeight, minimumTimelineHeight)
         let minimumTimelineHeight: CGFloat = isCompactViewport ? 104 : 128
         let preferred: CGFloat
 
@@ -884,7 +884,7 @@ struct EditorWorkspaceView: View {
         let minimumHeight: CGFloat = isCompactViewport ? 104 : 128
         let previewMinimumHeight: CGFloat = isCompactViewport ? 88 : 150
         let fixedChromeHeight: CGFloat = 44 + 16 + 44 + previewMinimumHeight + 8
-        let maximumTimelineHeight = max(geometry.size.height - 44 - fixedChromeHeight, minimumHeight)
+        let maximumTimelineHeight = max(geometry.size.height - fixedChromeHeight, minimumHeight)
 
         return TimelineResizableWorkspace(
             initialHeight: timelineHeight(for: geometry),
