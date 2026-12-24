@@ -1001,7 +1001,7 @@ struct TimelinePanel: View {
                                 let origin = clipDragStartFrame ?? clip.startFrame
                                 let dragX = layout.x(forFrame: clip.startFrame, frameRate: fps)
                                     + value.startLocation.x + value.translation.width
-                                viewport.autoScroll(pointerX: Double(dragX))
+                                viewport.autoScroll(pointerX: Double(dragX), duration: duration)
                                 editViewportTransaction.updatePreview(viewport)
                                 let delta = layout.frameDelta(forTranslation: value.translation.width, frameRate: fps)
                                 let candidateFrame = max(TimelineEngine.destinationFrame(startFrame: origin, offset: delta), 0)
@@ -1300,7 +1300,7 @@ struct TimelinePanel: View {
                         let edgeOriginX = edge == .leading
                             ? layout.x(forFrame: clip.startFrame, frameRate: frameRate)
                             : layout.x(forFrame: clip.endFrame, frameRate: frameRate)
-                        viewport.autoScroll(pointerX: Double(edgeOriginX + value.startLocation.x + value.translation.width))
+                        viewport.autoScroll(pointerX: Double(edgeOriginX + value.startLocation.x + value.translation.width), duration: duration)
                         editViewportTransaction.updatePreview(viewport)
                         let delta = layout.frameDelta(forTranslation: value.translation.width, frameRate: frameRate)
                         let proposedFrame = edge == .leading
