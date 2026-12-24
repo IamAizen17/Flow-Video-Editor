@@ -283,3 +283,21 @@ Home design deliverables:
 - Implement and review one screen at a time, beginning with Home.
 - Do not start production rendering or media-engine implementation until the UI contracts and P0 design direction are established.
 - Do not create extra branches or pull requests unless explicitly requested.
+
+
+## UI refinement batch (2026-12-24)
+
+Implementation evidence is tracked separately from final verification. The Home banner remains blocked until the intended image asset is supplied or a new Flow-branded banner is approved.
+
+- [x] Update the semantic palette to match the Flow icon's coral-pink central mark and deep violet-black surfaces.
+- [x] Change the Home workspace heading to uppercase and refresh recent-project cards.
+- [x] Replace ticking recent-project timestamps with "Just now", minute-relative labels and calendar dates.
+- [x] Keep After Effects project import visible but disabled until conversion is supported.
+- [x] Rename and redesign the composition creation sheet as "New Composition".
+- [x] Replace persistent aspect-ratio buttons with a compact animated preview and Change menu.
+- [x] Move custom background selection behind a plus button after the default swatches.
+- [x] Move patch-note content into bundled JSON so releases can be updated without changing Swift code.
+- [x] Correct the timeline maximum-height calculation to avoid subtracting the editor header twice.
+- [ ] Add the 2400 × 1200 Home welcome banner asset and tune its compact display size.
+- [ ] Reorganize Settings into fewer, clearly nested groups and review the information hierarchy.
+- [ ] Run the full CI build and test workflow; inspect iPhone and iPad screenshots for layout regressions.
