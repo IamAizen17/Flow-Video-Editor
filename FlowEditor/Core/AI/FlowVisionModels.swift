@@ -51,7 +51,16 @@ struct FlowVisionShape: Codable, Equatable, Identifiable {
     let corners: [FlowVisionPoint]
 }
 
-struct FlowVisionPoint3D: Codable, Equatable, Identifiable {\n    var id: String { name }\n    let name: String\n    let x: Double\n    let y: Double\n    let z: Double\n    let confidence: Double\n}\n\nstruct FlowVisionAnalysisResult: Codable, Equatable {
+struct FlowVisionPoint3D: Codable, Equatable, Identifiable {
+    var id: String { name }
+    let name: String
+    let x: Double
+    let y: Double
+    let z: Double
+    let confidence: Double
+}
+
+struct FlowVisionAnalysisResult: Codable, Equatable {
     let createdAt: Date
     let imageWidth: Int
     let imageHeight: Int
@@ -61,7 +70,11 @@ struct FlowVisionPoint3D: Codable, Equatable, Identifiable {\n    var id: String
     var humanRectangles: [FlowVisionRect] = []
     var barcodes: [FlowVisionBarcode] = []
     var rectangles: [FlowVisionShape] = []
-    var bodyPose: [[FlowVisionPoint]] = []\n    var bodyPose3D: [FlowVisionPoint3D] = []\n    var animalPose: [[FlowVisionPoint]] = []\n    var faceCaptureQuality: [Double] = []\n    var documentRectangles: [FlowVisionShape] = []
+    var bodyPose: [[FlowVisionPoint]] = []
+    var bodyPose3D: [FlowVisionPoint3D] = []
+    var animalPose: [[FlowVisionPoint]] = []
+    var faceCaptureQuality: [Double] = []
+    var documentRectangles: [FlowVisionShape] = []
     var handPose: [[FlowVisionPoint]] = []
     var contourCount: Int = 0
     var horizonAngle: Double?
