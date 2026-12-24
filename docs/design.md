@@ -322,3 +322,10 @@ The AI page is a standalone visual-analysis workspace, not a chatbot and not an 
 Each tool opens a dedicated workflow: choose media, configure analysis, process, preview, then export. Supported outputs can be saved to Photos, shared through the system share sheet, or copied into a selected FLOW project's media bin. Project insertion only adds a media asset; it does not create a timeline layer or mutate the composition. History displays completed and failed operations.
 
 Tool availability must reflect verified end-to-end capability, not merely the existence of a Vision request. Show accurate format limitations, especially that transparent HEVC output requires encoder support and is currently silent.
+
+
+## 19. Editor workspace vertical budget (2026-12-24)
+
+The compact editor workspace uses `EditorWorkspaceLayoutMetrics` to derive the preview and timeline heights from the available workspace height. The timeline targets 40% of the workspace by default and is clamped against the preview minimum, transport strip, resize handle and timeline header. A user-resized timeline height is retained while it fits and clamped when the device orientation or available height changes. The composition canvas uses minimal vertical inset, aspect-fit geometry, a centred placement and clipping at the preview boundary so zoom cannot overlap the transport or timeline.
+
+The layout calculation is independent of device model and is covered by unit tests for the 30% preview reduction target, compact landscape sizing, saved-height clamping and non-finite input. Simulator screenshot review remains required before visual acceptance.
