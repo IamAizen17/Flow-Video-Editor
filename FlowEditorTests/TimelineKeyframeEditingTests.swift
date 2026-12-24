@@ -27,6 +27,30 @@ final class TimelineKeyframeEditingTests: XCTestCase {
         XCTAssertTrue(TimelineKeyframeLaneLayout.orderedProperties(in: []).isEmpty)
     }
 
+    func testAnimationStateDistinguishesKeyedInterpolatedAndStaticFrames() {
+        let keyframes = [
+            TimelineKeyframe(frame: 10, property: "position", values: [0, 0]),
+            TimelineKeyframe(frame: 30, property: "position", values: [100, 50])
+        ]
+
+        XCTAssertEqual(
+            TimelineKeyframeAnimationState.resolve(keyframes: keyframes, property: "position", frame: 10),
+            .keyed
+        )
+        XCTAssertEqual(
+            TimelineKeyframeAnimationState.resolve(keyframes: keyframes, property: "position", frame: 20),
+            .interpolated
+        )
+        XCTAssertEqual(
+            TimelineKeyframeAnimationState.resolve(keyframes: keyframes, property: "position", frame: 5),
+            .staticValue
+        )
+        XCTAssertEqual(
+            TimelineKeyframeAnimationState.resolve(keyframes: keyframes, property: "rotation", frame: 20),
+            .staticValue
+        )
+    }
+
     func testCanonicalizationPrefersExplicitlySelectedDuplicateDeterministically() {
         var first = TimelineKeyframe(frame: 12, property: "opacity", values: [20])
         first.id = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
