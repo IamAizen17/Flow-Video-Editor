@@ -1572,7 +1572,7 @@ struct TimelinePanel: View {
         let snappedCompositionFrame = TimelineEngine.nearestSnapCandidateFrame(
             proposedCompositionFrame,
             candidates: candidates,
-            tolerance: max(frameRate / 8, 1)
+            tolerance: snapToleranceFrames(frameRate: frameRate)
         )
         let requestedDelta: Int
         if let snappedCompositionFrame {
@@ -1717,6 +1717,11 @@ struct TimelinePanel: View {
             candidates.append(max(TimelineTimebase.frame(for: duration, frameRate: frameRate), 0))
         }
         return Array(Set(candidates)).sorted()
+    }
+
+    private func snapToleranceFrames(frameRate: Int) -> Int {
+        let pointsPerFrame = max(viewport.pointsPerSecond / Double(max(frameRate, 1)), 0.001)
+        return max(Int((10.0 / pointsPerFrame).rounded(.down)), 0)
     }
 
     private func snapCandidateFrame(_ proposedFrame: Int, excluding clipID: UUID, frameRate: Int) -> Int? {
