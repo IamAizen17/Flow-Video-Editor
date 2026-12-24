@@ -19,13 +19,34 @@ final class TimelineProjectHistoryTests: XCTestCase {
         before.compositions[0].layers = [layer]
 
         var after = before
-        after.compositions[0].layers[0].transform.positionX = 64
-        after.compositions[0].layers[0].keyframes[0].typedValue = .vector2(64, -32)
+        var updatedTransform = layer.transform
+        updatedTransform.positionX = 64
+        updatedTransform.positionY = -32
+        let mutation = TimelineTransformMutation.applying(
+            updated: updatedTransform,
+            baseline: layer.transform,
+            baseTransform: layer.transform,
+            keyframes: layer.keyframes,
+            frame: 0,
+            autoKeyframeEnabled: false
+        )
+        after.compositions[0].layers[0].transform = mutation.baseTransform
+        after.compositions[0].layers[0].keyframes = mutation.keyframes
 
         let encoded = try JSONEncoder().encode(after)
         let decoded = try JSONDecoder().decode(EditorProject.self, from: encoded)
         XCTAssertEqual(decoded, after)
         XCTAssertEqual(decoded.compositions[0].layers[0].keyframes[0].typedValue, .vector2(64, -32))
+        XCTAssertEqual(decoded.compositions[0].layers[0].keyframes[0].valueKind, .vector2)
+
+        let composition = try XCTUnwrap(decoded.compositions.first)
+        let renderedTransform = TimelineFrameCompositor().resolvedTransform(
+            for: composition.layers[0],
+            composition: composition,
+            frame: 0
+        )
+        XCTAssertEqual(renderedTransform.positionX, 64)
+        XCTAssertEqual(renderedTransform.positionY, -32)
 
         var history = TimelineProjectHistory()
         history.recordTransaction(before: before, after: after)
