@@ -162,6 +162,8 @@ struct EditorPreviewCanvas: View {
     var isScaleLocked: Bool = false
     var showGrid: Bool = false
     var anchorPointCrosshair: CGPoint? = nil
+    var transformOverlay: EditorTransformOverlayState? = nil
+    var onTransformOverlayChange: ((TimelineTransform, Bool) -> Void)? = nil
     var motionPathPoints: [EditorMotionPathPoint] = []
     var motionPathCurve: [CGPoint] = []
     var motionPathCurrentPosition: CGPoint? = nil
@@ -175,7 +177,7 @@ struct EditorPreviewCanvas: View {
         EditorPreviewGesturePolicy.allowsCanvasNavigation(
             isNavigationEnabled: isNavigationEnabled,
             isScaleLocked: isScaleLocked,
-            hasEditingOverlay: anchorPointCrosshair != nil || !motionPathPoints.isEmpty
+            hasEditingOverlay: anchorPointCrosshair != nil || transformOverlay != nil || !motionPathPoints.isEmpty
         )
     }
 
@@ -247,6 +249,9 @@ struct EditorPreviewCanvas: View {
                     }
                     if !motionPathPoints.isEmpty {
                         motionPathOverlay
+                    }
+                    if let transformOverlay, let onTransformOverlayChange {
+                        EditorTransformOverlay(state: transformOverlay, onChange: onTransformOverlayChange)
                     }
                     if showGrid { CompositionGridOverlay() }
                     if isIsolatedLayerMode && !isCompositionRendering {
