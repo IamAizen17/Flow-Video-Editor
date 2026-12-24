@@ -24,6 +24,9 @@ targets:
       - package: ZIPFoundation
     resources:
       - path: FlowEditor/Resources/PatchNotes.json
+      - path: FlowEditor/Resources/WelcomeBanner
+        type: folder
+        buildPhase: resources
     sources:
       - path: FlowEditor
       - path: FlowEffects
