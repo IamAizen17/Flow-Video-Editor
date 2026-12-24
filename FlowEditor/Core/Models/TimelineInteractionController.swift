@@ -26,6 +26,7 @@ enum TimelineGestureOwner: String, CaseIterable, Equatable {
     case rulerScrub
     case clipMove
     case trim
+    case markerMove
     case trackReorder
     case rangeSelect
     case keyframeMove

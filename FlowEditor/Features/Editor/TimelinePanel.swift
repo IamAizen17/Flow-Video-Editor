@@ -23,6 +23,8 @@ struct TimelinePanel: View {
     var layerStartFrames: [UUID: Int] = [:]
     var layerParentIDs: [UUID: UUID] = [:]
     var onSelectMarker: (TimelineMarker) -> Void = { _ in }
+    var onMoveMarker: (UUID, Int) -> Void = { _, _ in }
+    var onCommitMarkerMove: () -> Void = {}
     var clipSnappingEnabled: Bool = true
     var magneticTimelineEnabled: Bool = true
     var showKeyframeTracks: Bool = false
@@ -58,6 +60,8 @@ struct TimelinePanel: View {
     @State private var draggingTrimEdge: TimelineTrimEdge?
     @State private var trimTranslation: CGFloat = 0
     @State private var activeSnapFrame: Int?
+    @State private var draggingMarkerID: UUID?
+    @State private var markerDragStartFrame: Int?
     @State private var lastFrameBoundaryHaptic: Int?
     @State private var rangeSelectionAnchorIndex: Int?
     @State private var rangeSelectionBaseIDs: Set<UUID> = []
@@ -83,6 +87,7 @@ struct TimelinePanel: View {
     @GestureState private var isRulerScrubActive = false
     @GestureState private var isClipMoveGestureActive = false
     @GestureState private var isTrimGestureActive = false
+    @GestureState private var isMarkerMoveGestureActive = false
     @GestureState private var isTrackReorderGestureActive = false
     @GestureState private var isRangeSelectionGestureActive = false
     @GestureState private var isKeyframeMoveGestureActive = false
@@ -303,6 +308,14 @@ struct TimelinePanel: View {
                 lastFrameBoundaryHaptic = nil
                 _ = interactionController.cancel(.clipMove)
             }
+            .onChange(of: isMarkerMoveGestureActive) { active in
+                guard !active, let markerID = draggingMarkerID, let originalFrame = markerDragStartFrame else { return }
+                onMoveMarker(markerID, originalFrame)
+                _ = interactionController.cancel(.markerMove)
+                onCommitMarkerMove()
+                draggingMarkerID = nil
+                markerDragStartFrame = nil
+            }
             .onChange(of: isTrimGestureActive) { active in
                 guard !active, draggingTrimClipID != nil else { return }
                 if let original = editViewportTransaction.cancel() { viewport = original }
@@ -488,7 +501,31 @@ struct TimelinePanel: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(FlowEditorControlButtonStyle())
-                    .accessibilityLabel("Marker at frame \(marker.frame), \(TimelineTimebase.timecode(for: marker.frame, frameRate: frameRate))")
+                    .accessibilityLabel("Marker at frame \(marker.frame), \(TimelineTimebase.timecode(for: marker.frame, frameRate: frameRate)). Drag to move.")
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 4)
+                            .updating($isMarkerMoveGestureActive) { _, state, _ in state = true }
+                            .onChanged { value in
+                                if draggingMarkerID != marker.id {
+                                    guard interactionController.begin(.markerMove) else { return }
+                                    onBeginEditTransaction()
+                                    draggingMarkerID = marker.id
+                                    markerDragStartFrame = marker.frame
+                                }
+                                guard interactionController.owner == .markerMove,
+                                      let startFrame = markerDragStartFrame else { return }
+                                let delta = layout.frameDelta(forTranslation: value.translation.width, frameRate: frameRate)
+                                let targetFrame = max(startFrame + delta, 0)
+                                onMoveMarker(marker.id, targetFrame)
+                            }
+                            .onEnded { _ in
+                                guard draggingMarkerID == marker.id else { return }
+                                _ = interactionController.commit(.markerMove)
+                                onCommitMarkerMove()
+                                draggingMarkerID = nil
+                                markerDragStartFrame = nil
+                            }
+                    )
                     .contextMenu {
                         Text("Frame \(marker.frame)")
                         Text("Time \(TimelineTimebase.timecode(for: marker.frame, frameRate: frameRate))")

@@ -2301,6 +2301,11 @@ struct EditorWorkspaceView: View {
             layerStartFrames: timelineLayerStartFrames,
             layerParentIDs: timelineLayerParentIDs,
             onSelectMarker: { marker in editingMarker = marker },
+            onMoveMarker: moveTimelineMarker,
+            onCommitMarkerMove: {
+                commitPendingHistoryTransaction()
+                store.save(project)
+            },
             clipSnappingEnabled: project.editingSettings.clipSnapping,
             magneticTimelineEnabled: project.editingSettings.magneticTimeline,
             showKeyframeTracks: showKeyframeTracks,
@@ -4229,6 +4234,15 @@ struct EditorWorkspaceView: View {
     private func saveMarker(_ marker: TimelineMarker) {
         guard let index = project.markers.firstIndex(where: { $0.id == marker.id }) else { return }
         project.markers[index] = marker
+        project.markers.sort { $0.frame < $1.frame }
+        store.save(project)
+    }
+
+    private func moveTimelineMarker(_ id: UUID, to frame: Int) {
+        guard let index = project.markers.firstIndex(where: { $0.id == id }) else { return }
+        let boundedFrame = max(frame, 0)
+        guard project.markers[index].frame != boundedFrame else { return }
+        project.markers[index].frame = boundedFrame
         project.markers.sort { $0.frame < $1.frame }
     }
 

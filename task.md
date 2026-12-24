@@ -121,7 +121,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - [~] **FLOW-P1-007** Implement two-finger timeline navigation where supported by the reference.
 - [~] **FLOW-P1-008** Implement frame stepping and validated direct timecode/frame entry.
 - [~] **FLOW-P1-009** Implement fit composition and fit selected range.
-- [~] **FLOW-P1-010** Implement markers: add, select, rename, move, delete, and navigate.
+- [~] **FLOW-P1-010** Implement markers: add, select, rename, drag-move with frame snapping, delete, copy/paste, and navigate.
 
 ## P1.2 Clips and tracks
 
@@ -140,7 +140,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 ## P1.3 Gesture correctness
 
-- [~] **FLOW-P1-023** Define gesture priority for ruler scrub, timeline pan, pinch, clip drag, trim, keyframe drag, layer reorder, and vertical scroll.
+- [~] **FLOW-P1-023** Define gesture priority for ruler scrub, timeline pan, pinch, marker drag, clip drag, trim, keyframe drag, layer reorder, and vertical scroll.
 - [~] **FLOW-P1-024** Make each gesture transactional: begin, preview, commit, cancel.
 - [~] **FLOW-P1-025** Ensure one drag produces one undo record and cancellation restores the exact initial model state.
 - [ ] **FLOW-P1-026** Add tests for competing gestures, edge auto-scroll, snapping, cancellation, and frame-rate edge cases.
