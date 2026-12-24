@@ -151,6 +151,7 @@ struct LayerActionPanel: View {
             .padding(.bottom, 6)
         }
         .background(FlowTheme.surface)
+        .accessibilityIdentifier("editor.layerActionPanel")
         .overlay(alignment: .top) { Rectangle().fill(FlowTheme.separator).frame(height: 1) }
         .contentShape(Rectangle())
         .gesture(
