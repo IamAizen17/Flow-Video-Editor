@@ -942,9 +942,7 @@ private struct FlowAIToolWorkspace: View {
 
     private func cancelProcessing() {
         processingTask?.cancel()
-        processingTask = nil
-        isProcessing = false
-        statusMessage = "Cancellation requested."
+        statusMessage = "Cancelling current operation…"
     }
 
     private func reset() {
