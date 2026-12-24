@@ -14,6 +14,7 @@ struct AppRootView: View {
     @AppStorage("flow.customization.fontScale") private var interfaceFontScale = 1.0
     @AppStorage("flow.customization.density") private var interfaceDensity = "Comfortable"
     @AppStorage("flow.customization.accent") private var customizationAccent = "#FF5A79"
+    @AppStorage("flow.customization.reduceMotion") private var reduceInterfaceMotion = false
     @State private var selectedSection: AppSection = .home
     @State private var showingNewProject = false
     @State private var activeProject: EditorProject?
@@ -71,6 +72,9 @@ struct AppRootView: View {
             )
         }
         .tint(FlowTheme.accent)
+        .transaction { transaction in
+            if reduceInterfaceMotion { transaction.animation = nil }
+        }
         .preferredColorScheme(activeTheme == "White Theme" || activeTheme == "Eye Protection" ? .light : .dark)
         .environment(\.locale, Locale(identifier: appLanguage == "system" ? Locale.current.identifier : appLanguage))
          .environment(\.font, interfaceFontFamily == "System" ? .system(size: CGFloat(14 * interfaceFontScale)) : .custom(interfaceFontFamily, size: CGFloat(14 * interfaceFontScale)))
