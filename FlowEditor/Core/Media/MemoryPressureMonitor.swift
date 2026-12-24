@@ -4,6 +4,29 @@ import Foundation
 import os
 import UIKit
 
+enum MemoryCacheProfile: String, CaseIterable, Identifiable {
+    case dynamic, conservative, balanced, performance, maximum
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+    func baseBudgets(physicalMemory: UInt64, availableMemoryBytes: Int?) -> MemoryCacheBudgets {
+        let mb = 1_024 * 1_024
+        let selected: MemoryCacheProfile
+        if self == .dynamic {
+            let available = availableMemoryBytes ?? Int.max
+            if available < 512 * mb || physicalMemory <= 4 * 1_024 * 1_024 * 1_024 { selected = .conservative }
+            else if available < 1_536 * mb || physicalMemory <= 6 * 1_024 * 1_024 * 1_024 { selected = .balanced }
+            else { selected = .performance }
+        } else { selected = self }
+        switch selected {
+        case .dynamic: return .fallback(physicalMemory: physicalMemory)
+        case .conservative: return MemoryCacheBudgets(previewFrameBytes: 40 * mb, decodedFrameBytes: 24 * mb, metalTextureBytes: 32 * mb)
+        case .balanced: return MemoryCacheBudgets(previewFrameBytes: 72 * mb, decodedFrameBytes: 48 * mb, metalTextureBytes: 64 * mb)
+        case .performance: return MemoryCacheBudgets(previewFrameBytes: 112 * mb, decodedFrameBytes: 80 * mb, metalTextureBytes: 112 * mb)
+        case .maximum: return MemoryCacheBudgets(previewFrameBytes: 160 * mb, decodedFrameBytes: 112 * mb, metalTextureBytes: 160 * mb)
+        }
+    }
+}
+
 enum MemoryPressureLevel: String {
     case normal
     case warning
@@ -27,9 +50,10 @@ struct MemoryCacheBudgets: Equatable {
     static func live(
         physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory,
         availableMemoryBytes: Int?,
-        pressure: MemoryPressureLevel = .normal
+        pressure: MemoryPressureLevel = .normal,
+        profile: MemoryCacheProfile = .dynamic
     ) -> MemoryCacheBudgets {
-        let base = fallback(physicalMemory: physicalMemory)
+        let base = profile.baseBudgets(physicalMemory: physicalMemory, availableMemoryBytes: availableMemoryBytes)
         let availableScale: Double
         if let availableMemoryBytes {
             if availableMemoryBytes == 0 {
