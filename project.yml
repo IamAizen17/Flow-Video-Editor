@@ -69,6 +69,18 @@ targets:
         buildPhase: resources
     dependencies:
       - target: FlowEditor
+  FlowEditorUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: FlowEditorUITests
+    dependencies:
+      - target: FlowEditor
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.toxxictech.floweditor.uitests
+        TEST_TARGET_NAME: FlowEditor
+        GENERATE_INFOPLIST_FILE: "YES"
 schemes:
   FlowEditor:
     build:
@@ -79,3 +91,4 @@ schemes:
       config: Debug
       targets:
         - FlowEditorTests
+        - FlowEditorUITests
