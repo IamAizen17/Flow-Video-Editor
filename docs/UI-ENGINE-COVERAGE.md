@@ -77,3 +77,18 @@ These must not be presented as working controls. If shown to match a reference c
 | Object/face tracking, Smart Reframe, OCR, pose and image intelligence | Capability catalogue only | Planned. Do not present these as working tools until the analysis service, editing integration and tests exist. |
 
 The AI workspace is a first implementation slice, not a claim of complete Vision parity. See docs/ai/apple-vision-capabilities.md.
+
+
+## FLOW Intelligence standalone engine
+
+| Capability | Implementation area | Current scope |
+|---|---|---|
+| Still image segmentation and cutouts | `Core/AI/FlowVisionEngine.swift` | PNG output; source remains unchanged |
+| OCR, classification, face/landmark, barcode, shape, document, pose and saliency | `Core/AI/FlowVisionEngine.swift` | Structured JSON report |
+| Video frame analysis | `FlowVisionEngine.analyzeVideo` | Bounded sampling; no full-frame-rate inference |
+| Object tracking | `Core/AI/FlowVisionVideoTracker.swift` | Normalized ROI and confidence samples |
+| Transparent person video | `Core/AI/FlowVisionVideoCutoutExporter.swift` | HEVC alpha MOV when supported; currently silent |
+| Photos export | `Core/AI/FlowAIExportService.swift` | Add-only image/video saving |
+| Project media export | `ProjectStore.addGeneratedMedia` | Copies output to media bin; does not create timeline clips |
+
+The AI workspace is standalone. Do not claim editor-layer/keyframe integration until a separate editor bridge is implemented and verified.
