@@ -89,8 +89,8 @@ struct EditorPreviewCanvasMetrics: Equatable {
         let fitHeight = min(containerHeight, containerWidth / max(aspect, 0.01))
         let fillWidth = max(containerWidth, containerHeight * aspect)
         let fillHeight = max(containerHeight, containerWidth / max(aspect, 0.01))
-        let safeDisplayScale = displayScale.isFinite && displayScale > 0 ? displayScale : 1
-        let safeFitScale = fitScale.isFinite ? max(fitScale, 0.01) : 1
+        let safeDisplayScale = displayScale.isFinite && displayScale >= 0.5 ? displayScale : 1
+        let safeFitScale = fitScale.isFinite ? min(max(fitScale, 0.01), 4) : 1
         let safeZoomScale = zoomScale.isFinite ? CGFloat(min(max(zoomScale, 0.25), 2)) : 1
         let baseSize: CGSize
 
@@ -106,9 +106,11 @@ struct EditorPreviewCanvasMetrics: Equatable {
             )
         }
 
+        let resolvedWidth = baseSize.width * safeFitScale * safeZoomScale
+        let resolvedHeight = baseSize.height * safeFitScale * safeZoomScale
         size = CGSize(
-            width: max(baseSize.width * safeFitScale * safeZoomScale, 0),
-            height: max(baseSize.height * safeFitScale * safeZoomScale, 0)
+            width: resolvedWidth.isFinite ? max(resolvedWidth, 0) : .greatestFiniteMagnitude,
+            height: resolvedHeight.isFinite ? max(resolvedHeight, 0) : .greatestFiniteMagnitude
         )
     }
 }
