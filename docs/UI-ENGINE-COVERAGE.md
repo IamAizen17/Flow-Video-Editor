@@ -67,3 +67,13 @@ These must not be presented as working controls. If shown to match a reference c
 - UI and engine semantics match in preview, playback, project persistence, undo/redo and final export.
 - No UI-only setting is saved as if it affects rendering when the renderer ignores it.
 - Add tests for new engine integrations before enabling corresponding UI.
+
+
+## FLOW Intelligence / Apple Vision
+
+| Capability | Current implementation | Status and constraints |
+|---|---|---|
+| Still-image person cutout | AIWorkspaceView and FlowVisionService using VNGeneratePersonSegmentationRequest | Implemented as a non-destructive photo workflow; transparent result can be shared. Video segmentation and timeline insertion are not implemented. |
+| Object/face tracking, Smart Reframe, OCR, pose and image intelligence | Capability catalogue only | Planned. Do not present these as working tools until the analysis service, editing integration and tests exist. |
+
+The AI workspace is a first implementation slice, not a claim of complete Vision parity. See docs/ai/apple-vision-capabilities.md.
