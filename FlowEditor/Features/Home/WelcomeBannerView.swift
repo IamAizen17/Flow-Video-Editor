@@ -33,8 +33,9 @@ struct WelcomeBannerView: View {
         .overlay(RoundedRectangle(cornerRadius: 7).stroke(FlowTheme.separator, lineWidth: 0.8))
         .accessibilityLabel(animatedBannerEnabled ? "Flow Editor animated welcome artwork" : "Flow Editor welcome artwork")
         .task(id: animatedBannerEnabled) {
+            let shouldAnimate = animatedBannerEnabled
             bannerImage = await Task.detached(priority: .utility) {
-                if animatedBannerEnabled {
+                if shouldAnimate {
                     return Self.loadAnimation() ?? Self.loadStaticBanner()
                 }
                 return Self.loadStaticBanner()
