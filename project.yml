@@ -48,7 +48,7 @@ targets:
         NSPhotoLibraryAddUsageDescription: "Flow saves exported videos to your Photos library."
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.toxxic.floweditor
+        PRODUCT_BUNDLE_IDENTIFIER: com.toxxictech.floweditor
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: "NO"
   FlowEditorTests:
