@@ -137,6 +137,7 @@ actor FlowVisionVideoCutoutExporter {
         }
         guard writer.startWriting else {
             reader.cancelReading()
+            try? FileManager.default.removeItem(at: outputURL)
             throw FlowVisionVideoExportError.writerSetup(writer.error?.localizedDescription ?? "Writer refused to start.")
         }
         writer.startSession(atSourceTime: .zero)

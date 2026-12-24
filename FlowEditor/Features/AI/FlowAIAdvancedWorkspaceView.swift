@@ -95,6 +95,27 @@ struct FlowAIAdvancedWorkspaceView: View {
                         .pickerStyle(.segmented)
                     }
                     if tool == .rectangleTracking { trackingControls }
+                    if needsVideo, let videoURL {
+                        VideoPlayer(player: AVPlayer(url: videoURL))
+                            .frame(height: 205)
+                            .clipShape(RoundedRectangle(cornerRadius: 9))
+                            .overlay {
+                                if tool == .rectangleTracking {
+                                    GeometryReader { geometry in
+                                        Rectangle()
+                                            .stroke(FlowTheme.accent, lineWidth: 2)
+                                            .frame(
+                                                width: geometry.size.width * seedWidth,
+                                                height: geometry.size.height * seedHeight
+                                            )
+                                            .position(
+                                                x: geometry.size.width * (seedX + seedWidth / 2),
+                                                y: geometry.size.height * (1 - seedY - seedHeight / 2)
+                                            )
+                                    }
+                                }
+                            }
+                    }
                     if let firstImage { imagePreview(firstImage, title: "REFERENCE / SOURCE") }
                     if let secondImage { imagePreview(secondImage, title: "TARGET IMAGE") }
                     if !personInstances.isEmpty { personChooser }
