@@ -491,7 +491,7 @@ struct FlowAIAdvancedWorkspaceView: View {
                     summary = "\(result.kind.rawValue.capitalized) registration completed. The JSON contains the transform to align the target to the reference."
                 case .rectangleTracking:
                     guard let videoURL else { throw FlowVisionAdvancedError.invalidVideo }
-                    let points = try await engine.trackRectangle(in: videoURL, seed: CGRect(x: seedX, y: seedY, width: min(seedWidth, 1 - seedX), height: min(seedHeight, 1 - seedY)))
+                    let points = try await engine.trackRectangle(in: videoURL, seed: CGRect(x: CGFloat(seedX), y: CGFloat(seedY), width: CGFloat(min(seedWidth, 1 - seedX)), height: CGFloat(min(seedHeight, 1 - seedY))))
                     url = try FlowAIExportService.writeJSON(points, name: "FLOW-Rectangle-Track")
                     summary = "\(points.count) rectangle tracking samples exported."
                 case .trajectoryDetection:
