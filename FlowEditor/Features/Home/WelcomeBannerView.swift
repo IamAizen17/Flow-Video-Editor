@@ -40,7 +40,7 @@ struct WelcomeBannerView: View {
     }
 
     private static func loadAnimation() -> UIImage? {
-        guard let url = Bundle.main.url(forResource: "WelcomeBanner", withExtension: "gif"),
+        guard let url = Bundle.main.url(forResource: "WelcomeBanner", withExtension: "gif", subdirectory: "WelcomeBanner"),
               let source = CGImageSourceCreateWithURL(url as CFURL, nil) else {
             return nil
         }
