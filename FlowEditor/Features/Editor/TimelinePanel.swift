@@ -103,7 +103,8 @@ struct TimelinePanel: View {
 
     private func playheadPositionX(in layout: TimelineCoordinateSpace) -> CGFloat {
         let frameTolerance = 0.5 / Double(max(frameRate, 1))
-        let isCentered = viewport.followMode == .centered
+        let isCentered = playbackState.isPlaying
+            || viewport.followMode == .centered
             || (viewport.followMode == .off && abs(playheadTime - layout.viewportCenterTime) <= frameTolerance)
         return isCentered ? layout.laneWidth / 2 : layout.x(forSeconds: playheadTime)
     }
@@ -260,6 +261,9 @@ struct TimelinePanel: View {
                 viewport.updateGeometry(laneWidth: Double(laneWidth), frameRate: frameRate, duration: duration)
             }
             .onChange(of: playbackState.frame) { frame in
+                if playbackState.isPlaying {
+                    viewport.setFollowMode(.centered, frameRate: frameRate)
+                }
                 viewport.updatePlayback(frame: frame, frameRate: frameRate)
             }
             .onChange(of: currentTime) { time in
@@ -414,25 +418,37 @@ struct TimelinePanel: View {
             ZStack(alignment: .topLeading) {
                 Canvas { context, size in
                     guard firstTick <= lastTick else { return }
+                    let baselineY: CGFloat = 24
+                    var baseline = Path()
+                    baseline.move(to: CGPoint(x: 0, y: baselineY))
+                    baseline.addLine(to: CGPoint(x: size.width, y: baselineY))
+                    context.stroke(baseline, with: .color(FlowTheme.separator.opacity(0.9)), lineWidth: 0.8)
+
                     for tick in firstTick...lastTick {
                         let tickTime = Double(tick) * tickInterval
                         let x = layout.x(forSeconds: tickTime)
                         let label = Text(rulerLabel(tickTime))
-                            .font(.system(size: 8, weight: .medium, design: .monospaced))
+                            .font(.system(size: 8, weight: .semibold, design: .monospaced))
                             .foregroundColor(FlowTheme.secondaryText)
                         context.draw(label, at: CGPoint(x: x, y: 6), anchor: .center)
+
                         var majorTick = Path()
-                        majorTick.move(to: CGPoint(x: x, y: 15))
-                        majorTick.addLine(to: CGPoint(x: x, y: 22))
-                        context.stroke(majorTick, with: .color(FlowTheme.separator), lineWidth: 1)
+                        majorTick.move(to: CGPoint(x: x, y: 13))
+                        majorTick.addLine(to: CGPoint(x: x, y: baselineY))
+                        context.stroke(majorTick, with: .color(FlowTheme.secondaryText.opacity(0.8)), lineWidth: 1)
 
                         if layout.pointsPerSecond >= 12 && tickInterval <= 5 {
-                            for subdivision in 1..<6 {
-                                let subX = layout.x(forSeconds: tickTime + tickInterval * Double(subdivision) / 6)
+                            for subdivision in 1..<4 {
+                                let subX = layout.x(forSeconds: tickTime + tickInterval * Double(subdivision) / 4)
+                                let isMidpoint = subdivision == 2
                                 var minorTick = Path()
-                                minorTick.move(to: CGPoint(x: subX, y: 18))
-                                minorTick.addLine(to: CGPoint(x: subX, y: 22))
-                                context.stroke(minorTick, with: .color(FlowTheme.separator.opacity(0.65)), lineWidth: 1)
+                                minorTick.move(to: CGPoint(x: subX, y: baselineY - (isMidpoint ? 7 : 4)))
+                                minorTick.addLine(to: CGPoint(x: subX, y: baselineY))
+                                context.stroke(
+                                    minorTick,
+                                    with: .color(FlowTheme.separator.opacity(isMidpoint ? 0.9 : 0.65)),
+                                    lineWidth: isMidpoint ? 0.9 : 0.7
+                                )
                             }
                         }
                     }
@@ -446,12 +462,15 @@ struct TimelinePanel: View {
                         onSelectMarker(marker)
                     } label: {
                         VStack(spacing: 0) {
-                            Image(systemName: "diamond.fill")
-                                .font(.system(size: 9, weight: .bold))
+                            Image(systemName: "flag.fill")
+                                .font(.system(size: 8, weight: .bold))
                                 .foregroundStyle(markerColor)
-                            Rectangle().fill(markerColor.opacity(0.85)).frame(width: 1, height: 11)
+                                .padding(3)
+                                .background(FlowTheme.surface, in: Circle())
+                                .overlay(Circle().stroke(markerColor.opacity(0.8), lineWidth: 0.8))
+                            Rectangle().fill(markerColor.opacity(0.9)).frame(width: 1, height: 8)
                         }
-                        .frame(width: 16, height: 22)
+                        .frame(width: 18, height: 22)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -461,7 +480,7 @@ struct TimelinePanel: View {
                         Text("Time \(TimelineTimebase.timecode(for: marker.frame, frameRate: frameRate))")
                         Text("Timeline position \(marker.positionInFrames) frames")
                     }
-                    .offset(x: layout.centeredX(forFrame: marker.frame, frameRate: frameRate, itemWidth: 16))
+                    .offset(x: layout.centeredX(forFrame: marker.frame, frameRate: frameRate, itemWidth: 18))
                 }
             }
             .frame(width: layout.laneWidth, height: 25, alignment: .topLeading)
