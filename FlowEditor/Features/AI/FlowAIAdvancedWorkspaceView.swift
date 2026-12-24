@@ -105,12 +105,12 @@ struct FlowAIAdvancedWorkspaceView: View {
                                         Rectangle()
                                             .stroke(FlowTheme.accent, lineWidth: 2)
                                             .frame(
-                                                width: geometry.size.width * seedWidth,
-                                                height: geometry.size.height * seedHeight
+                                                width: geometry.size.width * CGFloat(seedWidth),
+                                                height: geometry.size.height * CGFloat(seedHeight)
                                             )
                                             .position(
-                                                x: geometry.size.width * (seedX + seedWidth / 2),
-                                                y: geometry.size.height * (1 - seedY - seedHeight / 2)
+                                                x: geometry.size.width * CGFloat(seedX + seedWidth / 2),
+                                                y: geometry.size.height * CGFloat(1 - seedY - seedHeight / 2)
                                             )
                                     }
                                 }
@@ -802,13 +802,15 @@ private struct FlowOpticalFlowPreview: View {
                         let maxX = Double(max(vectors.map(\.x).max() ?? 1, 1))
                         let maxY = Double(max(vectors.map(\.y).max() ?? 1, 1))
                         for vector in vectors {
+                            let canvasWidth = Double(size.width)
+                            let canvasHeight = Double(size.height)
                             let start = CGPoint(
-                                x: Double(vector.x) / maxX * size.width,
-                                y: Double(vector.y) / maxY * size.height
+                                x: CGFloat(Double(vector.x) / maxX * canvasWidth),
+                                y: CGFloat(Double(vector.y) / maxY * canvasHeight)
                             )
                             let end = CGPoint(
-                                x: start.x + vector.dx * size.width / maxX * 0.6,
-                                y: start.y + vector.dy * size.height / maxY * 0.6
+                                x: start.x + CGFloat(vector.dx * canvasWidth / maxX * 0.6),
+                                y: start.y + CGFloat(vector.dy * canvasHeight / maxY * 0.6)
                             )
                             var path = Path()
                             path.move(to: start)
