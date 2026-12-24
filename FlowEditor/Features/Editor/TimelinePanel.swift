@@ -1170,12 +1170,19 @@ struct TimelinePanel: View {
         edge: TimelineTrimEdge,
         layout: TimelineCoordinateSpace
     ) -> some View {
-        Rectangle()
-            .fill(Color.white.opacity(0.96))
-            .frame(width: 3, height: 27)
-            .overlay(Capsule().stroke(Color.black.opacity(0.25), lineWidth: 0.5))
-            .frame(width: 5, height: 28)
-            .frame(width: 24, height: 44)
+        Capsule()
+            .fill(selectedClipID == clip.id ? FlowTheme.accent : Color.white.opacity(0.96))
+            .frame(width: 4, height: 29)
+            .overlay {
+                Capsule().stroke(Color.black.opacity(0.24), lineWidth: 0.6)
+            }
+            .overlay {
+                Capsule()
+                    .fill(Color.black.opacity(0.26))
+                    .frame(width: 1, height: 10)
+            }
+            .frame(width: 26, height: 44)
+            .contentShape(Rectangle())
             .contentShape(Rectangle())
             .highPriorityGesture(
                 DragGesture(minimumDistance: 2)

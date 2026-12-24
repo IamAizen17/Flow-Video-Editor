@@ -33,15 +33,15 @@ struct TimelineLayerHierarchyLabel: View {
     var body: some View {
         HStack(spacing: 3) {
             Text(String(format: "%02d", index + 1))
-                .font(.system(size: 6, weight: .bold, design: .monospaced))
+                .font(.system(size: 7, weight: .bold, design: .monospaced))
                 .foregroundStyle(selected ? FlowTheme.background : FlowTheme.secondaryText)
-                .frame(width: 11, height: 12)
+                .frame(width: 13, height: 14)
                 .background(selected ? tint : FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 3))
             Image(systemName: iconName)
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(selected ? tint : FlowTheme.secondaryText)
             Text(title)
-                .font(.system(size: 8, weight: .medium))
+                .font(.system(size: 9, weight: .medium))
                 .foregroundStyle(selected ? FlowTheme.primaryText : FlowTheme.secondaryText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -55,7 +55,12 @@ struct TimelineLayerHierarchyLabel: View {
         .padding(.leading, 4 + CGFloat(max(depth, 0)) * 6)
         .padding(.trailing, 4)
         .frame(width: width, height: height)
-        .background(isPrimary ? FlowTheme.elevated.opacity(0.95) : (selected ? FlowTheme.elevated : FlowTheme.surface))
+        .background(isPrimary ? FlowTheme.elevated : (selected ? FlowTheme.elevated.opacity(0.92) : FlowTheme.surface))
+        .overlay(alignment: .trailing) {
+            if selected {
+                Rectangle().fill(tint.opacity(0.72)).frame(width: 1)
+            }
+        }
         .overlay(alignment: .leading) {
             if isPrimary {
                 Rectangle().fill(FlowTheme.accent).frame(width: 2)

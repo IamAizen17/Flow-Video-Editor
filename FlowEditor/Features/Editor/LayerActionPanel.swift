@@ -106,7 +106,7 @@ struct LayerActionPanel: View {
                     .foregroundStyle(FlowTheme.accent)
             }
             .padding(.horizontal, 10)
-            .padding(.bottom, 6)
+            .padding(.bottom, 8)
 
             LazyVGrid(columns: gridColumns, spacing: 0) {
                 ForEach(visibleActions) { action in
@@ -121,10 +121,19 @@ struct LayerActionPanel: View {
                                     .minimumScaleFactor(0.65)
                             }
                             .foregroundStyle(isLocked ? FlowTheme.subtleText : (action.isActive ? FlowTheme.accent : FlowTheme.primaryText))
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .background(action.isActive ? FlowTheme.accent.opacity(0.09) : FlowTheme.surface)
-                            .overlay(Rectangle().stroke(FlowTheme.separator.opacity(0.85), lineWidth: 0.5))
-                            .contentShape(Rectangle())
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .background(
+                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                    .fill(action.isActive ? FlowTheme.accent.opacity(0.15) : FlowTheme.elevated.opacity(0.52))
+                            )
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                    .strokeBorder(
+                                        action.isActive ? FlowTheme.accent.opacity(0.55) : FlowTheme.separator,
+                                        lineWidth: action.isActive ? 1 : 0.7
+                                    )
+                            }
+                            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                         }
                         .buttonStyle(FlowEditorControlButtonStyle())
                         .disabled(isLocked)
@@ -140,9 +149,12 @@ struct LayerActionPanel: View {
                                 .font(.system(size: 5, weight: .bold, design: .monospaced))
                         }
                         .foregroundStyle(FlowTheme.subtleText)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(FlowTheme.surface.opacity(0.65))
-                        .overlay(Rectangle().stroke(FlowTheme.separator, style: StrokeStyle(lineWidth: 0.5, dash: [2, 2])))
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(FlowTheme.surface.opacity(0.65)))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .strokeBorder(FlowTheme.separator, style: StrokeStyle(lineWidth: 0.7, dash: [2, 2]))
+                        }
                         .accessibilityElement(children: .combine)
                         .accessibilityLabel("\(action.title), unavailable. \(action.unavailableReason ?? "Engine not implemented.")")
                     }
