@@ -254,7 +254,24 @@ Add the supplied 2400 × 1200 banner image at:
 
 `FlowEditor/Assets.xcassets/WelcomeBanner.imageset/WelcomeBanner.png`
 
-The asset catalog entry already exists at `FlowEditor/Assets.xcassets/WelcomeBanner.imageset/Contents.json`. Keep the filename exactly `WelcomeBanner.png`. Xcode compiles the image through the asset catalog; do not add it as a separate project resource. The Home welcome card displays it in a compact 112 × 56 point frame using aspect-fill cropping.
+Create the imageset directory and add this `Contents.json` alongside the image:
+
+```json
+{
+  "images": [
+    {
+      "filename": "WelcomeBanner.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}
+```
+
+Keep the filename exactly `WelcomeBanner.png`. Xcode compiles the image through the asset catalog; do not add it as a separate project resource. The Home welcome card displays it in a compact 112 × 56 point frame using aspect-fill cropping. The image is intentionally not committed yet, so the asset catalog stays build-safe until the artwork is supplied.
 
 ## App customization
 
