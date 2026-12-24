@@ -9,8 +9,8 @@
 - **Visual identity:** Minimal, professional, restrained.
 - **Editor direction:** Alight Motion-inspired editing workflow and interaction patterns, with original Flow branding and UI.
 - **P0 scope:** Complete UI foundation across the app.
-- **P0 implementation strategy:** UI-first, using realistic mock data behind replaceable interfaces. Define the project, media, timeline, and rendering boundaries early so the production engine can be integrated without rebuilding the UI.
-- **Architecture:** Modular, feature-oriented, with explicit dependency boundaries. No Kotlin, Java, JNI, or C++ in the app implementation.
+- **P0 implementation strategy:** Rebuild the UI on top of the migrated FlowEditor/Core models, storage, media, rendering, audio, timeline, and FlowEffects systems. Preserve real engine behavior; use explicit unavailable states only where a capability is genuinely missing. Do not replace working services with mock implementations.
+- **Architecture:** Preserve the existing modular Swift/SwiftUI app and native Apple media/Metal implementation, with explicit boundaries between presentation, models, storage, media, rendering, and effects. No Kotlin, Java, JNI, or C++ in the app implementation.
 
 ## Product principles
 
