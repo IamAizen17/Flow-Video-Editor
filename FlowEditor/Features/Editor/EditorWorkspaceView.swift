@@ -340,7 +340,8 @@ struct EditorWorkspaceView: View {
         guard showingTransformSettings,
               let layer = selectedTimelineLayer,
               layer.parentLayerID == nil,
-              let composition = activeComposition else { return nil }
+              let composition = activeComposition,
+              TimelineFrameScheduler.canEditLayer(layer.id, in: composition) else { return nil }
         let sourceSize = layer.shape.map {
             CGSize(width: CGFloat($0.width), height: CGFloat($0.height))
         } ?? frameCompositor.sourceSize(for: layer, project: project, repository: repository)
