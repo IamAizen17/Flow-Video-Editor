@@ -308,6 +308,9 @@ struct FlowTrackpad: View {
                     .overlay(Capsule().stroke(FlowTheme.separator, lineWidth: 0.8))
                 }
                 .buttonStyle(FlowEditorControlButtonStyle())
+                .accessibilityLabel("Fine adjustment")
+                .accessibilityValue(fineMode ? "On" : "Off")
+                .accessibilityIdentifier("editor.trackpad.fineMode")
                 .padding(10)
                 .zIndex(2)
             }
