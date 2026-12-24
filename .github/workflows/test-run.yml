@@ -63,6 +63,8 @@ jobs:
           brew install xcodegen
           xcodegen generate --spec project.yml
           test -d FlowEditor.xcodeproj
+      - name: Validate Swift source and bundled assets
+        run: swift Scripts/validate-assets.swift
       - name: Build and test
         run: |
           set -euo pipefail
