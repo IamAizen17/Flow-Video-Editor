@@ -108,7 +108,8 @@ struct FlowVisionAnalysisResult: Codable, Equatable {
     var faceCaptureQuality: [Double] = []
     var documentRectangles: [FlowVisionShape] = []
     var handPose: [[FlowVisionPoint]] = []
-    var contourCount: Int = 0\n    var contours: [FlowVisionContour] = []
+    var contourCount: Int = 0
+    var contours: [FlowVisionContour] = []
     var horizonAngle: Double?
     var attentionRegions: [FlowVisionRect] = []
     var objectnessRegions: [FlowVisionRect] = []

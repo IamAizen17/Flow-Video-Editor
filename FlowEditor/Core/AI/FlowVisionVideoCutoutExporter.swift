@@ -22,7 +22,7 @@ enum FlowVisionVideoExportError: LocalizedError {
         case .missingVideoTrack: return "The selected file does not contain a video track."
         case .unsupportedAlphaCodec: return "This device cannot encode transparent HEVC video."
         case .unsupportedAudioPassthrough: return "The source audio format cannot be preserved in this transparent export. The original video is unchanged."
-        case .audioAppend(let reason): return "FLOW could not preserve the source audio: \\(reason)"
+        case .audioAppend(let reason): return "FLOW could not preserve the source audio: \(reason)"
         case .readerSetup(let reason): return "Could not read the source video: \(reason)"
         case .writerSetup(let reason): return "Could not prepare the transparent video export: \(reason)"
         case .frameProcessing: return "Apple Vision could not create a person mask for a video frame."
