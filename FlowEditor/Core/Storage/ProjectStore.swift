@@ -1,5 +1,19 @@
 import Foundation
+import ImageIO
 import SwiftUI
+
+
+enum FlowAIProjectMediaError: LocalizedError {
+    case unsupportedFile
+    case projectUnavailable
+
+    var errorDescription: String? {
+        switch self {
+        case .unsupportedFile: return "This AI result file type cannot be added to a FLOW project."
+        case .projectUnavailable: return "The selected FLOW project is no longer available."
+        }
+    }
+}
 
 @MainActor
 final class ProjectStore: ObservableObject {
@@ -356,6 +370,64 @@ final class ProjectStore: ObservableObject {
             projects.insert(project, at: 0)
         }
         projects.sort { $0.modifiedAt > $1.modifiedAt }
+    }
+
+
+    /// Adds a generated AI result to the project's media bin without creating a timeline clip.
+    func addGeneratedMedia(from sourceURL: URL, to project: EditorProject) async throws -> EditorProject {
+        let allowedExtensions: Set<String> = ["png", "jpg", "jpeg", "heic", "tif", "tiff", "mov", "mp4", "m4v", "json", "csv"]
+        let fileExtension = sourceURL.pathExtension.lowercased()
+        guard allowedExtensions.contains(fileExtension),
+              FileManager.default.fileExists(atPath: sourceURL.path) else {
+            throw FlowAIProjectMediaError.unsupportedFile
+        }
+        guard projects.contains(where: { $0.id == project.id }) else {
+            throw FlowAIProjectMediaError.projectUnavailable
+        }
+
+        let directory = try repository.mediaDirectory(for: project.id)
+        let filename = "\(UUID().uuidString).\(fileExtension)"
+        let destination = directory.appendingPathComponent(filename)
+        try FileManager.default.copyItem(at: sourceURL, to: destination)
+
+        let kind: MediaKind
+        switch fileExtension {
+        case "png", "jpg", "jpeg", "heic", "tif", "tiff": kind = .image
+        case "mov", "mp4", "m4v": kind = .video
+        default: kind = .unknown
+        }
+
+        let dimensions: (Int?, Int?)
+        if kind == .image,
+           let source = CGImageSourceCreateWithURL(destination as CFURL, nil),
+           let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] {
+            dimensions = (
+                (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
+                (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue
+            )
+        } else {
+            dimensions = (nil, nil)
+        }
+
+        let asset = MediaAsset(
+            originalName: sourceURL.lastPathComponent,
+            relativePath: "Media/\(filename)",
+            kind: kind,
+            pixelWidth: dimensions.0,
+            pixelHeight: dimensions.1
+        )
+        var updated = project
+        updated.media.append(asset)
+        updated.modifiedAt = Date()
+        do {
+            try await repository.save(updated)
+            updateSavedProject(updated)
+            lastError = nil
+            return updated
+        } catch {
+            try? FileManager.default.removeItem(at: destination)
+            throw error
+        }
     }
 
     func importMedia(
