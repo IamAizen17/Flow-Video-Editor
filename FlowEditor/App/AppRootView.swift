@@ -9,7 +9,7 @@ struct AppRootView: View {
     @AppStorage("flow.theme.background") private var customThemeBackground = "#090B0F"
     @AppStorage("flow.theme.surface") private var customThemeSurface = "#10141B"
     @AppStorage("flow.theme.elevated") private var customThemeElevated = "#171D26"
-    @AppStorage("flow.theme.accent") private var customThemeAccent = "#3185FF"
+    @AppStorage("flow.theme.accent") private var customThemeAccent = "#FF5A79"
     @State private var selectedSection: AppSection = .home
     @State private var showingNewProject = false
     @State private var activeProject: EditorProject?
