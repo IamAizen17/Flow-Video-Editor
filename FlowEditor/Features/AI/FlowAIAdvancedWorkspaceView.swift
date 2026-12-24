@@ -30,6 +30,7 @@ private enum FlowAIAdvancedTool: String, CaseIterable, Identifiable {
 
 struct FlowAIAdvancedWorkspaceView: View {
     let retryRecord: FlowAIActivityRecord? = nil
+    let onCompleted: () -> Void = {}
     @EnvironmentObject private var projectStore: ProjectStore
     @Environment(\.dismiss) private var dismiss
     @State private var tool: FlowAIAdvancedTool = .opticalFlow
@@ -55,6 +56,7 @@ struct FlowAIAdvancedWorkspaceView: View {
     @State private var liveRecognizedItems: [String] = []
     @State private var personInstances: [UIImage] = []
     @State private var selectedPersonIndices: Set<Int> = []
+    @State private var opticalFlowVectors: [FlowVisionMotionVector] = []
     @State private var seedX = 0.2
     @State private var seedY = 0.2
     @State private var seedWidth = 0.4
@@ -84,6 +86,9 @@ struct FlowAIAdvancedWorkspaceView: View {
                     if let firstImage { imagePreview(firstImage, title: "REFERENCE / SOURCE") }
                     if let secondImage { imagePreview(secondImage, title: "TARGET IMAGE") }
                     if !personInstances.isEmpty { personChooser }
+                    if tool == .opticalFlow, let secondImage, !opticalFlowVectors.isEmpty {
+                        FlowOpticalFlowPreview(image: secondImage, vectors: opticalFlowVectors)
+                    }
                     if let outputText { resultPanel(outputText) }
                     if let outputURL { outputActions(outputURL) }
                     if isProcessing {
@@ -426,6 +431,7 @@ struct FlowAIAdvancedWorkspaceView: View {
                 case .opticalFlow:
                     guard let a = firstImage?.cgImage, let b = secondImage?.cgImage else { throw FlowVisionEngineError.unsupportedImage }
                     let vectors = try await engine.sampleOpticalFlow(from: a, to: b)
+                    await MainActor.run { opticalFlowVectors = vectors }
                     url = try FlowAIExportService.writeJSON(vectors, name: "FLOW-Optical-Flow")
                     let average = vectors.isEmpty ? 0 : vectors.reduce(0) { $0 + $1.magnitude } / Double(vectors.count)
                     summary = "\(vectors.count) sampled motion vectors. Mean magnitude: \(String(format: "%.4f", average))."
@@ -500,6 +506,7 @@ struct FlowAIAdvancedWorkspaceView: View {
                     outputText = summary
                     statusMessage = "Analysis complete. Source media was not changed."
                     isProcessing = false
+                    onCompleted()
                 }
             } catch {
                 let primarySource = needsVideo ? videoURL : firstSourceURL
@@ -517,6 +524,7 @@ struct FlowAIAdvancedWorkspaceView: View {
                 await MainActor.run {
                     errorMessage = error.localizedDescription
                     isProcessing = false
+                    onCompleted()
                 }
             }
         }
@@ -532,6 +540,7 @@ struct FlowAIAdvancedWorkspaceView: View {
             outputURL = urls.first
             outputText = "\(urls.count) selected person cutout(s) exported as transparent PNG files."
             statusMessage = "Selected people are ready to save, share or add to a project."
+            onCompleted()
             Task {
                 try? await history.append(FlowAIActivityRecord(
                     toolID: "advanced.personInstances",
@@ -655,6 +664,7 @@ struct FlowAIAdvancedWorkspaceView: View {
         statusMessage = nil
         personInstances = []
         selectedPersonIndices = []
+        opticalFlowVectors = []
     }
 }
 
@@ -725,5 +735,51 @@ private struct FlowLiveDataScannerView: UIViewControllerRepresentable {
             }
             DispatchQueue.main.async { self.onRecognized(values) }
         }
+    }
+}
+
+
+private struct FlowOpticalFlowPreview: View {
+    let image: UIImage
+    let vectors: [FlowVisionMotionVector]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("MOTION VECTOR FIELD")
+                .font(.system(size: 8, weight: .bold, design: .monospaced))
+                .foregroundStyle(FlowTheme.secondaryText)
+            GeometryReader { geometry in
+                ZStack {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                    Canvas { context, size in
+                        let maxX = Double(max(vectors.map(\.x).max() ?? 1, 1))
+                        let maxY = Double(max(vectors.map(\.y).max() ?? 1, 1))
+                        for vector in vectors {
+                            let start = CGPoint(
+                                x: Double(vector.x) / maxX * size.width,
+                                y: Double(vector.y) / maxY * size.height
+                            )
+                            let end = CGPoint(
+                                x: start.x + vector.dx * 0.6,
+                                y: start.y + vector.dy * 0.6
+                            )
+                            var path = Path()
+                            path.move(to: start)
+                            path.addLine(to: end)
+                            context.stroke(path, with: .color(FlowTheme.accent), lineWidth: 1.1)
+                        }
+                    }
+                }
+                .frame(width: geometry.size.width, height: geometry.size.height)
+            }
+            .aspectRatio(image.size.width / max(image.size.height, 1), contentMode: .fit)
+            Text("\(vectors.count) sampled vectors. Longer lines indicate greater pixel displacement.")
+                .font(.system(size: 8))
+                .foregroundStyle(FlowTheme.secondaryText)
+        }
+        .padding(10)
+        .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 9))
     }
 }

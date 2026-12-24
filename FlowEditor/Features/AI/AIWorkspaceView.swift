@@ -157,8 +157,10 @@ struct AIWorkspaceView: View {
                 }
                 .presentationDetents([.medium, .large])
             case .advanced(let record):
-                FlowAIAdvancedWorkspaceView(retryRecord: record)
-                    .presentationDetents([.large])
+                FlowAIAdvancedWorkspaceView(retryRecord: record) {
+                    Task { await reloadHistory() }
+                }
+                .presentationDetents([.large])
             }
         }
         .presentationDragIndicator(.visible)
