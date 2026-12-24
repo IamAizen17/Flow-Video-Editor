@@ -231,6 +231,10 @@ struct TimelinePanel: View {
                     .frame(width: 1.5, height: max(geometry.size.height - 47, 1))
                     .shadow(color: FlowTheme.accent.opacity(0.35), radius: 3)
                     .offset(x: labelWidth + playheadPositionX(in: layout), y: 47)
+                    .accessibilityElement()
+                    .accessibilityLabel("Timeline playhead")
+                    .accessibilityValue(TimelineTimebase.timecode(for: playbackState.frame, frameRate: frameRate))
+                    .accessibilityIdentifier("editor.timeline.playhead")
                     .allowsHitTesting(false)
             }
             .overlay(alignment: .topLeading) {
@@ -461,6 +465,9 @@ struct TimelinePanel: View {
                     }
                 }
                 .frame(width: layout.laneWidth, height: EditorWorkspaceLayoutMetrics.timelineRulerHeight)
+                .accessibilityElement()
+                .accessibilityLabel("Timeline ruler")
+                .accessibilityIdentifier("editor.timeline.rulerLane")
 
                 ForEach(markers) { marker in
                     let markerColor = markerTint(marker.color)
