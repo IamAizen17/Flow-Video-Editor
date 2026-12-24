@@ -115,13 +115,15 @@ struct FlowCompactIconButton: View {
 }
 
 struct FlowEditorControlButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
     var pressedScale: CGFloat = 0.94
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? pressedScale : 1)
-            .opacity(configuration.isPressed ? 0.82 : 1)
+            .scaleEffect(isEnabled && configuration.isPressed ? pressedScale : 1)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.82 : 1) : 0.48)
             .animation(.snappy(duration: 0.16), value: configuration.isPressed)
+            .animation(.easeOut(duration: 0.12), value: isEnabled)
     }
 }
 
