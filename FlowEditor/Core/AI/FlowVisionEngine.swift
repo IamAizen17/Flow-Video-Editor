@@ -81,7 +81,7 @@ actor FlowVisionEngine {
         return UIImage(cgImage: rendered, scale: image.scale, orientation: .up)
     }
 
-    func analyzeImage(_ image: UIImage, modules: Set<FlowVisionAnalysisModule> = .all) throws -> FlowVisionAnalysisResult {
+    func analyzeImage(_ image: UIImage, modules: Set<FlowVisionAnalysisModule> = FlowVisionAnalysisModule.all) throws -> FlowVisionAnalysisResult {
         guard let cgImage = image.cgImage else { throw FlowVisionEngineError.unsupportedImage }
         let orientation = Self.cgOrientation(for: image.imageOrientation)
         let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
@@ -126,11 +126,6 @@ actor FlowVisionEngine {
                     yaw: face.yaw.map { Double(truncating: $0) }
                 )
             }
-        }
-
-        if modules.contains(.faces) {
-            let faceRequest = VNDetectFaceLandmarksRequest()
-            try handler.perform([faceRequest])
             let faceQualityRequest = VNDetectFaceCaptureQualityRequest()
             faceQualityRequest.inputFaceObservations = faceRequest.results ?? []
             if !(faceRequest.results ?? []).isEmpty {
@@ -233,13 +228,6 @@ actor FlowVisionEngine {
             }
         }
 
-        let faceQualityRequest = VNDetectFaceCaptureQualityRequest()
-        faceQualityRequest.inputFaceObservations = faceRequest.results ?? []
-        if !(faceRequest.results ?? []).isEmpty {
-            try handler.perform([faceQualityRequest])
-            result.faceCaptureQuality = (faceQualityRequest.results ?? []).compactMap { $0.faceCaptureQuality.map { Double($0) } }
-        }
-
         if modules.contains(.saliency) {
             let attentionRequest = VNGenerateAttentionBasedSaliencyImageRequest()
             try handler.perform([attentionRequest])
@@ -261,7 +249,7 @@ actor FlowVisionEngine {
         return result
     }
 
-    func analyzeVideo(at url: URL, framesPerSecond: Double = 1, maximumFrames: Int = 180) async throws -> FlowVisionVideoReport {
+    func analyzeVideo(at url: URL, framesPerSecond: Double = 1, maximumFrames: Int = 180, modules: Set<FlowVisionAnalysisModule> = FlowVisionAnalysisModule.all) async throws -> FlowVisionVideoReport {
         guard framesPerSecond.isFinite, (0.1...5).contains(framesPerSecond), (1...180).contains(maximumFrames) else {
             throw FlowVisionEngineError.invalidVideo
         }
@@ -281,7 +269,7 @@ actor FlowVisionEngine {
             let time = min(Double(index) / framesPerSecond, max(seconds - 0.001, 0))
             let cgImage = try generator.copyCGImage(at: CMTime(seconds: time, preferredTimescale: 600), actualTime: nil)
             let frame = UIImage(cgImage: cgImage)
-            let analysis = try analyzeImage(frame)
+            let analysis = try analyzeImage(frame, modules: modules)
             frames.append(FlowVisionVideoFrameResult(frameIndex: index, timeSeconds: time, analysis: analysis))
         }
         guard !frames.isEmpty else { throw FlowVisionEngineError.noFrames }
