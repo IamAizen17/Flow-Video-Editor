@@ -142,6 +142,97 @@ struct SettingsView: View {
                     }
                 }
 
+                section("APP CUSTOMIZATION", "Personalize typography, interface spacing, colours and motion.") {
+                    settingRow("Interface Font", detail: "Choose an installed iOS font family") {
+                        Picker("Interface Font", selection: $interfaceFontFamily) {
+                            Text("System").tag("System")
+                            ForEach(UIFont.familyNames.sorted(), id: \.self) { family in
+                                Text(family).tag(UIFont.fontNames(forFamilyName: family).first ?? family)
+                            }
+                        }
+                        .labelsHidden()
+                        .tint(FlowTheme.accent)
+                        .frame(maxWidth: 170)
+                    }
+                    Text("The selected font is used by inherited interface text and shared typography styles. Technical labels retain their monospaced typeface.")
+                        .font(.system(size: 9))
+                        .foregroundStyle(FlowTheme.secondaryText)
+                    divider
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text("Text Size").font(.system(size: 11, weight: .semibold)).foregroundStyle(FlowTheme.primaryText)
+                            Spacer()
+                            Text("\(Int(interfaceFontScale * 100))%")
+                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(FlowTheme.accent)
+                        }
+                        Slider(value: $interfaceFontScale, in: 0.85...1.25, step: 0.05)
+                            .tint(FlowTheme.accent)
+                        HStack {
+                            Text("Smaller").font(.system(size: 9)).foregroundStyle(FlowTheme.subtleText)
+                            Spacer()
+                            Text("Larger").font(.system(size: 9)).foregroundStyle(FlowTheme.subtleText)
+                        }
+                        Text("Aa  Flow Editor").font(FlowTheme.interfaceFont(size: 18, weight: .semibold))
+                            .foregroundStyle(FlowTheme.primaryText)
+                            .padding(.vertical, 5)
+                    }
+                    divider
+                    settingRow("Interface Density", detail: "Adjust spacing in shared interface components") {
+                        Picker("Interface Density", selection: $interfaceDensity) {
+                            Text("Comfortable").tag("Comfortable")
+                            Text("Compact").tag("Compact")
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .frame(width: 150)
+                    }
+                    divider
+                    settingRow("Accent Preset", detail: "Change the app-wide highlight colour") {
+                        Picker("Accent Preset", selection: $customizationAccent) {
+                            Text("Flow Pink").tag("#FF5A79")
+                            Text("Violet").tag("#A78BFA")
+                            Text("Blue").tag("#5B9CFF")
+                            Text("Orange").tag("#FF9B54")
+                            Text("Mint").tag("#56D6B0")
+                        }
+                        .labelsHidden()
+                        .tint(FlowTheme.accent)
+                        .frame(maxWidth: 135)
+                    }
+                    FlowColorPicker(title: "Custom accent colour", hex: $customizationAccent)
+                    divider
+                    Toggle(isOn: $reduceMotion) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Reduce Interface Motion").font(.system(size: 11, weight: .semibold)).foregroundStyle(FlowTheme.primaryText)
+                            Text("Reduce decorative transitions and continuous interface animations.")
+                                .font(.system(size: 9)).foregroundStyle(FlowTheme.secondaryText)
+                        }
+                    }
+                    .tint(FlowTheme.accent)
+                    divider
+                    Toggle(isOn: $interfaceHaptics) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Interface Haptics").font(.system(size: 11, weight: .semibold)).foregroundStyle(FlowTheme.primaryText)
+                            Text("Allow supported controls to provide tactile feedback.")
+                                .font(.system(size: 9)).foregroundStyle(FlowTheme.secondaryText)
+                        }
+                    }
+                    .tint(FlowTheme.accent)
+                    divider
+                    Button(role: .destructive) {
+                        interfaceFontFamily = "System"
+                        interfaceFontScale = 1.0
+                        interfaceDensity = "Comfortable"
+                        customizationAccent = "#FF5A79"
+                        reduceMotion = false
+                        interfaceHaptics = true
+                    } label: {
+                        actionRow("Reset App Customization", detail: "Restore default font, size, spacing and accent", symbol: "arrow.counterclockwise")
+                    }
+                    .buttonStyle(.plain)
+                }
+
                 section("EDITOR BEHAVIOR", "Timeline interaction, language and feedback preferences.") {
                     Toggle(isOn: $showAllLayersWhenSelected) {
                         VStack(alignment: .leading, spacing: 3) {
