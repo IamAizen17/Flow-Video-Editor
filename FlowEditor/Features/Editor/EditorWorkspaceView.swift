@@ -1883,7 +1883,10 @@ struct EditorWorkspaceView: View {
                 Button { ungroupSelectedLayers() } label: { Label("Ungroup", systemImage: "square.stack.3d.down.right") }
                     .disabled(selectedTimelineLayer?.source != .group)
             } label: {
-                Image(systemName: "point.3.connected.trianglepath.dotted").frame(width: 31, height: 34)
+                Image(systemName: "point.3.connected.trianglepath.dotted")
+                    .font(.system(size: 13, weight: .semibold))
+                    .frame(width: 36, height: 36)
+                    .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             }
             .accessibilityLabel("Parenting")
             FlowCompactIconButton(symbol: "trash", accessibilityLabel: "Delete layer", isDestructive: true, size: 36) {
