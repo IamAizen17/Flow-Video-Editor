@@ -116,7 +116,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - [~] **FLOW-P1-002** Define playback-follow transitions for play, pause, resume, end-of-composition, buffering, and app interruption.
 - [~] **FLOW-P1-003** Suspend auto-follow during direct user pan/zoom and resume according to a deterministic policy.
 - [~] **FLOW-P1-004** Implement frame-accurate ruler tap and drag scrubbing.
-- [~] **FLOW-P1-005** Implement horizontal timeline pan with correct bounds and bounded inertial settling.
+- [~] **FLOW-P1-005** Implement horizontal timeline pan with composition-duration bounds, edge-aware auto-scroll, and bounded inertial settling.
 - [~] **FLOW-P1-006** Implement pinch zoom around the gesture centroid while preserving the time under the fingers.
 - [~] **FLOW-P1-007** Implement two-finger timeline navigation where supported by the reference.
 - [~] **FLOW-P1-008** Implement frame stepping and validated direct timecode/frame entry.

@@ -216,7 +216,7 @@ struct TimelinePanel: View {
                                     _ = viewportPanTransaction.begin(with: viewport)
                                 }
                                 let delta = value.translation.width - panLastTranslation
-                                viewport.pan(horizontalPoints: Double(delta))
+                                viewport.pan(horizontalPoints: Double(delta), duration: duration)
                                 viewportPanTransaction.updatePreview(viewport)
                                 panLastTranslation = value.translation.width
                                 onScrub(viewport.centerTime)
@@ -227,7 +227,7 @@ struct TimelinePanel: View {
                                     let momentum = min(max(projectedMomentum, -96), 96)
                                     if abs(momentum) >= 3 {
                                         withAnimation(.easeOut(duration: 0.18)) {
-                                            viewport.pan(horizontalPoints: Double(momentum))
+                                            viewport.pan(horizontalPoints: Double(momentum), duration: duration)
                                         }
                                         viewportPanTransaction.updatePreview(viewport)
                                         onScrub(viewport.centerTime)
@@ -372,7 +372,8 @@ struct TimelinePanel: View {
             leadingInset: Double(labelWidth),
             trailingInset: Double(reorderControlWidth),
             isPlaybackActive: playbackState.isPlaying,
-            frameRate: frameRate
+            frameRate: frameRate,
+            duration: duration
         ))
         .background(FlowTheme.background)
         .accessibilityElement(children: .contain)
@@ -544,7 +545,7 @@ struct TimelinePanel: View {
                                       let startFrame = markerDragStartFrame,
                                       let startX = markerDragStartX else { return }
                                 let pointerX = startX + value.translation.width
-                                viewport.autoScroll(pointerX: Double(pointerX))
+                                viewport.autoScroll(pointerX: Double(pointerX), duration: duration)
                                 let currentLayout = TimelineCoordinateSpace(
                                     viewport: viewport,
                                     laneWidth: layout.laneWidth,
@@ -1789,6 +1790,7 @@ private struct TimelinePinchZoomModifier: ViewModifier {
     let trailingInset: Double
     let isPlaybackActive: Bool
     let frameRate: Int
+    let duration: Double
     @State private var lastMagnification: CGFloat?
     @State private var pinchViewportSnapshot: TimelineViewportModel?
     @GestureState private var isMagnifying = false
@@ -1819,7 +1821,7 @@ private struct TimelinePinchZoomModifier: ViewModifier {
                             let anchorX = keepPlayheadCentered
                                 ? viewport.laneWidth / 2
                                 : Double(value.startAnchor.x) * panelWidth - leadingInset
-                            viewport.zoom(by: Double(magnification / max(previous, 0.01)), anchorX: anchorX)
+                            viewport.zoom(by: Double(magnification / max(previous, 0.01)), anchorX: anchorX, duration: duration)
                             if keepPlayheadCentered {
                                 viewport.setFollowMode(.centered, frameRate: frameRate)
                             }
@@ -1843,7 +1845,8 @@ private struct TimelinePinchZoomModifier: ViewModifier {
                 TimelinePinchZoomRecognizer(
                     viewport: $viewport,
                     interactionController: $interactionController,
-                    leadingInset: leadingInset
+                    leadingInset: leadingInset,
+                    duration: duration
                 )
                 .allowsHitTesting(false)
             }
@@ -1855,9 +1858,10 @@ private struct TimelinePinchZoomRecognizer: UIViewRepresentable {
     @Binding var viewport: TimelineViewportModel
     @Binding var interactionController: TimelineInteractionController
     let leadingInset: Double
+    let duration: Double
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(viewport: $viewport, interactionController: $interactionController, leadingInset: leadingInset)
+        Coordinator(viewport: $viewport, interactionController: $interactionController, leadingInset: leadingInset, duration: duration)
     }
 
     func makeUIView(context: Context) -> UIView {
@@ -1875,6 +1879,7 @@ private struct TimelinePinchZoomRecognizer: UIViewRepresentable {
         context.coordinator.viewport = $viewport
         context.coordinator.interactionController = $interactionController
         context.coordinator.leadingInset = leadingInset
+        context.coordinator.duration = duration
         context.coordinator.surfaceView = uiView
         context.coordinator.attachRecognizer()
     }
@@ -1887,6 +1892,7 @@ private struct TimelinePinchZoomRecognizer: UIViewRepresentable {
         var viewport: Binding<TimelineViewportModel>
         var interactionController: Binding<TimelineInteractionController>
         var leadingInset: Double
+        var duration: Double
         weak var surfaceView: UIView?
         weak var recognizerHost: UIView?
         private var pinchRecognizer: UIPinchGestureRecognizer?
@@ -1897,11 +1903,13 @@ private struct TimelinePinchZoomRecognizer: UIViewRepresentable {
         init(
             viewport: Binding<TimelineViewportModel>,
             interactionController: Binding<TimelineInteractionController>,
-            leadingInset: Double
+            leadingInset: Double,
+            duration: Double
         ) {
             self.viewport = viewport
             self.interactionController = interactionController
             self.leadingInset = leadingInset
+            self.duration = duration
         }
 
         func attachRecognizer() {
@@ -1961,7 +1969,7 @@ private struct TimelinePinchZoomRecognizer: UIViewRepresentable {
                 let factor = currentScale / max(previousScale, 0.01)
                 previousScale = currentScale
                 let location = recognizer.location(in: surfaceView)
-                viewport.wrappedValue.zoom(by: Double(factor), anchorX: Double(location.x) - leadingInset)
+                viewport.wrappedValue.zoom(by: Double(factor), anchorX: Double(location.x) - leadingInset, duration: duration)
             case .ended:
                 if acquiredGesture {
                     _ = interactionController.wrappedValue.commit(.pinchZoom)
@@ -1996,9 +2004,10 @@ private struct TimelinePinchZoomRecognizer: UIViewRepresentable {
 private struct TimelineTwoFingerPanRecognizer: UIViewRepresentable {
     @Binding var viewport: TimelineViewportModel
     @Binding var interactionController: TimelineInteractionController
+    let duration: Double
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(viewport: $viewport, interactionController: $interactionController)
+        Coordinator(viewport: $viewport, interactionController: $interactionController, duration: duration)
     }
 
     func makeUIView(context: Context) -> UIView {
@@ -2013,6 +2022,7 @@ private struct TimelineTwoFingerPanRecognizer: UIViewRepresentable {
     func updateUIView(_ uiView: UIView, context: Context) {
         context.coordinator.viewport = $viewport
         context.coordinator.interactionController = $interactionController
+        context.coordinator.duration = duration
         context.coordinator.surfaceView = uiView
         context.coordinator.attachRecognizer()
     }
@@ -2024,6 +2034,7 @@ private struct TimelineTwoFingerPanRecognizer: UIViewRepresentable {
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var viewport: Binding<TimelineViewportModel>
         var interactionController: Binding<TimelineInteractionController>
+        var duration: Double
         weak var surfaceView: UIView?
         weak var recognizerHost: UIView?
         private var panRecognizer: UIPanGestureRecognizer?
@@ -2031,9 +2042,10 @@ private struct TimelineTwoFingerPanRecognizer: UIViewRepresentable {
         private var snapshot: TimelineViewportModel?
         private var ownsGesture = false
 
-        init(viewport: Binding<TimelineViewportModel>, interactionController: Binding<TimelineInteractionController>) {
+        init(viewport: Binding<TimelineViewportModel>, interactionController: Binding<TimelineInteractionController>, duration: Double) {
             self.viewport = viewport
             self.interactionController = interactionController
+            self.duration = duration
         }
 
         func attachRecognizer() {
@@ -2086,7 +2098,7 @@ private struct TimelineTwoFingerPanRecognizer: UIViewRepresentable {
                 let translation = recognizer.translation(in: recognizer.view).x
                 let delta = translation - previousTranslation
                 previousTranslation = translation
-                viewport.wrappedValue.pan(horizontalPoints: Double(delta))
+                viewport.wrappedValue.pan(horizontalPoints: Double(delta), duration: duration)
             case .ended:
                 if ownsGesture { _ = interactionController.wrappedValue.commit(.twoFingerPan) }
                 clearGesture()

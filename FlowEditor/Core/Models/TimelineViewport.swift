@@ -60,14 +60,15 @@ struct TimelineViewportModel: Equatable {
         clampToDuration(duration)
     }
 
-    mutating func pan(horizontalPoints: Double) {
+    mutating func pan(horizontalPoints: Double, duration: Double? = nil) {
         guard horizontalPoints.isFinite, horizontalPoints != 0 else { return }
         followMode = .off
         setOffset(offset - horizontalPoints / max(pointsPerSecond, 0.001))
+        if let duration { clampToDuration(duration) }
         FlowTimelineDiagnostics.event("ViewportPan", detail: "offset=\(offset) delta=\(horizontalPoints)")
     }
 
-    mutating func zoom(by factor: Double, anchorX: Double) {
+    mutating func zoom(by factor: Double, anchorX: Double, duration: Double? = nil) {
         guard factor.isFinite, factor > 0, anchorX.isFinite else { return }
         let oldScale = zoomScale
         let newScale = Self.clampedZoom(oldScale * factor)
@@ -77,6 +78,7 @@ struct TimelineViewportModel: Equatable {
         zoomScale = newScale
         setOffset(anchoredTime - anchor / max(pointsPerSecond, 0.001))
         followMode = .off
+        if let duration { clampToDuration(duration) }
         FlowTimelineDiagnostics.event("ViewportZoom", detail: "scale=\(zoomScale) anchorX=\(anchor) anchorTime=\(anchoredTime)")
     }
 
@@ -127,15 +129,20 @@ struct TimelineViewportModel: Equatable {
         stepFrames(overflow ? (amount >= 0 ? Int.max : Int.min) : delta)
     }
 
-    mutating func autoScroll(pointerX: Double, edgeMargin: Double = 28, maximumStep: Double = 18) {
+    mutating func autoScroll(
+        pointerX: Double,
+        edgeMargin: Double = 28,
+        maximumStep: Double = 18,
+        duration: Double? = nil
+    ) {
         guard pointerX.isFinite, edgeMargin.isFinite, maximumStep.isFinite,
               laneWidth > edgeMargin * 2, edgeMargin > 0 else { return }
         if pointerX < edgeMargin {
             let strength = min(max((edgeMargin - pointerX) / edgeMargin, 0), 1)
-            pan(horizontalPoints: maximumStep * strength)
+            pan(horizontalPoints: maximumStep * strength, duration: duration)
         } else if pointerX > laneWidth - edgeMargin {
             let strength = min(max((pointerX - (laneWidth - edgeMargin)) / edgeMargin, 0), 1)
-            pan(horizontalPoints: -maximumStep * strength)
+            pan(horizontalPoints: -maximumStep * strength, duration: duration)
         }
     }
 
