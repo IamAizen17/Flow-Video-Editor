@@ -29,6 +29,7 @@ struct TimelinePanel: View {
     var magneticTimelineEnabled: Bool = true
     var showKeyframeTracks: Bool = false
     var markers: [TimelineMarker] = []
+    var selectedMarkerID: UUID?
     var keyframes: [TimelineKeyframe] = []
     var layerKeyframes: [UUID: [TimelineKeyframe]] = [:]
     var waveforms: [UUID: AudioWaveformData] = [:]
@@ -504,11 +505,16 @@ struct TimelinePanel: View {
                     } label: {
                         VStack(spacing: 0) {
                             Image(systemName: "flag.fill")
-                                .font(.system(size: 8, weight: .bold))
-                                .foregroundStyle(markerColor)
-                                .padding(3)
-                                .background(FlowTheme.surface, in: Circle())
-                                .overlay(Circle().stroke(markerColor.opacity(0.8), lineWidth: 0.8))
+                                .font(.system(size: selectedMarkerID == marker.id ? 9 : 8, weight: .bold))
+                                .foregroundStyle(selectedMarkerID == marker.id ? FlowTheme.background : markerColor)
+                                .padding(4)
+                                .background(selectedMarkerID == marker.id ? markerColor : FlowTheme.surface, in: Circle())
+                                .overlay {
+                                    Circle().stroke(
+                                        selectedMarkerID == marker.id ? FlowTheme.accent : markerColor.opacity(0.8),
+                                        lineWidth: selectedMarkerID == marker.id ? 1.4 : 0.8
+                                    )
+                                }
                             Rectangle().fill(markerColor.opacity(0.9)).frame(width: 1, height: 8)
                         }
                         .frame(width: EditorWorkspaceLayoutMetrics.timelineMarkerWidth, height: EditorWorkspaceLayoutMetrics.timelineMarkerHeight)
@@ -516,6 +522,8 @@ struct TimelinePanel: View {
                     }
                     .buttonStyle(FlowEditorControlButtonStyle())
                     .accessibilityLabel("Marker at frame \(marker.frame), \(TimelineTimebase.timecode(for: marker.frame, frameRate: frameRate)). Drag to move.")
+                    .accessibilityValue(selectedMarkerID == marker.id ? "Selected" : "Not selected")
+                    .accessibilityAddTraits(selectedMarkerID == marker.id ? .isSelected : [])
                     .simultaneousGesture(
                         DragGesture(minimumDistance: 4)
                             .updating($isMarkerMoveGestureActive) { _, state, _ in state = true }

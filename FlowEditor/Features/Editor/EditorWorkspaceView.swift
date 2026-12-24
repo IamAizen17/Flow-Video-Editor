@@ -151,6 +151,7 @@ struct EditorWorkspaceView: View {
     @State private var copiedStyleColor: String?
     @State private var editingMarker: TimelineMarker?
     @State private var markerClipboard: TimelineMarker?
+    @State private var selectedTimelineMarkerID: UUID?
 
     @State private var layerHidden = false
     @State private var showKeyframeTracks = false
@@ -2302,8 +2303,14 @@ struct EditorWorkspaceView: View {
             onSetAudioMuted: setTimelineAudioMuted,
             layerStartFrames: timelineLayerStartFrames,
             layerParentIDs: timelineLayerParentIDs,
-            onSelectMarker: { marker in editingMarker = marker },
-            onMoveMarker: moveTimelineMarker,
+            onSelectMarker: { marker in
+                selectedTimelineMarkerID = marker.id
+                editingMarker = marker
+            },
+            onMoveMarker: { id, frame in
+                selectedTimelineMarkerID = id
+                moveTimelineMarker(id, to: frame)
+            },
             onCommitMarkerMove: {
                 commitPendingHistoryTransaction()
                 store.save(project)
@@ -2312,6 +2319,7 @@ struct EditorWorkspaceView: View {
             magneticTimelineEnabled: project.editingSettings.magneticTimeline,
             showKeyframeTracks: showKeyframeTracks,
             markers: project.markers,
+            selectedMarkerID: selectedTimelineMarkerID,
             keyframes: selectedTimelineLayer?.displayKeyframes ?? [],
             layerKeyframes: (activeComposition?.layers ?? []).reduce(into: [:]) { result, layer in
                 result[layer.id] = layer.displayKeyframes
@@ -4238,8 +4246,9 @@ struct EditorWorkspaceView: View {
 
     private func addMarker() {
         beginTimelineHistoryTransaction()
-        if project.markers.contains(where: { $0.frame == currentFrame }) {
+        if let existing = project.markers.first(where: { $0.frame == currentFrame }) {
             project.markers.removeAll { $0.frame == currentFrame }
+            if selectedTimelineMarkerID == existing.id { selectedTimelineMarkerID = nil }
         } else {
             let marker = TimelineMarker(
                 frame: currentFrame,
@@ -4248,6 +4257,7 @@ struct EditorWorkspaceView: View {
             )
             project.markers.append(marker)
             project.markers.sort { $0.frame < $1.frame }
+            selectedTimelineMarkerID = marker.id
         }
         commitPendingHistoryTransaction()
         store.save(project)
@@ -4266,6 +4276,7 @@ struct EditorWorkspaceView: View {
         guard project.markers.contains(where: { $0.id == id }) else { return }
         beginTimelineHistoryTransaction()
         project.markers.removeAll { $0.id == id }
+        if selectedTimelineMarkerID == id { selectedTimelineMarkerID = nil }
         commitPendingHistoryTransaction()
         store.save(project)
     }
@@ -4286,6 +4297,7 @@ struct EditorWorkspaceView: View {
         beginTimelineHistoryTransaction()
         project.markers.append(pasted)
         project.markers.sort { $0.frame < $1.frame }
+        selectedTimelineMarkerID = pasted.id
         commitPendingHistoryTransaction()
         store.save(project)
         editingMarker = pasted
