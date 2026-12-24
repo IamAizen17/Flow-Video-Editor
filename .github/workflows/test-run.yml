@@ -74,7 +74,7 @@ jobs:
           abort "simulator build step is missing" unless build_step
           destination_guard = build_step.fetch("run").lines.find { |line| line.include?("case") && line.include?("DESTINATION_IDS") }
           abort "simulator destination guard must be safe for an empty array under set -u" unless destination_guard&.include?("${DESTINATION_IDS[*]-}")
-          smoke_test = "DESTINATION_IDS=(); candidate=simulator-1; #{destination_guard}; DESTINATION_IDS+=(\"$candidate\"); #{destination_guard}; test \"${#DESTINATION_IDS[@]}\" -eq 1"
+          smoke_test = "DESTINATION_IDS=(); check_destination() { local candidate=\"$1\"; #{destination_guard.strip}; }; check_destination simulator-1; DESTINATION_IDS+=(\"simulator-1\"); check_destination simulator-1; test \"${#DESTINATION_IDS[@]}\" -eq 1"
           _, stderr, status = Open3.capture3("bash", "-euo", "pipefail", "-c", smoke_test)
           unless status.success?
             warn "Simulator destination guard failed strict-mode smoke test: #{stderr}"
