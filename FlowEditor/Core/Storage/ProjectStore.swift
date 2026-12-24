@@ -6,11 +6,13 @@ import SwiftUI
 enum FlowAIProjectMediaError: LocalizedError {
     case unsupportedFile
     case projectUnavailable
+    case projectSaveFailed(String)
 
     var errorDescription: String? {
         switch self {
         case .unsupportedFile: return "This AI result file type cannot be added to a FLOW project."
         case .projectUnavailable: return "The selected FLOW project is no longer available."
+        case .projectSaveFailed(let reason): return "The AI result was copied, but the project could not be saved: \(reason)"
         }
     }
 }
@@ -436,10 +438,16 @@ final class ProjectStore: ObservableObject {
         updated.media.append(asset)
         updated.modifiedAt = Date()
         do {
-            try repository.save(updated)
-            updateSavedProject(updated)
             lastError = nil
-            return updated
+            save(updated)
+            await flushPendingSaves(updated)
+            if let persistenceError = lastError {
+                throw FlowAIProjectMediaError.projectSaveFailed(persistenceError)
+            }
+            guard let savedProject = projects.first(where: { $0.id == updated.id }) else {
+                throw FlowAIProjectMediaError.projectUnavailable
+            }
+            return savedProject
         } catch {
             try? FileManager.default.removeItem(at: destination)
             throw error
