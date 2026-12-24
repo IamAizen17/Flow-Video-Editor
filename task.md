@@ -7,7 +7,7 @@
 > **Design direction:** Alight Motion's layer-first mobile workflow and observable interaction patterns, expressed through Flow's own visual identity and native components.
 > **Rule:** Match documented behaviour. Where the research does not establish exact dimensions or gestures, capture the current reference app before deciding. Never invent parity.
 >
-> **Status:** P0 implementation is in progress. Previous workspace/timeline changes are baseline work, not accepted as complete until their CI and device verification gates pass.
+> **Status:** P0 workspace has been device-tested and accepted by the user. Formal CI/reference verification remains pending where indicated; P1 implementation is in progress.
 
 **Checklist states:** [ ] not started; [~] implemented, verification pending; [x] verified.
 
