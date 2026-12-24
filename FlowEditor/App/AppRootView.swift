@@ -245,10 +245,12 @@ private struct AIFeaturesView: View {
 private struct FlowBrandHeader: View {
     var body: some View {
         HStack(spacing: 9) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(FlowTheme.accent).frame(width: 30, height: 30)
-                Text("F").font(.system(size: 17, weight: .black, design: .rounded)).foregroundStyle(.white)
-            }
+            Image("FlowIcon")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 30, height: 30)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text("FLOW").font(.custom("AvenirNext-DemiBold", size: 15)).tracking(2.1).foregroundStyle(FlowTheme.primaryText)
                 Text("VIDEO EDITOR").font(.system(size: 8, weight: .semibold, design: .monospaced)).tracking(1.2).foregroundStyle(FlowTheme.secondaryText)
