@@ -4,6 +4,7 @@ import XCTest
 final class EditorWorkspaceScreenshotTests: XCTestCase {
     func testWorkspaceFitsPortraitAndLandscapeAndCapturesScreenshots() throws {
         let app = XCUIApplication()
+        defer { XCUIDevice.shared.orientation = .portrait }
         app.launchArguments = ["-flow.onboarding.completed", "YES", "-flow.customization.reduceMotion", "YES"]
         app.launch()
 
@@ -50,7 +51,7 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         let bottomDock = element("editor.bottomDock", in: app)
 
         XCTAssertTrue(header.waitForExistence(timeout: 10), "The editor header is missing.")
-                XCTAssertTrue(preview.waitForExistence(timeout: 25), "The editor preview did not load.")
+        XCTAssertTrue(preview.waitForExistence(timeout: 25), "The editor preview did not load.")
         XCTAssertTrue(composition.waitForExistence(timeout: 10), "The composition surface is missing.")
         assertCompositionCentered(composition, within: preview)
         XCTAssertTrue(transport.waitForExistence(timeout: 10), "The transport row is missing.")
