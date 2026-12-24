@@ -236,6 +236,7 @@ struct LayerTransformPanel: View {
                     hasUserEdits = true
                     didCommit = false
                     onPreviewChange(committedTransform, keyframes)
+                    onApply(committedTransform, keyframes)
                     updateAnchorPointOverlay(for: transform)
                 }
             )
