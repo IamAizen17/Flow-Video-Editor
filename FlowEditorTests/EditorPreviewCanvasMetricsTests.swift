@@ -2,6 +2,15 @@ import XCTest
 @testable import FlowEditor
 
 final class EditorPreviewCanvasMetricsTests: XCTestCase {
+    func testCanvasInsetsAreExcludedFromTheCompositionFitViewport() {
+        let content = EditorPreviewCanvasMetrics.contentSize(
+            for: CGSize(width: 320, height: 240)
+        )
+
+        XCTAssertEqual(content.width, 296, accuracy: 0.001)
+        XCTAssertEqual(content.height, 224, accuracy: 0.001)
+    }
+
     func testLandscapeCompositionFitsWithoutChangingAspectRatio() {
         let metrics = EditorPreviewCanvasMetrics(
             containerSize: CGSize(width: 320, height: 240),
