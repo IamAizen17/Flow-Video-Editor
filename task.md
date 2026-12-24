@@ -745,3 +745,66 @@ Do not move a task to a later priority merely because its UI is easier to implem
 - [ ] **APP-P4-003 - Verify bug-report email** with and without a configured Mail account.
 - [ ] **APP-P4-004 - Run XcodeGen, simulator build and full tests**; inspect iPhone and iPad screenshots.
 - [ ] **APP-P4-005 - Review the final diff and update task statuses** only from build, test and runtime evidence.
+
+
+---
+
+# FLOW Intelligence and Apple Vision integration (2026-12-24)
+
+> Scope: Build the AI workspace and integrate on-device Apple Vision capabilities. Minimum deployment remains iOS/iPadOS 17. Keep AI services independent of SwiftUI and project mutation. Do not label a capability available until its real processing path and acceptance tests exist.
+
+## P0 - AI workspace foundation
+
+- [ ] **AI-P0-001 - Replace the placeholder AI page** with the FLOW Intelligence workspace, preserving the existing global header and bottom navigation.
+- [ ] **AI-P0-002 - Build the featured tool and quick-tool grid** with truthful availability states, accessibility labels and adaptive iPhone/iPad layout.
+- [ ] **AI-P0-003 - Build the categorized Apple Vision tool library** for segmentation, tracking, recognition, pose and image intelligence.
+- [ ] **AI-P0-004 - Add tool detail workspaces** with source selection, clear requirements, progress, cancellation, errors and result actions.
+- [ ] **AI-P0-005 - Add persistent AI activity history** with operation status, timestamps, result references, retry and deletion.
+- [ ] **AI-P0-006 - Preserve FLOW theme, font, density, reduced-motion and localization preferences** throughout AI surfaces.
+- [ ] **AI-P0-007 - Add accessibility identifiers and UI tests** for AI navigation, category browsing, tool status and sheet dismissal.
+
+## P1 - Vision service foundation and first production feature
+
+- [ ] **AI-P1-001 - Add a Vision service boundary** under Core/AI, independent of SwiftUI and project mutation.
+- [ ] **AI-P1-002 - Implement person segmentation for still images** using VNGeneratePersonSegmentationRequest on iOS 17.
+- [ ] **AI-P1-003 - Preserve image orientation, alpha, scale and dimensions** when creating transparent cutout output.
+- [ ] **AI-P1-004 - Handle unsupported images, missing detections, cancellation and Vision failures** with actionable user messages.
+- [ ] **AI-P1-005 - Add fixture-based unit tests** for valid segmentation, no-person images, orientation, alpha output and error handling.
+- [ ] **AI-P1-006 - Add cutout preview and share/export** without modifying or replacing source media.
+- [ ] **AI-P1-007 - Profile segmentation memory and latency** on supported iPhone/iPad hardware, including A13-class devices.
+
+## P2 - Video analysis, tracking and editing integration
+
+- [ ] **AI-P2-001 - Implement bounded AVFoundation frame sampling** with explicit timebase, orientation and cancellation.
+- [ ] **AI-P2-002 - Implement VNTrackObjectRequest and rectangle tracking** with confidence validation and stable track identities.
+- [ ] **AI-P2-003 - Implement subject/person tracking** and expose normalized points/rectangles as typed analysis results.
+- [ ] **AI-P2-004 - Implement optical-flow analysis** behind an explicit quality/performance policy.
+- [ ] **AI-P2-005 - Integrate tracking results with FLOW layer transforms/keyframes** through existing timeline command/history services.
+- [ ] **AI-P2-006 - Add Smart Reframe analysis** and a non-destructive crop/keyframe workflow.
+- [ ] **AI-P2-007 - Cache analysis by source identity, revision, request configuration and Vision revision; bound memory and disk use.**
+
+## P3 - Recognition, pose and media intelligence
+
+- [ ] **AI-P3-001 - Implement OCR and text-region recognition** for stills and sampled video frames.
+- [ ] **AI-P3-002 - Implement face detection and facial landmarks** without claiming identity recognition.
+- [ ] **AI-P3-003 - Implement 2D human body pose and hand pose** with device/performance gating.
+- [ ] **AI-P3-004 - Implement barcode, rectangle, contour and horizon detection** where relevant to editing.
+- [ ] **AI-P3-005 - Implement saliency, feature-print similarity and image-aesthetics analysis.**
+- [ ] **AI-P3-006 - Add custom Core ML model registration** only after model licensing, size, download, privacy and device-budget policies are documented.
+
+## P4 - Production hardening and verification
+
+- [ ] **AI-P4-001 - Add cancellation and stale-result protection** across every asynchronous AI workflow.
+- [ ] **AI-P4-002 - Add memory, thermal and battery-aware scheduling** with bounded concurrency and no per-frame full inference.
+- [ ] **AI-P4-003 - Add device/OS capability checks** and document API availability for iOS 17+.
+- [ ] **AI-P4-004 - Add privacy documentation** for on-device processing, media access and optional model assets.
+- [ ] **AI-P4-005 - Add unit, integration and UI regression coverage** for the AI workspace and Vision services.
+- [ ] **AI-P4-006 - Run XcodeGen, simulator build, tests and unsigned IPA workflow**; inspect logs and verify artifacts before closing tasks.
+- [ ] **AI-P4-007 - Update docs/UI-ENGINE-COVERAGE.md** whenever an AI capability becomes genuinely available.
+
+## Initial implementation notes
+
+- The AI workspace is being introduced in FlowEditor/Features/AI/AIWorkspaceView.swift.
+- Vision request execution is isolated in FlowEditor/Core/AI/FlowVisionService.swift.
+- Only still-image Person Cutout is intended to be enabled in the first implementation slice. Tracking, Smart Reframe, OCR, face tracking, pose and image analysis remain planned until their end-to-end paths and tests pass.
+- Do not mark tasks complete based on UI presence or SDK availability alone.
