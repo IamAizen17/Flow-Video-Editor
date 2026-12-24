@@ -81,8 +81,10 @@ jobs:
             DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {print $2; exit}')"
           fi
           test -n "$DEVICE_ID"
+          DERIVED_DATA="$RUNNER_TEMP/FlowEditor-DerivedData"
           RESULT_BUNDLE="$RUNNER_TEMP/FlowEditor-TestResults.xcresult"
-          xcodebuild test -project FlowEditor.xcodeproj -scheme FlowEditor -destination "platform=iOS Simulator,id=$DEVICE_ID" -parallel-testing-enabled NO -resultBundlePath "$RESULT_BUNDLE" CODE_SIGNING_ALLOWED=NO
+          rm -rf "$DERIVED_DATA" "$RESULT_BUNDLE"
+          xcodebuild clean test -project FlowEditor.xcodeproj -scheme FlowEditor -destination "platform=iOS Simulator,id=$DEVICE_ID" -derivedDataPath "$DERIVED_DATA" -parallel-testing-enabled NO -resultBundlePath "$RESULT_BUNDLE" CODE_SIGNING_ALLOWED=NO
       - name: Print XCTest failure diagnostics
         if: failure()
         run: |
