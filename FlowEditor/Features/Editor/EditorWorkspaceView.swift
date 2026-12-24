@@ -1615,21 +1615,15 @@ struct EditorWorkspaceView: View {
             multiHeaderButton("square.stack.3d.up", "Precompose") {
                 precomposeSelected(matteMode: nil, excludeTopLayer: false)
             }
-            multiHeaderButton("rectangle.on.rectangle", "Precompose with mask") {
-                precomposeSelected(matteMode: .alpha, excludeTopLayer: false)
-            }
-            multiHeaderButton("rectangle.on.rectangle.slash", "Precompose excluding top matte") {
-                precomposeSelected(matteMode: nil, excludeTopLayer: true)
-            }
-            multiHeaderButton("point.3.connected.trianglepath.dotted", "Parenting") {
-                parentSelectedLayers()
-            }
             multiHeaderButton("trash", "Delete selected layers", destructive: true) {
                 deleteSelectedLayers()
             }
             Menu {
                 Button { duplicateSelectedLayers() } label: { Label("Duplicate Selected", systemImage: "plus.square.on.square") }
                 Button { copySelectedLayer() } label: { Label("Copy Primary Layer", systemImage: "doc.on.doc") }
+                Button { precomposeSelected(matteMode: .alpha, excludeTopLayer: false) } label: { Label("Precompose with Mask", systemImage: "rectangle.on.rectangle") }
+                Button { precomposeSelected(matteMode: nil, excludeTopLayer: true) } label: { Label("Precompose Excluding Top Matte", systemImage: "rectangle.on.rectangle.slash") }
+                Button { parentSelectedLayers() } label: { Label("Parent Selected Layers", systemImage: "point.3.connected.trianglepath.dotted") }
                 Button { selectAllLayers() } label: { Label("Select All", systemImage: "checkmark.circle") }
                 Button { invertLayerSelection() } label: { Label("Invert Selection", systemImage: "arrow.triangle.2.circlepath") }
                 Button { clearLayerSelection() } label: { Label("Clear Selection", systemImage: "xmark.circle") }
