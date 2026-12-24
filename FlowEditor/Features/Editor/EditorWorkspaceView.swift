@@ -99,6 +99,7 @@ struct EditorWorkspaceView: View {
     @State private var audioUnsupportedWarningSignature: String?
     @State private var isPreviewingGraphKeyframeEdit = false
     @State private var graphKeyframeEditSnapshot: EditorProject?
+    @State private var transformOverlayEditSnapshot: EditorProject?
     @State private var activeCompositionID: UUID?
     @State private var player: AVPlayer?
     @State private var videoOutput: AVPlayerItemVideoOutput?
@@ -334,6 +335,20 @@ struct EditorWorkspaceView: View {
     private var selectedTimelineLayer: TimelineLayer? {
         guard let selectedAssetID, let activeComposition else { return nil }
         return activeComposition.layers.first { $0.id == selectedAssetID || $0.sourceMediaID == selectedAssetID }
+    }
+    private var transformOverlayState: EditorTransformOverlayState? {
+        guard showingTransformSettings,
+              let layer = selectedTimelineLayer,
+              let composition = activeComposition else { return nil }
+        let sourceSize = layer.shape.map {
+            CGSize(width: CGFloat($0.width), height: CGFloat($0.height))
+        } ?? frameCompositor.sourceSize(for: layer, project: project, repository: repository)
+            ?? CGSize(width: CGFloat(composition.width), height: CGFloat(composition.height))
+        return EditorTransformOverlayState(
+            transform: frameCompositor.resolvedTransform(for: layer, composition: composition, frame: currentFrame),
+            sourceSize: sourceSize,
+            compositionSize: CGSize(width: CGFloat(composition.width), height: CGFloat(composition.height))
+        )
     }
     private var selectedAssets: [MediaAsset] { timelineMedia.filter { selectedAssetIDs.contains($0.id) } }
     private var primarySelectedAssetID: UUID? {
@@ -1531,6 +1546,23 @@ struct EditorWorkspaceView: View {
                     isScaleLocked: project.previewSettings.lockCompositionScale,
                     showGrid: showGrid,
                     anchorPointCrosshair: anchorPointCrosshair,
+                    transformOverlay: transformOverlayState,
+                    onTransformOverlayChange: { updatedTransform, isFinal in
+                        guard let layer = selectedTimelineLayer else { return }
+                        let keyframes = layer.keyframes
+                        if transformOverlayEditSnapshot == nil {
+                            transformOverlayEditSnapshot = project
+                        }
+                        if isFinal {
+                            updateSelectedLayerTransform(updatedTransform, keyframes)
+                            if let snapshot = transformOverlayEditSnapshot, snapshot != project {
+                                timelineHistory.recordTransaction(before: snapshot, after: project)
+                            }
+                            transformOverlayEditSnapshot = nil
+                        } else {
+                            previewSelectedLayerTransform(updatedTransform, keyframes: keyframes)
+                        }
+                    },
                     motionPathPoints: selectedMotionPathPoints,
                     motionPathCurve: selectedMotionPathCurve,
                     motionPathCurrentPosition: selectedMotionPathCurrentPosition,
@@ -2094,6 +2126,7 @@ struct EditorWorkspaceView: View {
            let composition = activeComposition {
             LayerTransformPanel(
                 transform: layer.transform,
+                externalTransform: layer.transform,
                 keyframes: layer.keyframes,
                 currentFrame: TimelineKeyframeEditing.localFrame(compositionFrame: currentFrame, layerStartFrame: layer.startFrame),
                 frameRate: composition.frameRate,
