@@ -891,8 +891,26 @@ struct LayerTransformPanel: View {
     }
 
     private func commitKeyframe(property: String, values: [Double]) {
-        if autoKeyframeEnabled || keyframes.contains(where: { $0.property == property }) {
-            keyframes = TimelineGraphEngine.addKeyframe(keyframes, property: property, frame: currentFrame, values: values, interpolation: .easeInOut)
+        let propertyHasTrack = keyframes.contains(where: { $0.property == property })
+        if autoKeyframeEnabled, !propertyHasTrack {
+            keyframes = TimelineKeyframeEditing.addingKeyframe(
+                keyframes,
+                property: property,
+                frame: currentFrame,
+                values: values,
+                baselineValues: baselineValues(for: property),
+                interpolation: .easeInOut
+            )
+        } else if autoKeyframeEnabled || propertyHasTrack {
+            keyframes = TimelineGraphEngine.addKeyframe(
+                keyframes,
+                property: property,
+                frame: currentFrame,
+                values: values,
+                interpolation: .easeInOut
+            )
+        }
+        if autoKeyframeEnabled || propertyHasTrack {
             hasUserEdits = true
             didCommit = false
             onPreviewChange(committedTransform, keyframes)
