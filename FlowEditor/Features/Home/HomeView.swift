@@ -35,8 +35,9 @@ struct HomeView: View {
 
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Your workspace")
-                            .font(.system(size: 19, weight: .bold))
+                        Text("YOUR WORKSPACE")
+                            .font(.system(size: 13, weight: .heavy, design: .rounded))
+                            .tracking(1.8)
                             .foregroundStyle(FlowTheme.primaryText)
                         Text("\(store.projects.count) project\(store.projects.count == 1 ? "" : "s")")
                             .font(.system(size: 11, weight: .medium, design: .monospaced))
@@ -129,10 +130,11 @@ private struct HomeProjectRow: View {
 
     private func relativeLabel(referenceDate: Date) -> String {
         let seconds = max(0, Int(referenceDate.timeIntervalSince(project.modifiedAt)))
-        if seconds < 60 { return "just now" }
-        if seconds < 3_600 { return "\(seconds / 60)m ago" }
-        if seconds < 86_400 { return "\(seconds / 3_600)h ago" }
-        if seconds < 604_800 { return "\(seconds / 86_400)d ago" }
+        if seconds < 60 { return "Just now" }
+        if seconds < 3_600 {
+            let minutes = max(1, seconds / 60)
+            return "\(minutes) \(minutes == 1 ? "min" : "mins") ago"
+        }
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
         formatter.timeStyle = .none
@@ -140,31 +142,37 @@ private struct HomeProjectRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
-            ProjectThumbnail(project: project, height: 60)
-                .frame(width: 82)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(project.name)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(FlowTheme.primaryText)
-                    .lineLimit(1)
-                Text("\(project.aspectRatioLabel) · \(project.width) × \(project.height)")
-                    .font(.system(size: 9, weight: .medium, design: .monospaced))
-                    .foregroundStyle(FlowTheme.secondaryText)
-                TimelineView(.periodic(from: .now, by: 60)) { context in
-                    Text(relativeLabel(referenceDate: context.date))
-                        .font(.system(size: 9))
-                        .foregroundStyle(FlowTheme.subtleText)
+        VStack(alignment: .leading, spacing: 10) {
+            ProjectThumbnail(project: project, height: 108)
+                .frame(maxWidth: .infinity)
+                .frame(height: 108)
+                .overlay(alignment: .topTrailing) {
+                    Text(project.aspectRatioLabel)
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 8).padding(.vertical, 5)
+                        .background(.black.opacity(0.58), in: Capsule()).padding(8)
+                }
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(project.name).font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(FlowTheme.primaryText).lineLimit(1)
+                    Text("\(project.width) × \(project.height)")
+                        .font(.system(size: 9, weight: .medium, design: .monospaced))
+                        .foregroundStyle(FlowTheme.secondaryText)
+                }
+                Spacer(minLength: 4)
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text(relativeLabel(referenceDate: .now))
+                        .font(.system(size: 9, weight: .semibold)).foregroundStyle(FlowTheme.accent)
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(FlowTheme.subtleText)
                 }
             }
-            Spacer(minLength: 4)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(FlowTheme.subtleText)
         }
-        .padding(8)
-        .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(FlowTheme.separator, lineWidth: 0.8))
+        .padding(10)
+        .background(LinearGradient(colors: [FlowTheme.surface, FlowTheme.elevated.opacity(0.72)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(FlowTheme.separator, lineWidth: 0.9))
         .contentShape(Rectangle())
     }
 }
