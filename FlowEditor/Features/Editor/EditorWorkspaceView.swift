@@ -1548,19 +1548,71 @@ struct EditorWorkspaceView: View {
                     anchorPointCrosshair: anchorPointCrosshair,
                     transformOverlay: transformOverlayState,
                     onTransformOverlayChange: { updatedTransform, isFinal in
-                        guard let layer = selectedTimelineLayer else { return }
-                        let keyframes = layer.keyframes
+                        guard let layer = selectedTimelineLayer,
+                              let composition = activeComposition else { return }
+                        let baseline = frameCompositor.resolvedTransform(
+                            for: layer,
+                            composition: composition,
+                            frame: currentFrame
+                        )
+                        var baseTransform = layer.transform
+                        var editedKeyframes = layer.keyframes
+                        let localFrame = TimelineKeyframeEditing.localFrame(
+                            compositionFrame: currentFrame,
+                            layerStartFrame: layer.startFrame
+                        )
+
+                        func apply(_ property: String, changed: Bool, values: [Double], updateBase: (inout TimelineTransform) -> Void) {
+                            guard changed else { return }
+                            if autoKeyframeEnabled || editedKeyframes.contains(where: { $0.property == property }) {
+                                editedKeyframes = TimelineGraphEngine.addKeyframe(
+                                    editedKeyframes,
+                                    property: property,
+                                    frame: localFrame,
+                                    values: values,
+                                    interpolation: .easeInOut
+                                )
+                            } else {
+                                updateBase(&baseTransform)
+                            }
+                        }
+
+                        apply(
+                            "position",
+                            changed: baseline.positionX != updatedTransform.positionX || baseline.positionY != updatedTransform.positionY,
+                            values: [updatedTransform.positionX, updatedTransform.positionY]
+                        ) { value in
+                            value.positionX = updatedTransform.positionX
+                            value.positionY = updatedTransform.positionY
+                        }
+                        apply(
+                            "scale",
+                            changed: baseline.scaleX != updatedTransform.scaleX || baseline.scaleY != updatedTransform.scaleY,
+                            values: [updatedTransform.scaleX, updatedTransform.scaleY]
+                        ) { value in
+                            value.scaleX = updatedTransform.scaleX
+                            value.scaleY = updatedTransform.scaleY
+                        }
+                        apply(
+                            "rotation",
+                            changed: baseline.rotation != updatedTransform.rotation,
+                            values: [updatedTransform.rotation]
+                        ) { value in
+                            value.rotation = updatedTransform.rotation
+                        }
+
                         if transformOverlayEditSnapshot == nil {
                             transformOverlayEditSnapshot = project
                         }
                         if isFinal {
-                            updateSelectedLayerTransform(updatedTransform, keyframes)
+                            updateSelectedLayerTransform(baseTransform, editedKeyframes)
                             if let snapshot = transformOverlayEditSnapshot, snapshot != project {
                                 timelineHistory.recordTransaction(before: snapshot, after: project)
+                                lastHistoryProject = project
                             }
                             transformOverlayEditSnapshot = nil
                         } else {
-                            previewSelectedLayerTransform(updatedTransform, keyframes: keyframes)
+                            previewSelectedLayerTransform(baseTransform, keyframes: editedKeyframes)
                         }
                     },
                     motionPathPoints: selectedMotionPathPoints,
@@ -2127,6 +2179,7 @@ struct EditorWorkspaceView: View {
             LayerTransformPanel(
                 transform: layer.transform,
                 externalTransform: layer.transform,
+                externalKeyframes: layer.keyframes,
                 keyframes: layer.keyframes,
                 currentFrame: TimelineKeyframeEditing.localFrame(compositionFrame: currentFrame, layerStartFrame: layer.startFrame),
                 frameRate: composition.frameRate,
