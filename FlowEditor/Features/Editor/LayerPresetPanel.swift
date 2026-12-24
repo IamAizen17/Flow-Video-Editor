@@ -69,18 +69,14 @@ struct LayerPresetPanel: View {
                                             .foregroundStyle(FlowTheme.secondaryText)
                                     }
                                     Spacer(minLength: 4)
-                                    Button {
+                                    FlowActionButton(
+                                        title: "Apply",
+                                        appearance: .primary,
+                                        height: 34
+                                    ) {
                                         onApply(preset)
                                         dismiss()
-                                    } label: {
-                                        Text("Apply")
-                                            .font(.system(size: 10, weight: .bold))
-                                            .foregroundStyle(FlowTheme.background)
-                                            .padding(.horizontal, 12)
-                                            .padding(.vertical, 8)
-                                            .background(FlowTheme.accent, in: Capsule())
                                     }
-                                    .buttonStyle(FlowEditorControlButtonStyle())
                                     Button {
                                         delete(preset)
                                     } label: {

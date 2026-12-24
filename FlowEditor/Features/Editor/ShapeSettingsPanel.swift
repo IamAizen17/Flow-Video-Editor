@@ -87,25 +87,21 @@ struct ShapeSettingsPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button("Cancel") {
+                FlowActionButton(title: "Cancel", appearance: .secondary, height: 34) {
                     onCancel()
                     closePanel()
                 }
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(FlowTheme.secondaryText)
                 Spacer()
                 Text("Edit Shape")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(FlowTheme.primaryText)
                 Spacer()
-                Button("Apply") {
+                FlowActionButton(title: "Apply", appearance: .primary, height: 34) {
                     let result = makeEditedShape()
                     onPreviewChange(result)
                     onApply(result)
                     dismiss()
                 }
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(FlowTheme.accent)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)

@@ -148,7 +148,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 ## P1.4 Editor-wide visual and control redesign
 
 - [~] **FLOW-P1-027** Establish electric-blue default accent and reconcile all editor design documentation with the approved Flow visual identity.
-- [~] **FLOW-P1-028** Create shared button interaction styling for primary, secondary, icon, selected, destructive, disabled, and pressed states.
+- [~] **FLOW-P1-028** Create shared button interaction styling for primary, secondary, icon, selected, destructive, disabled, and pressed states, including reusable FlowActionButton and FlowCompactIconButton components.
 - [~] **FLOW-P1-029** Migrate the editor toolbar, transport, timeline, dock, layer actions, track disclosure, multi-selection, transform, project settings, shape/text, graph, effects, presets, speed and advanced panels to shared pressed feedback; remaining system-bordered controls and menu/sheet details still need a final consistency pass.
 - [~] **FLOW-P1-030** Refresh timeline clip surfaces, selected outlines, trim handles, layer hierarchy labels, disclosure controls, snap feedback, and selected marker states; remaining gesture affordances still require redesign.
 - [~] **FLOW-P1-031** Standardize shared control pressed feedback, neutral dark-slate surfaces, clip typography, surface hierarchy, borders, and corner radii; complete cross-device typography/spacing and focus/accessibility audit remains.

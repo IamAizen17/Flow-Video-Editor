@@ -121,3 +121,74 @@ struct FlowEditorControlButtonStyle: ButtonStyle {
             .animation(.snappy(duration: 0.16), value: configuration.isPressed)
     }
 }
+
+
+enum FlowActionButtonAppearance {
+    case primary
+    case secondary
+    case destructive
+}
+
+struct FlowActionButton: View {
+    let title: String
+    var symbol: String? = nil
+    var appearance: FlowActionButtonAppearance = .secondary
+    var height: CGFloat = 44
+    var fillsWidth = false
+    var isDisabled = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if let symbol {
+                    Image(systemName: symbol)
+                        .font(.system(size: 12, weight: .bold))
+                }
+                Text(title)
+                    .font(.system(size: 11, weight: .semibold))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(foreground)
+            .padding(.horizontal, 13)
+            .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: height)
+            .background {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(background)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .strokeBorder(border, lineWidth: appearance == .primary ? 0.9 : 0.7)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+        }
+        .buttonStyle(FlowEditorControlButtonStyle(pressedScale: 0.97))
+        .disabled(isDisabled)
+        .accessibilityLabel(title)
+    }
+
+    private var foreground: Color {
+        if isDisabled { return FlowTheme.subtleText }
+        switch appearance {
+        case .primary: return .white
+        case .secondary: return FlowTheme.primaryText
+        case .destructive: return Color.red
+        }
+    }
+
+    private var background: Color {
+        switch appearance {
+        case .primary: return FlowTheme.accent
+        case .secondary: return FlowTheme.elevated
+        case .destructive: return Color.red.opacity(0.12)
+        }
+    }
+
+    private var border: Color {
+        switch appearance {
+        case .primary: return FlowTheme.accent
+        case .secondary: return FlowTheme.separator
+        case .destructive: return Color.red.opacity(0.32)
+        }
+    }
+}
