@@ -719,18 +719,19 @@ struct EditorWorkspaceView: View {
                     timelinePanel
                 } else {
                     header.transition(.move(edge: .top).combined(with: .opacity))
-                    compactWorkspace(geometry: geometry)
+                    GeometryReader { workspaceGeometry in
+                        compactWorkspace(geometry: workspaceGeometry)
+                    }
                 }
-            }
-            .padding(.bottom, 8)
 
-            if !isPropertyPanelPresented {
                 bottomDock
                     .padding(.horizontal, 10)
                     .padding(.bottom, 10)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .zIndex(5)
+                    .opacity(isPropertyPanelPresented ? 0 : 1)
+                    .allowsHitTesting(!isPropertyPanelPresented)
+                    .accessibilityHidden(isPropertyPanelPresented)
             }
+            .padding(.bottom, 8)
 
             if isPropertyPanelPresented {
                 propertyPanelOverlay
@@ -859,20 +860,13 @@ struct EditorWorkspaceView: View {
     }
 
     private func workspaceMetrics(for geometry: GeometryProxy) -> EditorWorkspaceLayoutMetrics {
-        let workspaceHeight = max(geometry.size.height - 58, 0)
+        let workspaceHeight = max(geometry.size.height, 0)
         return EditorWorkspaceLayoutMetrics(
             workspaceHeight: workspaceHeight,
             isCompactViewport: workspaceHeight < 500,
             requestedTimelineHeight: compactTimelineHeight,
             preferredTimelineFraction: timelineWorkspaceMode == .expanded ? 0.42 : 0.40
         )
-    }
-
-    private func timelineHeight(for geometry: GeometryProxy) -> CGFloat {
-        guard timelineWorkspaceMode != .fullScreen else {
-            return max(geometry.size.height - 58, 0)
-        }
-        return workspaceMetrics(for: geometry).timelineHeight
     }
 
     private func compactWorkspace(geometry: GeometryProxy) -> some View {
