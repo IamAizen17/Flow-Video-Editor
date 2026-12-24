@@ -276,3 +276,18 @@ Keep the filename exactly `WelcomeBanner.png`. Xcode compiles the image through 
 ## App customization
 
 Settings now groups preferences into collapsible categories: Create, Customize, Edit, Export, Playback, Manage, System, and About. App Customization includes installed font family selection, global inherited text sizing, compact/comfortable spacing tokens, app accent presets and a custom accent colour, reduced motion, and interface haptics. These preferences are stored in UserDefaults using the `flow.customization.*` keys and persist across launches. Shared typography tokens and inherited SwiftUI text use the selected font; explicit one-off font declarations may continue to use their declared face until migrated to the shared typography system.
+
+
+## 18. Onboarding, customization and support refinement (2026-12-24)
+
+- First launch presents a three-page onboarding: animated Flow welcome, Create/Build/Animate/Export introduction, and theme selection (Flow Default selected initially, White Theme, Dark Theme (OLED)).
+- Onboarding supports swipe, automatic progression and arrow navigation; Reduce Motion disables decorative motion.
+- Choosing White Theme triggers the requested achievement toast.
+- All Settings sections start closed.
+- Density offers Default and Compact; shared tokens and participating layouts update live without scaling the whole screen or shrinking touch targets.
+- TTF, OTF and TTC fonts can be imported from Files. Imported font selection is staged and applied at next app launch.
+- Reduce Interface Motion controls the New Composition aspect preview.
+- Help & Support provides practical guides and an email bug report to officialtoxxictech@gmail.com with device/app metadata. Device Information remains in Settings.
+- Patch-note releases are collapsible and closed by default; changes carry New, Fixed, Improved, Removed or Changed flags.
+- Project timestamps are stable labels, Home cards are compact with an Open Project action, and package copy describes only user-relevant contents.
+- Project import, duplication and deletion use the shared toast system.
