@@ -1,13 +1,22 @@
-# FLOW welcome animation
+# FLOW welcome banner artwork
 
-Place the final looping animation in this directory using this exact filename:
+Place your two banner files in this folder:
 
-`WelcomeBanner.gif`
+- `WelcomeBanner.gif` for the animated Home banner.
+- `WelcomeBanner.png` for the static Home banner.
 
-The app loads it from the main bundle at runtime. No Swift source changes are needed when replacing the animation.
+Both files are optional. The app includes a gradient and waveform fallback if an artwork file is missing.
 
-Recommended source dimensions: 2400 × 1200 (2:1).
-Displayed size on the Home screen: 112 × 56 points.
-Use a seamless loop, optimized palette, and moderate frame rate. The app downsamples frames to a maximum dimension of 480 pixels and retains at most 60 frames to limit memory use.
+## Recommended artwork
 
-Keep the GIF visually legible when cropped to a 2:1 banner. The artwork is decorative; the Home screen title remains readable independently.
+- Canvas: 2400 × 1200 pixels (2:1).
+- Display size: 112 × 56 points.
+- Keep the main subject centred and legible at the small display size.
+- GIF: make the loop seamless and optimize the palette and frame rate. The app decodes at most 60 frames and downsamples frames to a maximum dimension of 480 pixels.
+- PNG: use the same 2:1 composition so it matches the animated version.
+
+## User setting
+
+Settings → App Customization → Animated Welcome Banner.
+
+Enabled uses `WelcomeBanner.gif` (and falls back to the PNG if the GIF is unavailable or invalid). Disabled uses `WelcomeBanner.png`.
