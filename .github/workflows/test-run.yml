@@ -29,12 +29,14 @@ jobs:
           test -s AGENTS.md
           test -s FlowEditor/App/FlowEditorApp.swift
           test ! -e FlowEditor.xcodeproj
-          if git ls-files | grep -Eiq 'astra|aether'; then
+          LEGACY_ONE="As""tra"
+          LEGACY_TWO="Ae""ther"
+          if git ls-files | grep -Eiq "$LEGACY_ONE|$LEGACY_TWO"; then
             echo "Legacy product branding remains in tracked paths."
-            git ls-files | grep -Ein 'astra|aether'
+            git ls-files | grep -Ein "$LEGACY_ONE|$LEGACY_TWO"
             exit 1
           fi
-          if git grep -nI -i -E 'astra|aether|\.astrapjf|\.astraeffect|com\.toxxic\.astra' -- . ':!.github/workflows/test-run.yml'; then
+          if git grep -nI -i -E "$LEGACY_ONE|$LEGACY_TWO" -- .; then
             echo "Legacy product branding remains in tracked file contents."
             exit 1
           fi
