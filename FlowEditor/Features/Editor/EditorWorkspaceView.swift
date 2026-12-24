@@ -876,7 +876,8 @@ struct EditorWorkspaceView: View {
             workspaceHeight: workspaceHeight,
             isCompactViewport: workspaceHeight < 500,
             requestedTimelineHeight: compactTimelineHeight,
-            preferredTimelineFraction: timelineWorkspaceMode == .expanded ? 0.42 : 0.40
+            preferredTimelineFraction: timelineWorkspaceMode == .expanded ? 0.42 : 0.40,
+            targetPreviewReduction: 0.30
         )
     }
 
