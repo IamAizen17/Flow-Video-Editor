@@ -61,7 +61,7 @@ actor FlowVisionVideoTracker {
             let request = VNTrackObjectRequest(detectedObjectObservation: seed)
             request.trackingLevel = .accurate
             try sequence.perform([request], on: frame)
-            guard let observation = request.results?.first else { break }
+            guard let observation = request.results?.first as? VNDetectedObjectObservation else { break }
             let confidence = observation.confidence
             output.append(FlowVisionTrackPoint(
                 frameIndex: index,
