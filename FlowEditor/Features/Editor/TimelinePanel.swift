@@ -537,8 +537,18 @@ struct TimelinePanel: View {
                                 }
                                 guard interactionController.owner == .markerMove,
                                       let startFrame = markerDragStartFrame else { return }
-                                let delta = layout.frameDelta(forTranslation: value.translation.width, frameRate: frameRate)
-                                let targetFrame = max(startFrame + delta, 0)
+                                let pointerX = layout.x(forFrame: startFrame, frameRate: frameRate) + value.translation.width
+                                viewport.autoScroll(pointerX: Double(pointerX))
+                                let currentLayout = TimelineCoordinateSpace(
+                                    viewport: viewport,
+                                    laneWidth: layout.laneWidth,
+                                    frameRate: frameRate
+                                )
+                                let proposedFrame = TimelineTimebase.frame(
+                                    for: currentLayout.seconds(forLaneX: pointerX),
+                                    frameRate: frameRate
+                                )
+                                let targetFrame = snappedMarkerFrame(proposedFrame, excluding: marker.id)
                                 onMoveMarker(marker.id, targetFrame)
                             }
                             .onEnded { _ in
@@ -1610,6 +1620,30 @@ struct TimelinePanel: View {
         TimelineEngine.snappedFrame(
             proposedFrame,
             candidates: snapCandidates(excluding: clipID, frameRate: frameRate),
+            tolerance: max(frameRate / 8, 1)
+        )
+    }
+
+    private func snappedMarkerFrame(_ proposedFrame: Int, excluding markerID: UUID) -> Int {
+        var candidates: [Int] = []
+        if clipSnappingEnabled {
+            candidates += clips.flatMap { [$0.startFrame, $0.endFrame] }
+            candidates += layerKeyframes.flatMap { layerID, frames in
+                let layerStart = layerStartFrames[layerID] ?? 0
+                return frames.map {
+                    TimelineKeyframeEditing.compositionFrame(localFrame: $0.frame, layerStartFrame: layerStart)
+                }
+            }
+        }
+        if magneticTimelineEnabled {
+            candidates += markers.filter { $0.id != markerID }.map(\.frame)
+            candidates.append(viewport.playheadFrame)
+            candidates.append(0)
+            candidates.append(max(TimelineTimebase.frame(for: duration, frameRate: frameRate), 0))
+        }
+        return TimelineEngine.snappedFrame(
+            proposedFrame,
+            candidates: Array(Set(candidates)).sorted(),
             tolerance: max(frameRate / 8, 1)
         )
     }
