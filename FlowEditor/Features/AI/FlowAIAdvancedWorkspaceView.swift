@@ -29,6 +29,7 @@ private enum FlowAIAdvancedTool: String, CaseIterable, Identifiable {
 }
 
 struct FlowAIAdvancedWorkspaceView: View {
+    let retryRecord: FlowAIActivityRecord? = nil
     @EnvironmentObject private var projectStore: ProjectStore
     @Environment(\.dismiss) private var dismiss
     @State private var tool: FlowAIAdvancedTool = .opticalFlow
@@ -36,6 +37,8 @@ struct FlowAIAdvancedWorkspaceView: View {
     @State private var secondPhotoItem: PhotosPickerItem?
     @State private var firstImage: UIImage?
     @State private var secondImage: UIImage?
+    @State private var firstSourceURL: URL?
+    @State private var secondSourceURL: URL?
     @State private var videoURL: URL?
     @State private var modelURL: URL?
     @State private var outputURL: URL?
@@ -60,6 +63,7 @@ struct FlowAIAdvancedWorkspaceView: View {
 
     private let engine = FlowVisionAdvancedEngine()
     private let vision = FlowVisionEngine()
+    private let history = FlowAIHistoryStore()
 
     var body: some View {
         NavigationStack {
@@ -131,6 +135,7 @@ struct FlowAIAdvancedWorkspaceView: View {
             .onChange(of: secondPhotoItem) { _, item in if let item { Task { await loadPhoto(item, isFirst: false) } } }
         }
         .tint(FlowTheme.accent)
+        .task { await restoreSourceIfNeeded() }
     }
 
     private var header: some View {
@@ -352,7 +357,16 @@ struct FlowAIAdvancedWorkspaceView: View {
             guard let data = try await item.loadTransferable(type: Data.self), let loaded = UIImage(data: data) else {
                 throw FlowVisionEngineError.unsupportedImage
             }
-            if isFirst { firstImage = loaded } else { secondImage = loaded }
+            let sourceURL = try FlowAIExportService.outputDirectory()
+                .appendingPathComponent("source-\(UUID().uuidString).png")
+            try loaded.pngData()?.write(to: sourceURL, options: .atomic)
+            if isFirst {
+                firstImage = loaded
+                firstSourceURL = sourceURL
+            } else {
+                secondImage = loaded
+                secondSourceURL = sourceURL
+            }
             clearResult()
         } catch { errorMessage = error.localizedDescription }
     }
@@ -365,6 +379,8 @@ struct FlowAIAdvancedWorkspaceView: View {
             let destination = try FlowAIExportService.outputDirectory().appendingPathComponent("source-\(UUID().uuidString).\(source.pathExtension)")
             try FileManager.default.copyItem(at: source, to: destination)
             videoURL = destination
+            firstSourceURL = destination
+            secondSourceURL = nil
             clearResult()
         } catch { errorMessage = error.localizedDescription }
     }
@@ -378,6 +394,7 @@ struct FlowAIAdvancedWorkspaceView: View {
             if FileManager.default.fileExists(atPath: destination.path) { try FileManager.default.removeItem(at: destination) }
             try FileManager.default.copyItem(at: source, to: destination)
             modelURL = destination
+            secondSourceURL = destination
             clearResult()
         } catch { errorMessage = error.localizedDescription }
     }
@@ -467,6 +484,17 @@ struct FlowAIAdvancedWorkspaceView: View {
                     url = try FlowAIExportService.writeJSON(liveRecognizedItems, name: "FLOW-Live-Text")
                     summary = "\(liveRecognizedItems.count) text or barcode item(s) captured."
                 }
+                let primarySource = needsVideo ? videoURL : firstSourceURL
+                let secondarySource = tool == .customCoreML ? modelURL : (needsTwoImages ? secondSourceURL : nil)
+                try await history.append(FlowAIActivityRecord(
+                    toolID: "advanced.\(tool.id)",
+                    toolName: tool.title,
+                    sourceName: primarySource?.lastPathComponent ?? "Camera capture",
+                    outputURL: url,
+                    status: .completed,
+                    sourceURL: primarySource,
+                    secondarySourceURL: secondarySource
+                ))
                 await MainActor.run {
                     outputURL = url
                     outputText = summary
@@ -474,6 +502,18 @@ struct FlowAIAdvancedWorkspaceView: View {
                     isProcessing = false
                 }
             } catch {
+                let primarySource = needsVideo ? videoURL : firstSourceURL
+                let secondarySource = tool == .customCoreML ? modelURL : (needsTwoImages ? secondSourceURL : nil)
+                try? await history.append(FlowAIActivityRecord(
+                    toolID: "advanced.\(tool.id)",
+                    toolName: tool.title,
+                    sourceName: primarySource?.lastPathComponent ?? "Camera capture",
+                    outputURL: nil,
+                    status: .failed,
+                    message: error.localizedDescription,
+                    sourceURL: primarySource,
+                    secondarySourceURL: secondarySource
+                ))
                 await MainActor.run {
                     errorMessage = error.localizedDescription
                     isProcessing = false
@@ -492,6 +532,16 @@ struct FlowAIAdvancedWorkspaceView: View {
             outputURL = urls.first
             outputText = "\(urls.count) selected person cutout(s) exported as transparent PNG files."
             statusMessage = "Selected people are ready to save, share or add to a project."
+            Task {
+                try? await history.append(FlowAIActivityRecord(
+                    toolID: "advanced.personInstances",
+                    toolName: "Choose a Person",
+                    sourceName: firstSourceURL?.lastPathComponent ?? "Selected image",
+                    outputURL: urls.first,
+                    status: .completed,
+                    sourceURL: firstSourceURL
+                ))
+            }
         } catch { errorMessage = error.localizedDescription }
     }
 
@@ -560,6 +610,41 @@ struct FlowAIAdvancedWorkspaceView: View {
                     .font(.system(size: 10, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 42)
                     .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 8)).foregroundStyle(FlowTheme.primaryText)
             }
+        }
+    }
+
+    @MainActor
+    private func restoreSourceIfNeeded() async {
+        guard let retryRecord else { return }
+        do {
+            guard let primary = try await history.sourceURL(for: retryRecord),
+                  FileManager.default.fileExists(atPath: primary.path) else {
+                errorMessage = "The original source is no longer available. Import it again to retry."
+                return
+            }
+            if let rawTool = retryRecord.toolID.split(separator: ".").last,
+               let restoredTool = FlowAIAdvancedTool(rawValue: String(rawTool)) {
+                tool = restoredTool
+            }
+            if needsVideo {
+                videoURL = primary
+                firstSourceURL = primary
+            } else {
+                firstImage = UIImage(contentsOfFile: primary.path)
+                firstSourceURL = primary
+            }
+            if let secondary = try await history.secondarySourceURL(for: retryRecord) {
+                if tool == .customCoreML {
+                    modelURL = secondary
+                    secondSourceURL = secondary
+                } else {
+                    secondImage = UIImage(contentsOfFile: secondary.path)
+                    secondSourceURL = secondary
+                }
+            }
+            statusMessage = "Inputs restored from AI history. Run the tool to retry."
+        } catch {
+            errorMessage = "The original inputs could not be restored."
         }
     }
 

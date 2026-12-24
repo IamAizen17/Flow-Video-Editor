@@ -109,12 +109,12 @@ private enum FlowAICategory: String, CaseIterable, Identifiable {
 private enum FlowAISheet: Identifiable {
     case tool(FlowAITool, FlowAIActivityRecord? = nil)
     case category(FlowAICategory)
-    case advanced
+    case advanced(FlowAIActivityRecord? = nil)
     var id: String {
         switch self {
         case .tool(let tool, let record): return "tool-\(tool.id)-\(record?.id.uuidString ?? "new")"
         case .category(let category): return "category-\(category.id)"
-        case .advanced: return "advanced-vision"
+        case .advanced(let record): return "advanced-vision-\(record?.id.uuidString ?? "new")"
         }
     }
 }
@@ -156,8 +156,8 @@ struct AIWorkspaceView: View {
                     activeSheet = .tool(tool)
                 }
                 .presentationDetents([.medium, .large])
-            case .advanced:
-                FlowAIAdvancedWorkspaceView()
+            case .advanced(let record):
+                FlowAIAdvancedWorkspaceView(retryRecord: record)
                     .presentationDetents([.large])
             }
         }
@@ -396,6 +396,10 @@ struct AIWorkspaceView: View {
                             if let tool = FlowAITool(rawValue: record.toolID), record.sourceRelativePath != nil {
                                 Button("Retry", systemImage: "arrow.clockwise") {
                                     activeSheet = .tool(tool, record)
+                                }
+                            } else if record.toolID.hasPrefix("advanced."), record.sourceRelativePath != nil {
+                                Button("Retry", systemImage: "arrow.clockwise") {
+                                    activeSheet = .advanced(record)
                                 }
                             }
                             Button("Delete activity", systemImage: "trash", role: .destructive) {
