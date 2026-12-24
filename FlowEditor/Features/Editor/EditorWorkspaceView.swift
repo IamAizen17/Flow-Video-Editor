@@ -4012,7 +4012,7 @@ struct EditorWorkspaceView: View {
         pendingHistorySnapshot = nil
         timelineHistory.recordTransaction(before: snapshot, after: project)
         lastHistoryProject = project
-        isApplyingHistory = true
+        isApplyingHistory = false
     }
 
     private func commitPendingHistoryTransaction() {
@@ -4021,12 +4021,9 @@ struct EditorWorkspaceView: View {
         isTimelineGestureTransactionActive = false
         guard let snapshot = pendingHistorySnapshot else { return }
         pendingHistorySnapshot = nil
-        let changeNotYetObserved = lastHistoryProject != project
         timelineHistory.recordTransaction(before: snapshot, after: project)
         lastHistoryProject = project
-        if changeNotYetObserved {
-            isApplyingHistory = true
-        }
+        isApplyingHistory = false
     }
 
     private func cancelPendingHistoryTransaction() {
