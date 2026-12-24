@@ -53,3 +53,8 @@ The compositor/cache signposts use the `PreviewPerformance` category and can be 
 - `EditorWorkspaceLayoutMetricsTests` covers the 40% timeline allocation, the 30% preview-height reduction target, persisted-height clamping, short landscape geometry and finite layout inputs.
 - `EditorPreviewCanvasMetricsTests` covers Fit/Fill/100% aspect geometry, pixel-to-point mapping, inset-aware fit size, zoom scaling, bounded pan and invalid input.
 - `TimelineViewportModelTests` covers centred playback-follow and manual-pan suspension. Current simulator results and visual screenshots remain pending.
+
+
+## Editor workspace UI screenshot suite
+
+FlowEditorUITests/EditorWorkspaceScreenshotTests.swift launches a clean project and verifies that preview, transport, timeline header, timeline panel and bottom dock do not overlap. It captures empty, populated, playback and transform-inspector states in portrait and landscape. The simulator workflow runs the suite on available compact/standard iPhone, large iPhone and iPad destinations. Screenshots are retained as attachments in the uploaded FlowEditor-TestResults.xcresult artifact.
