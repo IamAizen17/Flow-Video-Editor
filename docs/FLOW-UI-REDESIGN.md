@@ -13,7 +13,7 @@ This branch is the long-lived development line for the Flow product redesign. Ke
 - Bounded CPU, Metal GPU and memory-pressure diagnostics.
 - Removal of outbound repository links and source-repository UI references while retaining internal project persistence.
 - Responsive landscape layouts for iPhone and iPad.
-- Native Swift/SwiftUI implementation with an iOS/iPadOS 16.0 deployment target.
+- Native Swift/SwiftUI implementation with an iOS/iPadOS 17.0 deployment target.
 
 ## Project-format policy
 
