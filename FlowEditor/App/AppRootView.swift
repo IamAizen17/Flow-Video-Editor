@@ -253,9 +253,6 @@ private struct AIFeaturesView: View {
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(FlowTheme.background)
-        .contentShape(Rectangle())
-        .onTapGesture(count: 10, perform: onDeveloperMenuRequested)
-        .accessibilityLabel("FLOW Video Editor. Tap ten times for developer options.")
     }
 }
 
@@ -280,5 +277,8 @@ private struct FlowBrandHeader: View {
         .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 8)
         .frame(maxWidth: 920).frame(maxWidth: .infinity, alignment: .leading)
         .background(FlowTheme.background)
+        .contentShape(Rectangle())
+        .onTapGesture(count: 10, perform: onDeveloperMenuRequested)
+        .accessibilityLabel("FLOW Video Editor. Tap ten times for developer options.")
     }
 }
