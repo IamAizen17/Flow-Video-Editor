@@ -339,3 +339,8 @@ The editor's bottom tool/layer dock participates in the vertical stack instead o
 - Preview Navigation is a transient mode available only when no layer is selected. It uses bounded pan and pinch zoom without changing layer transform properties. Fit/double-tap resets return the canvas to centre.
 - Short-height workspaces use a reduced preview minimum and timeline minimum so the ruler remains visible in landscape instead of forcing the timeline below its own usable height.
 - The preview fit calculation subtracts its own horizontal and vertical insets before computing composition geometry, preventing the frame from being clipped by its container padding.
+
+
+## 22. Editor workspace layout tokens (2026-12-24)
+
+The editor uses EditorWorkspaceLayoutMetrics for the workspace's vertical budget and shared geometry: transport and resize heights, timeline header/ruler/row sizes, label/reorder/track-control widths, marker hit targets, transport group widths and button targets, and tool-dock dimensions. Preview insets and aspect calculations live in EditorPreviewCanvasMetrics. Global color, typography and spacing continue to come from FlowTheme and FlowSpacing. Workspace sizing is measured from the safe-area-constrained content after the bottom dock, rather than assuming a device-specific screen height.
