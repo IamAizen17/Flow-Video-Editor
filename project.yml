@@ -22,13 +22,16 @@ targets:
     platform: iOS
     dependencies:
       - package: ZIPFoundation
-    resources:
+    sources:
+      - path: FlowEditor
+        excludes:
+          - Resources/PatchNotes.json
+          - Resources/WelcomeBanner
       - path: FlowEditor/Resources/PatchNotes.json
+        buildPhase: resources
       - path: FlowEditor/Resources/WelcomeBanner
         type: folder
         buildPhase: resources
-    sources:
-      - path: FlowEditor
       - path: FlowEffects
         type: folder
         buildPhase: resources
