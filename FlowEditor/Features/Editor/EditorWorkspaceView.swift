@@ -721,6 +721,7 @@ struct EditorWorkspaceView: View {
             Text(notice)
         }
         .tint(FlowTheme.accent)
+        .buttonStyle(FlowEditorControlButtonStyle())
         )
     }
 
