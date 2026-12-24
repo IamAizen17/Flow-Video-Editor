@@ -28,6 +28,7 @@ struct TimelineGraphEditorPanel: View {
     private let onPreviewChange: ([TimelineKeyframe]) -> Void
     private let onSelectionChange: (String, Set<UUID>) -> Void
     private let onClose: (() -> Void)?
+    private let onHistoryTransactionChanged: (Bool) -> Void
     private let onSeekFrame: ((Int) -> Void)?
     private let currentFrame: Int
     private let frameRate: Int
@@ -73,12 +74,14 @@ struct TimelineGraphEditorPanel: View {
         onPreviewChange: @escaping ([TimelineKeyframe]) -> Void = { _ in },
         onSelectionChange: @escaping (String, Set<UUID>) -> Void = { _, _ in },
         onClose: (() -> Void)? = nil,
+        onHistoryTransactionChanged: @escaping (Bool) -> Void = { _ in },
         onApply: @escaping ([TimelineKeyframe]) -> Void
     ) {
         self.onApply = onApply
         self.onPreviewChange = onPreviewChange
         self.onSelectionChange = onSelectionChange
         self.onClose = onClose
+        self.onHistoryTransactionChanged = onHistoryTransactionChanged
         self.onSeekFrame = onSeekFrame
         self.currentFrame = max(currentFrame, 0)
         self.frameRate = min(max(frameRate, 1), 240)
@@ -1009,6 +1012,7 @@ struct TimelineGraphEditorPanel: View {
             keyframeGestureSnapshot = keyframes
             viewportGestureSnapshot = viewport
             selectedKeyframeIDBeforeDrag = selectedKeyframeID
+            onHistoryTransactionChanged(true)
             selectedKeyframeIDsBeforeDrag = selectedKeyframeIDs
         }
         return gestureArbiter.owner == .keyframeMove
@@ -1018,6 +1022,8 @@ struct TimelineGraphEditorPanel: View {
         keyframeDragBaselines.removeAll()
         keyframeDragAnchorID = nil
         if gestureArbiter.commit(.keyframeMove) {
+            onPreviewChange(keyframes)
+            onHistoryTransactionChanged(false)
             keyframeGestureSnapshot = nil
             viewportGestureSnapshot = nil
             selectedKeyframeIDBeforeDrag = nil
@@ -1026,6 +1032,7 @@ struct TimelineGraphEditorPanel: View {
     }
 
     private func cancelKeyframeGesture() {
+        let hadOpenTransaction = keyframeGestureSnapshot != nil
         if let snapshot = keyframeGestureSnapshot {
             keyframes = snapshot
             onPreviewChange(snapshot)
@@ -1042,6 +1049,7 @@ struct TimelineGraphEditorPanel: View {
         selectedKeyframeIDBeforeDrag = nil
         selectedKeyframeIDsBeforeDrag.removeAll()
         _ = gestureArbiter.cancel(.keyframeMove)
+        if hadOpenTransaction { onHistoryTransactionChanged(false) }
     }
 
     private func updateKeyframeSelection(
