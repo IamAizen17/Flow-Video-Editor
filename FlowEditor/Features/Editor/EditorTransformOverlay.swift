@@ -158,7 +158,7 @@ struct EditorTransformOverlay: View {
             .fill(fill)
             .frame(width: size, height: size)
             .overlay(Circle().stroke(stroke, lineWidth: 1.5))
-            .contentShape(Circle().size(width: size + 22, height: size + 22))
+            .contentShape(Rectangle().inset(by: -11))
     }
 
     private func dragGesture(_ handle: EditorTransformOverlayHandle, previewSize: CGSize) -> some Gesture {
@@ -182,10 +182,10 @@ struct EditorTransformOverlay: View {
                     let proposedY = height * start.anchorY + start.positionY + delta.y
                     let snapX = nearestSnap(proposedX, candidates: [0, width / 2, width], threshold: width * 8 / previewSize.width)
                     let snapY = nearestSnap(proposedY, candidates: [0, height / 2, height], threshold: height * 8 / previewSize.height)
-                    updated.positionX = (snapX?.value ?? proposedX) - width * start.anchorX
-                    updated.positionY = (snapY?.value ?? proposedY) - height * start.anchorY
-                    verticalSnapGuide = snapX.map { $0.value / width }
-                    horizontalSnapGuide = snapY.map { 1 - $0.value / height }
+                    updated.positionX = (snapX ?? proposedX) - width * start.anchorX
+                    updated.positionY = (snapY ?? proposedY) - height * start.anchorY
+                    verticalSnapGuide = snapX.map { $0 / width }
+                    horizontalSnapGuide = snapY.map { 1 - $0 / height }
                 case .scale(let index):
                     let startState = EditorTransformOverlayState(transform: start, sourceSize: state.sourceSize, compositionSize: state.compositionSize)
                     let points = EditorTransformOverlayGeometry.corners(for: startState)
@@ -195,7 +195,7 @@ struct EditorTransformOverlay: View {
                         x: (points[index].x - center.x) * state.compositionSize.width,
                         y: -(points[index].y - center.y) * state.compositionSize.height
                     )
-                    let currentVector = CGPoint(x: startVector.x + delta.x, y: startVector.y - delta.y)
+                    let currentVector = CGPoint(x: startVector.x + delta.x, y: startVector.y + delta.y)
                     let startDistance = hypot(startVector.x, startVector.y)
                     guard startDistance > 0.001 else { return }
                     let factor = min(max(hypot(currentVector.x, currentVector.y) / startDistance, 0.01), 20)
@@ -204,7 +204,9 @@ struct EditorTransformOverlay: View {
                 case .rotate:
                     let center = EditorTransformOverlayGeometry.center(for: EditorTransformOverlayState(transform: start, sourceSize: state.sourceSize, compositionSize: state.compositionSize))
                     let centerPoint = CGPoint(x: center.x * previewSize.width, y: center.y * previewSize.height)
-                    let startTop = CGPoint(x: centerPoint.x, y: centerPoint.y - min(state.sourceSize.height * previewSize.height / max(state.compositionSize.height, 1), previewSize.height) / 2 - 30)
+                    let corners = EditorTransformOverlayGeometry.corners(for: EditorTransformOverlayState(transform: start, sourceSize: state.sourceSize, compositionSize: state.compositionSize)).map { CGPoint(x: $0.x * previewSize.width, y: $0.y * previewSize.height) }
+                    let topMidpoint = CGPoint(x: (corners[2].x + corners[3].x) / 2, y: (corners[2].y + corners[3].y) / 2)
+                    let startTop = CGPoint(x: topMidpoint.x, y: topMidpoint.y - 30)
                     let currentPoint = CGPoint(x: startTop.x + value.translation.width, y: startTop.y + value.translation.height)
                     let startVector = CGPoint(x: startTop.x - centerPoint.x, y: centerPoint.y - startTop.y)
                     let currentVector = CGPoint(x: currentPoint.x - centerPoint.x, y: centerPoint.y - currentPoint.y)
@@ -224,9 +226,9 @@ struct EditorTransformOverlay: View {
             }
     }
 
-    private func nearestSnap(_ value: CGFloat, candidates: [CGFloat], threshold: CGFloat) -> (value: CGFloat)? {
+    private func nearestSnap(_ value: CGFloat, candidates: [CGFloat], threshold: CGFloat) -> CGFloat? {
         guard let candidate = candidates.min(by: { abs($0 - value) < abs($1 - value) }),
               abs(candidate - value) <= threshold else { return nil }
-        return (candidate)
+        return candidate
     }
 }
