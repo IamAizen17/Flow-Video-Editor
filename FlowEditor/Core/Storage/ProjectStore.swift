@@ -378,17 +378,31 @@ final class ProjectStore: ObservableObject {
         let allowedExtensions: Set<String> = ["png", "jpg", "jpeg", "heic", "tif", "tiff", "mov", "mp4", "m4v", "json", "csv"]
         let fileExtension = sourceURL.pathExtension.lowercased()
         guard allowedExtensions.contains(fileExtension),
-              FileManager.default.fileExists(atPath: sourceURL.path) else {
+              FileManager.default.fileExists(atPath: sourceURL.path),
+              projects.contains(where: { $0.id == project.id }) else {
             throw FlowAIProjectMediaError.unsupportedFile
         }
-        guard projects.contains(where: { $0.id == project.id }) else {
-            throw FlowAIProjectMediaError.projectUnavailable
+        let sourceValues = try sourceURL.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+        guard sourceValues.isRegularFile == true, (sourceValues.fileSize ?? 0) > 0 else {
+            throw FlowAIProjectMediaError.unsupportedFile
         }
 
         let directory = try repository.mediaDirectory(for: project.id)
         let filename = "\(UUID().uuidString).\(fileExtension)"
         let destination = directory.appendingPathComponent(filename)
-        try FileManager.default.copyItem(at: sourceURL, to: destination)
+        do {
+            try await Task.detached(priority: .utility) {
+                try FileManager.default.copyItem(at: sourceURL, to: destination)
+            }.value
+        } catch {
+            try? FileManager.default.removeItem(at: destination)
+            throw error
+        }
+
+        guard let currentProject = projects.first(where: { $0.id == project.id }) else {
+            try? FileManager.default.removeItem(at: destination)
+            throw FlowAIProjectMediaError.projectUnavailable
+        }
 
         let kind: MediaKind
         switch fileExtension {
@@ -416,11 +430,11 @@ final class ProjectStore: ObservableObject {
             pixelWidth: dimensions.0,
             pixelHeight: dimensions.1
         )
-        var updated = project
+        var updated = currentProject
         updated.media.append(asset)
         updated.modifiedAt = Date()
         do {
-            try await repository.save(updated)
+            try repository.save(updated)
             updateSavedProject(updated)
             lastError = nil
             return updated
