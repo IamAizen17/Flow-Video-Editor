@@ -22,6 +22,8 @@ targets:
     platform: iOS
     dependencies:
       - package: ZIPFoundation
+    resources:
+      - path: FlowEditor/Resources/PatchNotes.json
     sources:
       - path: FlowEditor
       - path: FlowEffects
