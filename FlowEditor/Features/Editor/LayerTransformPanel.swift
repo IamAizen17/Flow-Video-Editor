@@ -169,6 +169,7 @@ struct LayerTransformPanel: View {
         .onChange(of: externalKeyframes, perform: { updated in
             guard updated != keyframes else { return }
             keyframes = updated
+            refreshTransformFromKeyframes()
             hasUserEdits = true
             didCommit = false
         })
