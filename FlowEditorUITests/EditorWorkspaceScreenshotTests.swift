@@ -76,6 +76,11 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         playButton.tap()
         let pauseButton = app.buttons["Pause"]
         XCTAssertTrue(pauseButton.waitForExistence(timeout: 5), "Playback did not enter the playing state.")
+        let playhead = element("editor.timeline.playhead", in: app)
+        let rulerLane = element("editor.timeline.rulerLane", in: app)
+        XCTAssertTrue(playhead.waitForExistence(timeout: 5), "The timeline playhead is not exposed.")
+        XCTAssertTrue(rulerLane.waitForExistence(timeout: 5), "The timeline ruler lane is not exposed.")
+        XCTAssertEqual(playhead.frame.midX, rulerLane.frame.midX, accuracy: 2, "Playback must keep the playhead at the ruler centre.")
         attachScreenshot(named: "Flow-Editor-Portrait-Playback", from: app)
         playButton.tap()
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 5), "Playback did not pause.")
