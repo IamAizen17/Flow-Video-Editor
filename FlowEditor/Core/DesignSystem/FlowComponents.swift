@@ -108,6 +108,7 @@ struct FlowCompactIconButton: View {
     }
 
     private var border: Color {
+        if isDisabled || !isEnabled { return FlowTheme.separator.opacity(0.5) }
         if isEmphasized || isSelected { return FlowTheme.accent.opacity(0.75) }
         return FlowTheme.separator
     }
@@ -189,6 +190,7 @@ struct FlowActionButton: View {
     }
 
     private var border: Color {
+        if isDisabled || !isEnabled { return FlowTheme.separator.opacity(0.5) }
         switch appearance {
         case .primary: return FlowTheme.accent
         case .secondary: return FlowTheme.separator
