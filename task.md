@@ -108,7 +108,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 # P1 - Timeline interaction and layer editing
 
-> **P1 implementation status:** P1.1–P1.3 are in the implementation-pending-verification state. Existing timeline playback-follow, scrubbing, pan/pinch, frame/timecode navigation, fit-range, marker editing, clip/track commands, snapping, and gesture transactions were audited and retained. Two-finger pan now has its own gesture owner and cancellation snapshot. Marker dragging, undoable marker create/edit/delete/paste, and shared project-snapshot rollback for interrupted clip, trim, marker, reorder, and keyframe gestures are implemented. The shared Flow button system and electric-blue slate visual system are being rolled out as P1.4. Per the current user instruction, automated tests and simulator runs are intentionally deferred until all P1 implementation and visual redesign tasks are implemented. Do not mark P1 complete before that verification pass.
+> **P1 implementation status:** P1.1–P1.3 are in the implementation-pending-verification state. Existing timeline playback-follow, scrubbing, pan/pinch, frame/timecode navigation, fit-range, marker editing, clip/track commands, snapping, and gesture transactions were audited and retained. Two-finger pan now has its own gesture owner and cancellation snapshot. Marker dragging, undoable marker create/edit/delete/paste, and shared project-snapshot rollback for interrupted clip, trim, marker, reorder, and keyframe gestures are implemented. The shared Flow button system, neutral slate surfaces, electric-blue accent, and editor-wide pressed feedback are being rolled out as P1.4. Per the current user instruction, automated tests and simulator runs are intentionally deferred until all P1 implementation and visual redesign tasks are implemented. Do not mark P1 complete before that verification pass.
 
 ## P1.1 Playback and navigation
 
@@ -116,7 +116,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - [~] **FLOW-P1-002** Define playback-follow transitions for play, pause, resume, end-of-composition, buffering, and app interruption.
 - [~] **FLOW-P1-003** Suspend auto-follow during direct user pan/zoom and resume according to a deterministic policy.
 - [~] **FLOW-P1-004** Implement frame-accurate ruler tap and drag scrubbing.
-- [~] **FLOW-P1-005** Implement horizontal timeline pan with correct bounds and optional inertial settling.
+- [~] **FLOW-P1-005** Implement horizontal timeline pan with correct bounds and bounded inertial settling.
 - [~] **FLOW-P1-006** Implement pinch zoom around the gesture centroid while preserving the time under the fingers.
 - [~] **FLOW-P1-007** Implement two-finger timeline navigation where supported by the reference.
 - [~] **FLOW-P1-008** Implement frame stepping and validated direct timecode/frame entry.
@@ -149,8 +149,8 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 - [~] **FLOW-P1-027** Establish electric-blue default accent and reconcile all editor design documentation with the approved Flow visual identity.
 - [~] **FLOW-P1-028** Create shared button interaction styling for primary, secondary, icon, selected, destructive, disabled, and pressed states.
-- [~] **FLOW-P1-029** Audit and migrate editor toolbar, transport, timeline, dock, layer-action panel, track disclosure, and multi-selection controls to the shared interaction style; remaining sheet/menu-specific visual treatments are still being audited.
-- [~] **FLOW-P1-030** Refresh timeline clip surfaces, selected outlines, trim handles, layer hierarchy labels, disclosure controls, and snap feedback; marker and remaining gesture affordances still require redesign.
+- [~] **FLOW-P1-029** Migrate the editor toolbar, transport, timeline, dock, layer actions, track disclosure, multi-selection, transform, project settings, shape/text, graph, effects, presets, speed and advanced panels to shared pressed feedback; remaining system-bordered controls and menu/sheet details still need a final consistency pass.
+- [~] **FLOW-P1-030** Refresh timeline clip surfaces, selected outlines, trim handles, layer hierarchy labels, disclosure controls, and snap feedback; marker selected-state visuals and remaining gesture affordances still require redesign.
 - [~] **FLOW-P1-031** Standardize shared control pressed feedback, neutral dark-slate surfaces, clip typography, surface hierarchy, borders, and corner radii; complete cross-device typography/spacing and focus/accessibility audit remains.
 - [ ] **FLOW-P1-032** Recreate all applicable supplied editor references at device-relative proportions without copying protected artwork or weakening Flow's identity.
 - [ ] **FLOW-P1-033** Remove inconsistent one-off button treatments and verify every visible control is functional or explicitly unavailable.
