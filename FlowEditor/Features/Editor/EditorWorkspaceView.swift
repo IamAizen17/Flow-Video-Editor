@@ -5017,9 +5017,10 @@ struct EditorWorkspaceView: View {
               let layerIndex = project.compositions[compositionIndex].layers.firstIndex(where: { $0.id == selectedAssetID || $0.sourceMediaID == selectedAssetID }),
               TimelineFrameScheduler.canEditLayer(project.compositions[compositionIndex].layers[layerIndex].id, in: project.compositions[compositionIndex]) else { return }
         var layer = project.compositions[compositionIndex].layers[layerIndex]
-        guard layer.transform != transform || layer.keyframes != keyframes else { return }
+        let normalizedKeyframes = TimelineKeyframeEditing.canonicalized(keyframes)
+        guard layer.transform != transform || layer.keyframes != normalizedKeyframes else { return }
         layer.transform = transform
-        layer.keyframes = keyframes
+        layer.keyframes = normalizedKeyframes
         project.compositions[compositionIndex].layers[layerIndex] = layer
         TimelineGraphEngine.invalidateCompositionAndAncestors(project: &project, compositionID: compositionID)
         refreshLiveCompositionPreview()
@@ -5034,9 +5035,7 @@ struct EditorWorkspaceView: View {
               let layerIndex = project.compositions[compositionIndex].layers.firstIndex(where: { $0.id == selectedAssetID || $0.sourceMediaID == selectedAssetID }),
               TimelineFrameScheduler.canEditLayer(project.compositions[compositionIndex].layers[layerIndex].id, in: project.compositions[compositionIndex]) else { return }
         var layer = project.compositions[compositionIndex].layers[layerIndex]
-        let sortedKeyframes = editedKeyframes.sorted {
-            $0.frame == $1.frame ? $0.property < $1.property : $0.frame < $1.frame
-        }
+        let sortedKeyframes = TimelineKeyframeEditing.canonicalized(editedKeyframes)
         guard layer.transform != transform || layer.keyframes != sortedKeyframes else {
             store.save(project)
             return
