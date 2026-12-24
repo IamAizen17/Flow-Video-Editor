@@ -46,7 +46,7 @@ struct TimelineKeyframeLaneView: View {
                             .frame(width: 14, height: 20)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FlowEditorControlButtonStyle())
                     .offset(x: layout.centeredX(forFrame: compositionFrame, frameRate: frameRate, itemWidth: 14))
                     .accessibilityLabel("\(keyframe.property) keyframe at frame \(keyframe.frame)")
                 }

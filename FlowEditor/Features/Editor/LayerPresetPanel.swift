@@ -30,7 +30,7 @@ struct LayerPresetPanel: View {
                                     .frame(width: 40, height: 40)
                                     .background(FlowTheme.accent, in: RoundedRectangle(cornerRadius: 10))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(FlowEditorControlButtonStyle())
                             .disabled(presetName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         }
                     }
@@ -80,7 +80,7 @@ struct LayerPresetPanel: View {
                                             .padding(.vertical, 8)
                                             .background(FlowTheme.accent, in: Capsule())
                                     }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(FlowEditorControlButtonStyle())
                                     Button {
                                         delete(preset)
                                     } label: {
@@ -90,7 +90,7 @@ struct LayerPresetPanel: View {
                                             .frame(width: 30, height: 30)
                                             .background(FlowTheme.elevated, in: Circle())
                                     }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(FlowEditorControlButtonStyle())
                                 }
                                 .padding(12)
                                 .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 11))
