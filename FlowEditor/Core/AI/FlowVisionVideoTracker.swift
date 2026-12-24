@@ -72,9 +72,9 @@ actor FlowVisionVideoTracker {
                     height: Double(observation.boundingBox.height)
                 ),
                 confidence: Double(confidence),
-                isLastFrame: observation.isLastFrame
+                isLastFrame: request.isLastFrame
             ))
-            guard confidence >= minimumConfidence, !observation.isLastFrame else { break }
+            guard confidence >= minimumConfidence, !request.isLastFrame else { break }
             seed = VNDetectedObjectObservation(boundingBox: observation.boundingBox)
         }
         guard !output.isEmpty else { throw FlowVisionTrackingError.noInitialDetection }
