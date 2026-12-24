@@ -10,8 +10,9 @@ on:
 permissions:
   contents: read
 
+# Keep simulator validation runs independent so newer pushes do not replace queued test runs.
 concurrency:
-  group: flow-tests-${{ github.ref_name }}
+  group: flow-tests-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
