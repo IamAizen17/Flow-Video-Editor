@@ -62,9 +62,12 @@ final class TimelineTransformMutationTests: XCTestCase {
         )
 
         XCTAssertEqual(result.baseTransform, baseline)
-        XCTAssertEqual(result.keyframes.first(where: { $0.property == "position" })?.typedValue, .vector2(100, 0))
-        XCTAssertEqual(result.keyframes.first(where: { $0.property == "scale" })?.typedValue, .vector2(150, 125))
-        XCTAssertEqual(result.keyframes.first(where: { $0.property == "rotation" })?.typedValue, .scalar(-20))
+        XCTAssertEqual(result.keyframes.first(where: { $0.property == "position" && $0.frame == 0 })?.typedValue, .vector2(0, 0))
+        XCTAssertEqual(result.keyframes.first(where: { $0.property == "position" && $0.frame == 9 })?.typedValue, .vector2(100, 0))
+        XCTAssertEqual(result.keyframes.first(where: { $0.property == "scale" && $0.frame == 0 })?.typedValue, .vector2(100, 100))
+        XCTAssertEqual(result.keyframes.first(where: { $0.property == "scale" && $0.frame == 9 })?.typedValue, .vector2(150, 125))
+        XCTAssertEqual(result.keyframes.first(where: { $0.property == "rotation" && $0.frame == 0 })?.typedValue, .scalar(0))
+        XCTAssertEqual(result.keyframes.first(where: { $0.property == "rotation" && $0.frame == 9 })?.typedValue, .scalar(-20))
     }
 
     func testNegativeFrameIsClampedToZero() {
