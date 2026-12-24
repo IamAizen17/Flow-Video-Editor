@@ -420,3 +420,11 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - The calculation respects the device-height-specific preview and timeline minimums, and it leaves an explicitly resized timeline untouched. Very short workspaces remain constrained by the minimum preview needed to keep the composition usable.
 - Added regression coverage across 400, 500, 620, 700, 900, and 1,100-point workspace heights to verify the target reduction and minimum-size constraints.
 - The user confirmed the current IPA builds and runs. The new adaptive allocation still requires the updated CI test run and visual review before P0.2 can be marked verified.
+
+
+### 2026-12-24 - P0.2 preview gesture ownership
+
+- Unified preview pan, pinch-zoom, and double-tap reset behind one gesture policy. Canvas navigation now requires the explicit Preview Navigation mode, is disabled when preview scale is locked, and yields while anchor-point or motion-path editing overlays are active.
+- Changed magnification to a simultaneous gesture so preview navigation does not take exclusive ownership from content-specific gestures.
+- Added unit coverage for navigation-mode, scale-lock, and editing-overlay arbitration.
+- The new simulator workflow is still pending; no test pass is claimed yet.
