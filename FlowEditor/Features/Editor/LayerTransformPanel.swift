@@ -203,7 +203,10 @@ struct LayerTransformPanel: View {
             refreshTransformFromKeyframes()
             updateAnchorPointOverlay(for: transform)
         })
-        .onAppear { updateAnchorPointOverlay(for: transform) }
+        .onAppear {
+            refreshTransformFromKeyframes()
+            updateAnchorPointOverlay(for: transform)
+        }
         .onDisappear {
             commitChanges()
             onAnchorPointChange(nil)
