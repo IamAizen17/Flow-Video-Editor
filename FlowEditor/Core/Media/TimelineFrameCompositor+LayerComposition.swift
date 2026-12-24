@@ -295,6 +295,51 @@ extension TimelineFrameCompositor {
         return result
     }
 
+    func localTransform(
+        fromResolvedTransform resolved: TimelineTransform,
+        for layer: TimelineLayer,
+        composition: TimelineComposition,
+        frame: Int
+    ) -> TimelineTransform? {
+        let localBaseline = evaluatedTransform(for: layer, composition: composition, frame: frame)
+        var result = resolved
+        var parentTransforms: [TimelineTransform] = []
+        var parentID = layer.parentLayerID
+        var visited = Set<UUID>()
+
+        while let id = parentID, visited.insert(id).inserted,
+              let parent = composition.layers.first(where: { $0.id == id }) {
+            parentTransforms.append(evaluatedTransform(for: parent, composition: composition, frame: frame))
+            parentID = parent.parentLayerID
+        }
+
+        for parent in parentTransforms.reversed() {
+            let scaleX = parent.scaleX / 100
+            let scaleY = parent.scaleY / 100
+            guard scaleX.isFinite, scaleY.isFinite,
+                  abs(scaleX) > 0.000001, abs(scaleY) > 0.000001 else { return nil }
+
+            let deltaX = result.positionX - parent.positionX
+            let deltaY = result.positionY - parent.positionY
+            let angle = parent.rotation * .pi / 180
+            let cosine = cos(angle)
+            let sine = sin(angle)
+
+            result.positionX = (deltaX * cosine + deltaY * sine) / scaleX
+            result.positionY = (-deltaX * sine + deltaY * cosine) / scaleY
+            result.scaleX /= scaleX
+            result.scaleY /= scaleY
+            result.rotation -= parent.rotation
+        }
+
+        result.anchorX = localBaseline.anchorX
+        result.anchorY = localBaseline.anchorY
+        result.skewX = localBaseline.skewX
+        result.skewY = localBaseline.skewY
+        result.opacity = localBaseline.opacity
+        return result
+    }
+
     static func cgBlendMode(for mode: TimelineBlendMode) -> CGBlendMode {
         switch mode {
         case .normal: return .normal
