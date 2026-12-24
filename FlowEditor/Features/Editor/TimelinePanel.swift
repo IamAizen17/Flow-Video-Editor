@@ -525,7 +525,7 @@ struct TimelinePanel: View {
                     .accessibilityValue(selectedMarkerID == marker.id ? "Selected" : "Not selected")
                     .accessibilityAddTraits(selectedMarkerID == marker.id ? .isSelected : [])
                     .accessibilityIdentifier("editor.timeline.marker.\(marker.id.uuidString)")
-                    .simultaneousGesture(
+                    .highPriorityGesture(
                         DragGesture(minimumDistance: 4)
                             .updating($isMarkerMoveGestureActive) { _, state, _ in state = true }
                             .onChanged { value in
