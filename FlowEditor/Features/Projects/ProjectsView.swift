@@ -18,7 +18,6 @@ struct ProjectsView: View {
     @FocusState private var isSearchFocused: Bool
     @State private var sort: ProjectSort = .recent
     @State private var showingFlowImporter = false
-    @State private var showingAEPImporter = false
     @State private var selectedProject: EditorProject?
     @State private var renameText = ""
     @State private var showingRename = false
@@ -87,7 +86,8 @@ struct ProjectsView: View {
                     .accessibilityLabel("Sort projects: \(sort.rawValue)")
                     Menu {
                         Button { showingFlowImporter = true } label: { Label("Import Flow Project (.flowproj)", systemImage: "square.stack.3d.up") }
-                        Button { showingAEPImporter = true } label: { Label("Import After Effects Project (.aep)", systemImage: "film") }
+                        Button {} label: { Label("Import After Effects Project (.aep) · Coming Soon", systemImage: "film") }
+                            .disabled(true)
                     } label: {
                         Image(systemName: "square.and.arrow.down")
                             .font(.system(size: 13, weight: .semibold))
@@ -174,11 +174,6 @@ struct ProjectsView: View {
         }
         .fileImporter(isPresented: $showingFlowImporter, allowedContentTypes: [
             UTType(filenameExtension: "flowproj", conformingTo: .data) ?? .data
-        ], allowsMultipleSelection: false) { result in
-            handleProjectImport(result)
-        }
-        .fileImporter(isPresented: $showingAEPImporter, allowedContentTypes: [
-            UTType(filenameExtension: "aep", conformingTo: .data) ?? .data
         ], allowsMultipleSelection: false) { result in
             handleProjectImport(result)
         }
