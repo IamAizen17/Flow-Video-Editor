@@ -59,7 +59,7 @@ struct ProjectsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: FlowSpacing.medium) {
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(selectedProjectIDs.isEmpty ? "Projects" : "Select Projects")
