@@ -136,6 +136,13 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - [~] **FLOW-P1-021** Implement copy/paste for layers and clips with stable ID remapping and asset references.
 - [~] **FLOW-P1-022** Ensure all operations use semantic commands, undo/redo, and autosave.
 
+## P1.3 Gesture correctness
+
+- [~] **FLOW-P1-023** Define gesture priority for ruler scrub, timeline pan, pinch, clip drag, trim, keyframe drag, layer reorder, and vertical scroll.
+- [~] **FLOW-P1-024** Make each gesture transactional: begin, preview, commit, cancel.
+- [~] **FLOW-P1-025** Ensure one drag produces one undo record and cancellation restores the exact initial model state.
+- [ ] **FLOW-P1-026** Add tests for competing gestures, edge auto-scroll, snapping, cancellation, and frame-rate edge cases.
+
 ## P1.4 Editor-wide visual and control redesign
 
 - [~] **FLOW-P1-027** Establish electric-blue default accent and reconcile all editor design documentation with the approved Flow visual identity.
@@ -145,13 +152,6 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - [ ] **FLOW-P1-031** Refine typography, spacing, surface hierarchy, separators, corner radii, focus feedback, and accessibility states across iPhone and iPad.
 - [ ] **FLOW-P1-032** Recreate all applicable supplied editor references at device-relative proportions without copying protected artwork or weakening Flow's identity.
 - [ ] **FLOW-P1-033** Remove inconsistent one-off button treatments and verify every visible control is functional or explicitly unavailable.
-
-## P1.3 Gesture correctness
-
-- [~] **FLOW-P1-023** Define gesture priority for ruler scrub, timeline pan, pinch, clip drag, trim, keyframe drag, layer reorder, and vertical scroll.
-- [~] **FLOW-P1-024** Make each gesture transactional: begin, preview, commit, cancel.
-- [~] **FLOW-P1-025** Ensure one drag produces one undo record and cancellation restores the exact initial model state.
-- [ ] **FLOW-P1-026** Add tests for competing gestures, edge auto-scroll, snapping, cancellation, and frame-rate edge cases.
 
 ### P1 completion gate
 
