@@ -78,7 +78,7 @@ struct EditorToolDock: View {
                         } label: {
                             toolButton(tool)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(FlowEditorControlButtonStyle())
                         .accessibilityLabel("Import Media")
                     } else {
                         Button {
@@ -91,7 +91,7 @@ struct EditorToolDock: View {
                         } label: {
                             toolButton(tool)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(FlowEditorControlButtonStyle())
                         .accessibilityLabel(tool.title)
                     }
                 }
