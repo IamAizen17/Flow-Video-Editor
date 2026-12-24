@@ -613,6 +613,16 @@ private struct FlowLiveDataScannerView: UIViewControllerRepresentable {
         func dataScanner(_ dataScanner: DataScannerViewController, didAdd addedItems: [DataScannerViewController.RecognizedItem], allItems: [DataScannerViewController.RecognizedItem]) { publish(allItems) }
         func dataScanner(_ dataScanner: DataScannerViewController, didUpdate updatedItems: [DataScannerViewController.RecognizedItem], allItems: [DataScannerViewController.RecognizedItem]) { publish(allItems) }
         func dataScanner(_ dataScanner: DataScannerViewController, didRemove removedItems: [DataScannerViewController.RecognizedItem], allItems: [DataScannerViewController.RecognizedItem]) { publish(allItems) }
+        func dataScanner(_ dataScanner: DataScannerViewController, didTapOn item: DataScannerViewController.RecognizedItem) {
+            let value: String?
+            switch item {
+            case .text(let text): value = text.transcript
+            case .barcode(let barcode): value = barcode.payloadStringValue
+            @unknown default: value = nil
+            }
+            if let value { UIPasteboard.general.string = value }
+        }
+
         private func publish(_ items: [DataScannerViewController.RecognizedItem]) {
             let values = items.compactMap { item -> String? in
                 switch item {

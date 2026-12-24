@@ -336,6 +336,25 @@ struct AIWorkspaceView: View {
                 Button("Refresh") { Task { await reloadHistory() } }
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(FlowTheme.accent)
+                Menu {
+                    Button("Clean untracked outputs", systemImage: "sparkles") {
+                        Task {
+                            do { _ = try await historyStore.cleanupOrphanedOutputs(keeping: Set(activity.map(\.id))) }
+                            catch { historyError = "Output cleanup could not be completed." }
+                        }
+                    }
+                    Button("Clear history and outputs", systemImage: "trash", role: .destructive) {
+                        Task {
+                            do { try await historyStore.deleteAll() }
+                            catch { historyError = "History could not be cleared." }
+                            await reloadHistory()
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(FlowTheme.secondaryText)
+                }
             }
             if activity.isEmpty {
                 HStack(spacing: 11) {

@@ -62,7 +62,10 @@ actor FlowAIHistoryStore {
         var current = try records()
         if let record = current.first(where: { $0.id == id }), removingOutput {
             try removeManagedFile(record.outputRelativePath)
-            try removeManagedFile(record.sourceRelativePath)
+            let remainingSources = Set(current.filter { $0.id != id }.compactMap(\.sourceRelativePath))
+            if let source = record.sourceRelativePath, !remainingSources.contains(source) {
+                try removeManagedFile(source)
+            }
         }
         current.removeAll { $0.id == id }
         try encoder.encode(current).write(to: historyURL(), options: .atomic)
@@ -86,13 +89,20 @@ actor FlowAIHistoryStore {
 
     func cleanupOrphanedOutputs(keeping recordIDs: Set<UUID>) throws -> Int {
         let current = try records()
-        let retained = Set(current.filter { recordIDs.contains($0.id) }.compactMap(\.outputRelativePath))
+        let selected = current.filter { recordIDs.contains($0.id) }
+        let retainedOutputs = Set(selected.compactMap(\.outputRelativePath))
+        let retainedSources = Set(selected.compactMap(\.sourceRelativePath))
         let directory = try FlowAIExportService.outputDirectory()
         let files = try fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
         var removed = 0
-        for file in files where !file.lastPathComponent.hasPrefix("source-") && !retained.contains(file.lastPathComponent) {
-            try removeManagedFile(file.lastPathComponent)
-            removed += 1
+        for file in files {
+            let name = file.lastPathComponent
+            let isSource = name.hasPrefix("source-")
+            let isRetained = isSource ? retainedSources.contains(name) : retainedOutputs.contains(name)
+            if !isRetained {
+                try removeManagedFile(name)
+                removed += 1
+            }
         }
         return removed
     }
