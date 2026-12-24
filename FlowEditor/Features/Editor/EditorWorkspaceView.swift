@@ -4995,11 +4995,14 @@ struct EditorWorkspaceView: View {
             autoKeyframeEnabled: autoKeyframeEnabled
         )
 
-        layer.transform = mutation.baseTransform
-        layer.keyframes = mutation.keyframes
-        project.compositions[compositionIndex].layers[layerIndex] = layer
-        TimelineGraphEngine.invalidateCompositionAndAncestors(project: &project, compositionID: compositionID)
-        refreshLiveCompositionPreview()
+        let didChange = layer.transform != mutation.baseTransform || layer.keyframes != mutation.keyframes
+        if didChange {
+            layer.transform = mutation.baseTransform
+            layer.keyframes = mutation.keyframes
+            project.compositions[compositionIndex].layers[layerIndex] = layer
+            TimelineGraphEngine.invalidateCompositionAndAncestors(project: &project, compositionID: compositionID)
+            refreshLiveCompositionPreview()
+        }
 
         if !isEditing {
             commitPendingHistoryTransaction()
@@ -5013,8 +5016,11 @@ struct EditorWorkspaceView: View {
         guard let compositionIndex = project.compositions.firstIndex(where: { $0.id == compositionID }),
               let layerIndex = project.compositions[compositionIndex].layers.firstIndex(where: { $0.id == selectedAssetID || $0.sourceMediaID == selectedAssetID }),
               TimelineFrameScheduler.canEditLayer(project.compositions[compositionIndex].layers[layerIndex].id, in: project.compositions[compositionIndex]) else { return }
-        project.compositions[compositionIndex].layers[layerIndex].transform = transform
-        project.compositions[compositionIndex].layers[layerIndex].keyframes = keyframes
+        var layer = project.compositions[compositionIndex].layers[layerIndex]
+        guard layer.transform != transform || layer.keyframes != keyframes else { return }
+        layer.transform = transform
+        layer.keyframes = keyframes
+        project.compositions[compositionIndex].layers[layerIndex] = layer
         TimelineGraphEngine.invalidateCompositionAndAncestors(project: &project, compositionID: compositionID)
         refreshLiveCompositionPreview()
     }
@@ -5028,10 +5034,12 @@ struct EditorWorkspaceView: View {
               let layerIndex = project.compositions[compositionIndex].layers.firstIndex(where: { $0.id == selectedAssetID || $0.sourceMediaID == selectedAssetID }),
               TimelineFrameScheduler.canEditLayer(project.compositions[compositionIndex].layers[layerIndex].id, in: project.compositions[compositionIndex]) else { return }
         var layer = project.compositions[compositionIndex].layers[layerIndex]
-        layer.transform = transform
-        layer.keyframes = editedKeyframes.sorted {
+        let sortedKeyframes = editedKeyframes.sorted {
             $0.frame == $1.frame ? $0.property < $1.property : $0.frame < $1.frame
         }
+        guard layer.transform != transform || layer.keyframes != sortedKeyframes else { return }
+        layer.transform = transform
+        layer.keyframes = sortedKeyframes
         project.compositions[compositionIndex].layers[layerIndex] = layer
         TimelineGraphEngine.invalidateCompositionAndAncestors(project: &project, compositionID: compositionID)
         store.save(project)
