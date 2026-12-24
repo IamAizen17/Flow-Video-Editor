@@ -184,22 +184,7 @@ struct LayerTransformPanel: View {
                 updateAnchorPointOverlay(for: updated)
                 return
             }
-            beginHistoryTransactionIfNeeded()
-            let mutation = TimelineTransformMutation.applying(
-                updated: updated,
-                baseline: lastPreviewedTransform,
-                baseTransform: committedTransform,
-                keyframes: keyframes,
-                frame: currentFrame,
-                autoKeyframeEnabled: autoKeyframeEnabled
-            )
-            lastPreviewedTransform = updated
-            committedTransform = mutation.baseTransform
-            if mutation.keyframes != keyframes { keyframes = mutation.keyframes }
-            hasUserEdits = true
-            didCommit = false
-            onPreviewChange(committedTransform, mutation.keyframes)
-            updateAnchorPointOverlay(for: updated, keyframes: mutation.keyframes)
+            applyTransformChange(updated)
         })
         .onChange(of: selectedTab, perform: { _ in
             if editingReadoutID != nil { commitReadoutInput() }
@@ -605,6 +590,26 @@ struct LayerTransformPanel: View {
         if let onClose { onClose() } else { dismiss() }
     }
 
+    private func applyTransformChange(_ updated: TimelineTransform) {
+        guard updated != lastPreviewedTransform else { return }
+        beginHistoryTransactionIfNeeded()
+        let mutation = TimelineTransformMutation.applying(
+            updated: updated,
+            baseline: lastPreviewedTransform,
+            baseTransform: committedTransform,
+            keyframes: keyframes,
+            frame: currentFrame,
+            autoKeyframeEnabled: autoKeyframeEnabled
+        )
+        lastPreviewedTransform = updated
+        committedTransform = mutation.baseTransform
+        keyframes = mutation.keyframes
+        hasUserEdits = true
+        didCommit = false
+        onPreviewChange(committedTransform, mutation.keyframes)
+        updateAnchorPointOverlay(for: updated, keyframes: mutation.keyframes)
+    }
+
     private func commitChanges() {
         if hasUserEdits, !didCommit {
             onApply(committedTransform, keyframes)
@@ -662,74 +667,39 @@ struct LayerTransformPanel: View {
             isReadoutFocused = false
             return
         }
-        let property: String
         switch identifier {
         case "X":
             transform.positionX = min(max(value, -Double(compositionSize.width)), Double(compositionSize.width))
-            property = "position"
         case "Y":
             transform.positionY = min(max(value, -Double(compositionSize.height)), Double(compositionSize.height))
-            property = "position"
         case "ROTATION":
             transform.rotation = min(max(value, -360), 360)
-            property = "rotation"
         case "UNIFORM SCALE":
             let bounded = min(max(value, 0), 800)
             transform.scaleX = bounded
             transform.scaleY = bounded
             scaleLinked = true
-            property = "scale"
         case "X SCALE":
             transform.scaleX = min(max(value, 0), 800)
             if scaleLinked { transform.scaleY = transform.scaleX }
-            property = "scale"
         case "Y SCALE":
             transform.scaleY = min(max(value, 0), 800)
             if scaleLinked { transform.scaleX = transform.scaleY }
-            property = "scale"
         case "X SKEW":
             transform.skewX = min(max(value, -80), 80)
-            property = "skew"
         case "Y SKEW":
             transform.skewY = min(max(value, -80), 80)
-            property = "skew"
         case "ANCHOR X":
             transform.anchorX = min(max(value, 0), 1)
-            property = "anchor"
         case "ANCHOR Y":
             transform.anchorY = min(max(value, 0), 1)
-            property = "anchor"
         default:
             editingReadoutID = nil
             isReadoutFocused = false
             return
         }
-        let values: [Double]
-        switch property {
-        case "position": values = [transform.positionX, transform.positionY]
-        case "rotation": values = [transform.rotation]
-        case "scale": values = [transform.scaleX, transform.scaleY]
-        case "skew": values = [transform.skewX, transform.skewY]
-        case "anchor": values = [transform.anchorX, transform.anchorY]
-        default: values = []
-        }
-        if autoKeyframeEnabled || keyframes.contains(where: { $0.property == property }) {
-            keyframes = TimelineGraphEngine.addKeyframe(
-                keyframes,
-                property: property,
-                frame: currentFrame,
-                values: values,
-                interpolation: .easeInOut
-            )
-        }
-        if transform != committedTransform {
-            suppressNextTransformPreview = true
-        }
-        committedTransform = transform
-        hasUserEdits = true
-        didCommit = false
-        onPreviewChange(committedTransform, keyframes)
-        updateAnchorPointOverlay(for: transform)
+        applyTransformChange(transform)
+        endHistoryTransaction()
         editingReadoutID = nil
         isReadoutFocused = false
     }
