@@ -2511,6 +2511,7 @@ struct EditorWorkspaceView: View {
                 }
                 .disabled(!timelineHistory.canUndo)
                 .accessibilityLabel("Undo")
+                .accessibilityIdentifier("editor.undo")
                 .buttonStyle(.plain)
                 Button(action: redoTimelineEdit) {
                     Image(systemName: "arrow.uturn.forward")
@@ -2521,6 +2522,7 @@ struct EditorWorkspaceView: View {
                 }
                 .disabled(!timelineHistory.canRedo)
                 .accessibilityLabel("Redo")
+                .accessibilityIdentifier("editor.redo")
                 .buttonStyle(.plain)
             }
             .frame(width: 80, alignment: .leading)
@@ -2536,6 +2538,7 @@ struct EditorWorkspaceView: View {
 
                 }
                 .accessibilityLabel("Previous frame")
+                .accessibilityIdentifier("editor.previousFrame")
                 .buttonStyle(.plain)
 
                 Button {
@@ -2549,6 +2552,7 @@ struct EditorWorkspaceView: View {
                 }
                 .disabled(activeComposition == nil)
                 .accessibilityLabel(isPlaying ? "Pause" : "Play")
+                .accessibilityIdentifier("editor.playPause")
                 .onLongPressGesture(minimumDuration: 0.45) {
                     loopEnabled.toggle()
                     playbackDriver.setLoopEnabled(loopEnabled)
@@ -2566,6 +2570,7 @@ struct EditorWorkspaceView: View {
 
                 }
                 .accessibilityLabel("Next frame")
+                .accessibilityIdentifier("editor.nextFrame")
                 .buttonStyle(.plain)
             }
             .frame(width: 126)
@@ -5037,6 +5042,10 @@ private struct TimelineResizableWorkspace<Preview: View, Transport: View, Header
             guard dragStartHeight == nil else { return }
             height = min(max(height, minimumHeight), updatedMaximum)
         }
+        .onChange(of: minimumHeight) { updatedMinimum in
+            guard dragStartHeight == nil else { return }
+            height = min(max(height, updatedMinimum), maximumHeight)
+        }
     }
 
     private var resizeHandle: some View {
@@ -5062,6 +5071,7 @@ private struct TimelineResizableWorkspace<Preview: View, Transport: View, Header
                         onHeightCommit(height)
                     }
             )
+            .accessibilityIdentifier("editor.timeline.resizeHandle")
             .accessibilityLabel("Resize timeline")
             .accessibilityHint("Drag vertically to change the timeline height")
     }
