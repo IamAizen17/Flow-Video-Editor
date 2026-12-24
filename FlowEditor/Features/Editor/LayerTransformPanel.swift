@@ -190,6 +190,9 @@ struct LayerTransformPanel: View {
             if editingReadoutID != nil { commitReadoutInput() }
             updateAnchorPointOverlay(for: transform)
         })
+        .onChange(of: isReadoutFocused, perform: { focused in
+            if !focused, editingReadoutID != nil { commitReadoutInput() }
+        })
         .onChange(of: currentFrame, perform: { _ in
             refreshTransformFromKeyframes()
             updateAnchorPointOverlay(for: transform)
@@ -635,6 +638,9 @@ struct LayerTransformPanel: View {
     }
 
     private func beginEditingReadout(_ identifier: String) {
+        if editingReadoutID != nil, editingReadoutID != identifier {
+            commitReadoutInput()
+        }
         guard let value = numericValue(for: identifier) else { return }
         editingReadoutID = identifier
         readoutInput = value.formatted(.number.grouping(.never).locale(Locale(identifier: "en_US_POSIX")).precision(.fractionLength(0...2)))
