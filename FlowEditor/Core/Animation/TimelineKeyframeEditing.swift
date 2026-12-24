@@ -62,6 +62,34 @@ enum TimelineKeyframeEditing {
         }
     }
 
+    static func addingKeyframe(
+        _ keyframes: [TimelineKeyframe],
+        property: String,
+        frame: Int,
+        values: [Double],
+        baselineValues: [Double],
+        interpolation: TimelineInterpolation = .easeInOut
+    ) -> [TimelineKeyframe] {
+        let targetFrame = max(frame, 0)
+        var result = canonicalized(keyframes)
+        if targetFrame > 0, !result.contains(where: { $0.property == property }) {
+            result = TimelineGraphEngine.addKeyframe(
+                result,
+                property: property,
+                frame: 0,
+                values: baselineValues,
+                interpolation: interpolation
+            )
+        }
+        return TimelineGraphEngine.addKeyframe(
+            result,
+            property: property,
+            frame: targetFrame,
+            values: values,
+            interpolation: interpolation
+        )
+    }
+
     static func resolvedFrameDelta(
         _ keyframes: [TimelineKeyframe],
         ids: Set<UUID>,

@@ -773,12 +773,30 @@ struct LayerTransformPanel: View {
         }
     }
 
+    private func baselineValues(for property: String) -> [Double] {
+        switch property {
+        case "position": return [committedTransform.positionX, committedTransform.positionY]
+        case "rotation": return [committedTransform.rotation]
+        case "scale": return [committedTransform.scaleX, committedTransform.scaleY]
+        case "anchor": return [committedTransform.anchorX, committedTransform.anchorY]
+        case "skew": return [committedTransform.skewX, committedTransform.skewY]
+        default: return activeValues
+        }
+    }
+
     private func toggleCurrentAnimation() {
         guard let property = activeProperty else { return }
         if let existing = keyframes.first(where: { $0.property == property && $0.frame == currentFrame }) {
             keyframes.removeAll { $0.id == existing.id }
         } else {
-            keyframes = TimelineGraphEngine.addKeyframe(keyframes, property: property, frame: currentFrame, values: activeValues, interpolation: .easeInOut)
+            keyframes = TimelineKeyframeEditing.addingKeyframe(
+                keyframes,
+                property: property,
+                frame: currentFrame,
+                values: activeValues,
+                baselineValues: baselineValues(for: property),
+                interpolation: .easeInOut
+            )
         }
         hasUserEdits = true
         didCommit = false
@@ -789,13 +807,14 @@ struct LayerTransformPanel: View {
     private func openGraphEditor() {
         guard let property = activeProperty else { return }
         if !keyframes.contains(where: { $0.property == property }) {
-            let baseline = initialValues(for: property)
-            if currentFrame > 0 {
-                keyframes = TimelineGraphEngine.addKeyframe(keyframes, property: property, frame: 0, values: baseline, interpolation: .easeInOut)
-                keyframes = TimelineGraphEngine.addKeyframe(keyframes, property: property, frame: currentFrame, values: activeValues, interpolation: .easeInOut)
-            } else {
-                keyframes = TimelineGraphEngine.addKeyframe(keyframes, property: property, frame: currentFrame, values: activeValues, interpolation: .easeInOut)
-            }
+            keyframes = TimelineKeyframeEditing.addingKeyframe(
+                keyframes,
+                property: property,
+                frame: currentFrame,
+                values: activeValues,
+                baselineValues: baselineValues(for: property),
+                interpolation: .easeInOut
+            )
         }
         hasUserEdits = true
         didCommit = false

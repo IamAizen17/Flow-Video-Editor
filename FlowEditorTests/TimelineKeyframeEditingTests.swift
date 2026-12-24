@@ -10,6 +10,52 @@ final class TimelineKeyframeEditingTests: XCTestCase {
         XCTAssertEqual(TimelineKeyframeEditing.localFrame(compositionFrame: Int.max, layerStartFrame: Int.min), Int.max)
     }
 
+    func testAddingFirstKeyframeAfterZeroPreservesBaseValue() {
+        let result = TimelineKeyframeEditing.addingKeyframe(
+            [],
+            property: "position",
+            frame: 24,
+            values: [100, 200],
+            baselineValues: [10, 20],
+            interpolation: .easeInOut
+        )
+
+        XCTAssertEqual(result.map(\.frame), [0, 24])
+        XCTAssertEqual(result[0].values, [10, 20])
+        XCTAssertEqual(result[1].values, [100, 200])
+    }
+
+    func testAddingKeyframeToExistingTrackDoesNotInsertAnotherBaseline() {
+        let baseline = TimelineKeyframe(frame: 0, property: "position", values: [10, 20])
+        let result = TimelineKeyframeEditing.addingKeyframe(
+            [baseline],
+            property: "position",
+            frame: 24,
+            values: [100, 200],
+            baselineValues: [5, 5],
+            interpolation: .easeInOut
+        )
+
+        XCTAssertEqual(result.count, 2)
+        XCTAssertEqual(result.first(where: { $0.frame == 0 })?.values, [10, 20])
+        XCTAssertEqual(result.first(where: { $0.frame == 24 })?.values, [100, 200])
+    }
+
+    func testAddingKeyframeAtFrameZeroCreatesOnlyTheCurrentKey() {
+        let result = TimelineKeyframeEditing.addingKeyframe(
+            [],
+            property: "opacity",
+            frame: 0,
+            values: [0.4],
+            baselineValues: [1],
+            interpolation: .easeInOut
+        )
+
+        XCTAssertEqual(result.count, 1)
+        XCTAssertEqual(result[0].frame, 0)
+        XCTAssertEqual(result[0].values, [0.4])
+    }
+
     func testCanonicalizationPrefersExplicitlySelectedDuplicateDeterministically() {
         var first = TimelineKeyframe(frame: 12, property: "opacity", values: [20])
         first.id = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
