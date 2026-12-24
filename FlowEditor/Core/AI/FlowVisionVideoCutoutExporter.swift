@@ -156,12 +156,13 @@ actor FlowVisionVideoCutoutExporter {
                 frameCount += 1
                 progress(min(max(CMTimeGetSeconds(timestamp) / durationSeconds, 0), 1))
             }
+            try Task.checkCancellation()
             guard frameCount > 0 else { throw FlowVisionVideoExportError.noFrames }
             if reader.status == .failed {
                 throw FlowVisionVideoExportError.readerSetup(reader.error?.localizedDescription ?? "Frame reading failed.")
             }
             writerInput.markAsFinished()
-            await withCheckedContinuation { continuation in
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
                 writer.finishWriting { continuation.resume() }
             }
             guard writer.status == .completed else {
