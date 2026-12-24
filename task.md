@@ -310,3 +310,9 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Updated playhead positioning to use the fixed centre only while centred-follow is active. When the user manually takes control, the playhead is positioned from the actual shared viewport transform.
 - Added `testManualPanSuspendsCenteredPlaybackFollowUntilExplicitlyResumed` to verify that manual pan remains authoritative until the user explicitly resumes centred follow.
 - CI verification is pending for commit `94f33a99c588510ceafd3e1b4a97a8812cbab179`. The previous run was cancelled by a newer push; no passing test result is claimed.
+
+### 2026-12-24 - Workspace space allocation correction
+
+- Increased the compact workspace timeline allocation to 40% of available workspace height (up from the previous 31-34% pass) and raised the timeline cap so it does not truncate the intended allocation on common iPhone heights.
+- Based on the previous 19% allocation and the fixed transport/header chrome, this targets approximately 30% less preview height on common phone viewport sizes. The actual visual acceptance remains open until simulator captures are reviewed.
+- P0 layout tasks remain unchecked pending device screenshots and CI verification.
