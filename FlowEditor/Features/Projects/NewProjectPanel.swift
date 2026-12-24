@@ -14,6 +14,7 @@ struct NewProjectPanel: View {
     @AppStorage("flow.defaults.resolution") private var defaultResolution = "1080p"
     @AppStorage("flow.defaults.fps") private var defaultFPS = 30
     @AppStorage("flow.defaults.background") private var defaultBackground = "#090B0F"
+    @AppStorage("flow.customization.reduceMotion") private var reduceMotion = false
 
     let onCreated: (EditorProject) -> Void
     @State private var name = ""
@@ -85,7 +86,8 @@ struct NewProjectPanel: View {
                             Menu {
                                 ForEach(aspects) { preset in
                                     Button {
-                                        withAnimation(.spring(response: 0.34, dampingFraction: 0.76)) { aspect = preset.title }
+                                        if reduceMotion { aspect = preset.title }
+                                        else { withAnimation(.spring(response: 0.34, dampingFraction: 0.76)) { aspect = preset.title } }
                                     } label: {
                                         if aspect == preset.title { Label(preset.title, systemImage: "checkmark") }
                                         else { Text(preset.title) }
@@ -107,7 +109,7 @@ struct NewProjectPanel: View {
                         .padding(10)
                         .background(FlowTheme.elevated.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(FlowTheme.separator, lineWidth: 0.8))
-                        .animation(.spring(response: 0.34, dampingFraction: 0.76), value: aspect)
+                        .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.76), value: aspect)
                     }
 
                     if aspect == "Custom" {
@@ -214,8 +216,9 @@ struct NewProjectPanel: View {
                         Image(systemName: "xmark")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(FlowTheme.primaryText)
-                            .frame(width: 32, height: 32)
-                            .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 7))
+                            .frame(width: 36, height: 36)
+                            .background(FlowTheme.surface, in: Circle())
+                            .overlay(Circle().stroke(FlowTheme.separator, lineWidth: 1))
                     }
                     .accessibilityLabel("Close new project")
                 }
@@ -310,6 +313,7 @@ struct NewProjectPanel: View {
 }
 
 private struct AspectPreview: View {
+    @AppStorage("flow.customization.reduceMotion") private var reduceMotion = false
     let width: Int
     let height: Int
     let selected: Bool
@@ -323,7 +327,7 @@ private struct AspectPreview: View {
                 .fill(selected ? FlowTheme.accent.opacity(0.18) : FlowTheme.elevated)
                 .frame(width: min(frameWidth, geometry.size.width), height: min(frameHeight, geometry.size.height))
                 .overlay(RoundedRectangle(cornerRadius: 3).stroke(selected ? FlowTheme.accent : FlowTheme.secondaryText.opacity(0.35), lineWidth: selected ? 2 : 1))
-                .animation(.spring(response: 0.32, dampingFraction: 0.74), value: ratio)
+                .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.74), value: ratio)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
