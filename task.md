@@ -169,16 +169,16 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - [~] **FLOW-P2-001** Implement a dedicated Move & Transform editing surface rather than a generic settings list.
 - [~] **FLOW-P2-002** Provide position X/Y (and Z only for supported 3D objects), scale, rotation, and anchor/pivot controls.
 - [~] **FLOW-P2-003** Provide direct-manipulation touch surface and numeric entry backed by the same property mutation API.
-- [ ] **FLOW-P2-004** Implement transform handles and snapping guides in the preview.
-- [ ] **FLOW-P2-005** Implement property-specific timeline lanes with keyframe markers and current-property distinction.
+- [~] **FLOW-P2-004** Implement transform handles and snapping guides in the preview.
+- [~] **FLOW-P2-005** Implement property-specific timeline lanes with keyframe markers and current-property distinction.
 - [~] **FLOW-P2-006** Add, move, delete, copy, paste, and multi-select keyframes.
 - [~] **FLOW-P2-007** Implement auto-key policy and clear visual states for keyed, interpolated, and static values.
-- [ ] **FLOW-P2-008** Store typed keyframe values and deterministic interpolation in the project model.
+- [~] **FLOW-P2-008** Store typed keyframe values and deterministic interpolation in the project model.
 - [~] **FLOW-P2-009** Support per-segment interpolation data and independent easing for adjacent keyframe pairs.
 - [~] **FLOW-P2-010** Ensure property edits update preview, timeline, history, persistence, and export consistently.
 - [~] **FLOW-P2-011** Add tests for transform coordinate conversion, keyframe editing, serialization, and undo/redo.
 
-> **P2 audit:** `LayerTransformPanel` already provides Move/Rotate/Scale/Skew/Anchor controls, numeric readouts, a position trackpad, auto-keyframe support and keyframe toggling. `TimelineGraphEngine` already evaluates vector-valued keyframes with per-segment Bezier/easing metadata. `TimelinePanel` already supports keyframe selection, drag/multi-drag, snapping, copy, paste and delete, and `EditorWorkspaceView` routes edits through project mutation, history and save paths. These foundations are partial implementations, not P2 completion. Remaining implementation focus: canvas transform bounds/handles with a shared coordinate conversion and snapping guides; independently visible property lanes; a typed property/value contract that preserves legacy project decoding; and end-to-end tests proving preview/export, persistence and undo/redo parity.
+> **P2 audit:** `LayerTransformPanel` already provides Move/Rotate/Scale/Skew/Anchor controls, numeric readouts, a position trackpad, auto-keyframe support and keyframe toggling. `TimelineGraphEngine` already evaluates vector-valued keyframes with per-segment Bezier/easing metadata. `TimelinePanel` already supports keyframe selection, drag/multi-drag, snapping, copy, paste and delete, and `EditorWorkspaceView` routes edits through project mutation, history and save paths. These foundations are partial implementations, not P2 completion. New P2 work adds a compositor-aligned preview transform overlay with move, corner-scale and rotation handles, composition-space snapping guides, direct property updates, keyframe-aware mutation and a single history transaction per gesture. Transform overlay geometry now has coordinate/bounds tests. The keyframe strip now renders independently selectable property lanes on the shared timeline coordinate transform. `TimelineKeyframeValue` provides scalar/vector typed access and the graph engine accepts typed keyframe values while retaining the existing JSON representation. Remaining work is to validate gesture edge cases and parent/3D policies, complete typed-value persistence/versioning if required without breaking legacy projects, verify per-segment interpolation round trips, and add end-to-end preview/export, persistence and undo/redo tests.
 
 ### P2 completion gate
 
