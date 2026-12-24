@@ -70,6 +70,21 @@ final class TimelineViewportModelTests: XCTestCase {
         }
     }
 
+    func testZoomAroundPlayheadPreservesCenteredPlaybackViewport() {
+        var viewport = TimelineViewportModel(centerTime: 0)
+        viewport.updateGeometry(laneWidth: 360, frameRate: 30, duration: 120)
+        viewport.setFollowMode(.centered, frameRate: 30)
+        viewport.updatePlayback(frame: 600, frameRate: 30)
+        let originalZoom = viewport.zoomScale
+
+        viewport.zoom(by: 1.75, anchorX: 180)
+        XCTAssertEqual(viewport.followMode, .off)
+        viewport.setFollowMode(.centered, frameRate: 30)
+
+        XCTAssertEqual(viewport.zoomScale, originalZoom * 1.75, accuracy: 0.0001)
+        XCTAssertEqual(viewport.makeTransform(frameRate: 30).x(forFrame: 600), 180, accuracy: 0.0001)
+    }
+
     func testManualPanSuspendsCenteredPlaybackFollowUntilExplicitlyResumed() {
         var viewport = TimelineViewportModel(centerTime: 0)
         viewport.updateGeometry(laneWidth: 360, frameRate: 30, duration: 120)
