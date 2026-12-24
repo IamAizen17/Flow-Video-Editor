@@ -3571,6 +3571,9 @@ struct EditorWorkspaceView: View {
         }
         if commit {
             persistTimelineEdit(in: compositionID)
+            refreshAudioMix()
+        }
+        if didApply || commit {
             refreshCompositionPreview(idle: false)
         }
     }
