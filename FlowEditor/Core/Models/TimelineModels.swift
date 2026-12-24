@@ -295,6 +295,14 @@ enum TimelineEasingPreset: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+enum TimelineKeyframeValueKind: String, Codable {
+    case scalar
+    case vector2
+    case vector3
+    case vector4
+    case components
+}
+
 enum TimelineKeyframeValue: Equatable {
     case scalar(Double)
     case vector2(Double, Double)
@@ -328,6 +336,16 @@ enum TimelineKeyframeValue: Equatable {
         case .components(let values): return values
         }
     }
+
+    var kind: TimelineKeyframeValueKind {
+        switch self {
+        case .scalar: return .scalar
+        case .vector2: return .vector2
+        case .vector3: return .vector3
+        case .vector4: return .vector4
+        case .components: return .components
+        }
+    }
 }
 
 struct TimelineKeyframe: Codable, Identifiable, Equatable {
@@ -339,6 +357,7 @@ struct TimelineKeyframe: Codable, Identifiable, Equatable {
         get { TimelineKeyframeValue(property: property, components: values) }
         set { values = newValue.components.map { $0.isFinite ? $0 : 0 } }
     }
+    var valueKind: TimelineKeyframeValueKind { typedValue.kind }
     var easeInSpeed: [Double]
     var easeInInfluence: [Double]
     var easeOutSpeed: [Double]
@@ -425,7 +444,7 @@ struct TimelineKeyframe: Codable, Identifiable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, frame, property, values, interpolation
+        case id, frame, property, values, valueKind, interpolation
         case easeInSpeed, easeInInfluence, easeOutSpeed, easeOutInfluence, isHold
         case easingPreset, isRoving, spatialInTangent, spatialOutTangent, spatialBezierMode, temporalBezierMode
         case spatialEaseInSpeed, spatialEaseInInfluence, spatialEaseOutSpeed, spatialEaseOutInfluence
@@ -470,6 +489,7 @@ struct TimelineKeyframe: Codable, Identifiable, Equatable {
         try container.encode(frame, forKey: .frame)
         try container.encode(property, forKey: .property)
         try container.encode(values, forKey: .values)
+        try container.encode(valueKind, forKey: .valueKind)
         try container.encodeIfPresent(legacyInterpolation ?? (isHold ? .hold : nil), forKey: .interpolation)
         try container.encodeIfPresent(easeInSpeed.isEmpty ? nil : easeInSpeed, forKey: .easeInSpeed)
         try container.encodeIfPresent(easeInInfluence.isEmpty ? nil : easeInInfluence, forKey: .easeInInfluence)
