@@ -1,0 +1,239 @@
+import AVFoundation
+import CoreImage
+import CoreImage.CIFilterBuiltins
+import ImageIO
+import UIKit
+import Vision
+
+enum FlowVisionEngineError: LocalizedError, Equatable {
+    case unsupportedImage
+    case noPersonDetected
+    case noForegroundDetected
+    case maskGenerationFailed
+    case outputGenerationFailed
+    case invalidVideo
+    case noFrames
+    case unsupportedRequest
+
+    var errorDescription: String? {
+        switch self {
+        case .unsupportedImage: return "This image format could not be processed."
+        case .noPersonDetected: return "No person was detected in this image."
+        case .noForegroundDetected: return "No foreground subject was detected."
+        case .maskGenerationFailed: return "FLOW could not create a subject mask."
+        case .outputGenerationFailed: return "FLOW could not create the output image."
+        case .invalidVideo: return "This video could not be read."
+        case .noFrames: return "No video frames were available for analysis."
+        case .unsupportedRequest: return "This Vision operation is not supported on this device or system version."
+        }
+    }
+}
+
+/// Serialises Vision work and returns data/results without mutating projects or UI state.
+actor FlowVisionEngine {
+    private let imageContext = CIContext(options: [.cacheIntermediates: false])
+
+    func createPersonCutout(from image: UIImage, quality: VNGeneratePersonSegmentationRequest.QualityLevel = .accurate) throws -> UIImage {
+        guard let cgImage = image.cgImage else { throw FlowVisionEngineError.unsupportedImage }
+        let orientation = Self.cgOrientation(for: image.imageOrientation)
+        let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
+        let request = VNGeneratePersonSegmentationRequest()
+        request.qualityLevel = quality
+        request.outputPixelFormat = kCVPixelFormatType_OneComponent8
+        try handler.perform([request])
+        guard let observation = request.results?.first else { throw FlowVisionEngineError.noPersonDetected }
+        let source = CIImage(cgImage: cgImage).oriented(forExifOrientation: Int32(orientation.rawValue))
+        let normalizedSource = source.transformed(by: CGAffineTransform(translationX: -source.extent.minX, y: -source.extent.minY))
+        let rawMask = CIImage(cvPixelBuffer: observation.pixelBuffer)
+        guard rawMask.extent.width > 0, rawMask.extent.height > 0 else { throw FlowVisionEngineError.maskGenerationFailed }
+        let mask = rawMask.transformed(by: CGAffineTransform(
+            scaleX: normalizedSource.extent.width / rawMask.extent.width,
+            y: normalizedSource.extent.height / rawMask.extent.height
+        )).cropped(to: normalizedSource.extent)
+        let blend = CIFilter.blendWithMask()
+        blend.inputImage = normalizedSource
+        blend.backgroundImage = CIImage(color: .clear).cropped(to: normalizedSource.extent)
+        blend.maskImage = mask
+        guard let output = blend.outputImage,
+              let rendered = imageContext.createCGImage(output, from: normalizedSource.extent) else {
+            throw FlowVisionEngineError.outputGenerationFailed
+        }
+        return UIImage(cgImage: rendered, scale: image.scale, orientation: .up)
+    }
+
+    func createForegroundCutout(from image: UIImage) throws -> UIImage {
+        guard let cgImage = image.cgImage else { throw FlowVisionEngineError.unsupportedImage }
+        let orientation = Self.cgOrientation(for: image.imageOrientation)
+        let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
+        let request = VNGenerateForegroundInstanceMaskRequest()
+        try handler.perform([request])
+        guard let observation = request.results?.first, !observation.allInstances.isEmpty else {
+            throw FlowVisionEngineError.noForegroundDetected
+        }
+        let maskedBuffer = try observation.generateMaskedImage(
+            ofInstances: observation.allInstances,
+            from: handler,
+            croppedToInstancesExtent: false
+        )
+        let rendered = imageContext.createCGImage(CIImage(cvPixelBuffer: maskedBuffer), from: CIImage(cvPixelBuffer: maskedBuffer).extent)
+        guard let rendered else { throw FlowVisionEngineError.outputGenerationFailed }
+        return UIImage(cgImage: rendered, scale: image.scale, orientation: .up)
+    }
+
+    func analyzeImage(_ image: UIImage) throws -> FlowVisionAnalysisResult {
+        guard let cgImage = image.cgImage else { throw FlowVisionEngineError.unsupportedImage }
+        let orientation = Self.cgOrientation(for: image.imageOrientation)
+        let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
+        var result = FlowVisionAnalysisResult(
+            createdAt: Date(),
+            imageWidth: cgImage.width,
+            imageHeight: cgImage.height
+        )
+
+        let textRequest = VNRecognizeTextRequest()
+        textRequest.recognitionLevel = .accurate
+        textRequest.usesLanguageCorrection = true
+        try handler.perform([textRequest])
+        result.text = (textRequest.results ?? []).compactMap { observation in
+            guard let candidate = observation.topCandidates(1).first else { return nil }
+            return FlowVisionTextItem(
+                text: candidate.string,
+                confidence: Double(candidate.confidence),
+                boundingBox: Self.rect(observation.boundingBox)
+            )
+        }
+
+        let classificationRequest = VNClassifyImageRequest()
+        try handler.perform([classificationRequest])
+        result.classifications = (classificationRequest.results ?? [])
+            .prefix(12)
+            .map { FlowVisionClassification(identifier: $0.identifier, confidence: Double($0.confidence)) }
+
+        let faceRequest = VNDetectFaceLandmarksRequest()
+        try handler.perform([faceRequest])
+        result.faces = (faceRequest.results ?? []).enumerated().map { index, face in
+            FlowVisionFace(
+                id: index,
+                boundingBox: Self.rect(face.boundingBox),
+                confidence: Double(face.confidence),
+                roll: face.roll.map { Double(truncating: $0) },
+                yaw: face.yaw.map { Double(truncating: $0) }
+            )
+        }
+
+        let humanRequest = VNDetectHumanRectanglesRequest()
+        try handler.perform([humanRequest])
+        result.humanRectangles = (humanRequest.results ?? []).map { Self.rect($0.boundingBox) }
+
+        let barcodeRequest = VNDetectBarcodesRequest()
+        try handler.perform([barcodeRequest])
+        result.barcodes = (barcodeRequest.results ?? []).map {
+            FlowVisionBarcode(
+                payload: $0.payloadStringValue,
+                symbology: $0.symbology.rawValue,
+                confidence: Double($0.confidence),
+                boundingBox: Self.rect($0.boundingBox)
+            )
+        }
+
+        let rectangleRequest = VNDetectRectanglesRequest()
+        rectangleRequest.maximumObservations = 32
+        try handler.perform([rectangleRequest])
+        result.rectangles = (rectangleRequest.results ?? []).enumerated().map { index, item in
+            let corners = [item.topLeft, item.topRight, item.bottomRight, item.bottomLeft].enumerated().map { pointIndex, point in
+                FlowVisionPoint(name: "corner-\(pointIndex)", x: Double(point.x), y: Double(point.y), confidence: Double(item.confidence))
+            }
+            return FlowVisionShape(id: index, boundingBox: Self.rect(item.boundingBox), confidence: Double(item.confidence), corners: corners)
+        }
+
+        let bodyRequest = VNDetectHumanBodyPoseRequest()
+        try handler.perform([bodyRequest])
+        result.bodyPose = (bodyRequest.results ?? []).map { Self.points($0) }
+
+        let handRequest = VNDetectHumanHandPoseRequest()
+        handRequest.maximumHandCount = 4
+        try handler.perform([handRequest])
+        result.handPose = (handRequest.results ?? []).map { Self.points($0) }
+
+        let contourRequest = VNDetectContoursRequest()
+        contourRequest.maximumImageDimension = 1024
+        try handler.perform([contourRequest])
+        result.contourCount = contourRequest.results?.first?.contourCount ?? 0
+
+        let horizonRequest = VNHorizonRequest()
+        try handler.perform([horizonRequest])
+        result.horizonAngle = horizonRequest.results?.first.map { Double($0.angle) }
+
+        let attentionRequest = VNGenerateAttentionBasedSaliencyImageRequest()
+        try handler.perform([attentionRequest])
+        result.attentionRegions = (attentionRequest.results?.first?.salientObjects ?? []).map { Self.rect($0.boundingBox) }
+
+        let objectnessRequest = VNGenerateObjectnessBasedSaliencyImageRequest()
+        try handler.perform([objectnessRequest])
+        result.objectnessRegions = (objectnessRequest.results?.first?.salientObjects ?? []).map { Self.rect($0.boundingBox) }
+
+        if #available(iOS 17.0, *) {
+            let aestheticsRequest = VNCalculateImageAestheticsScoresRequest()
+            try handler.perform([aestheticsRequest])
+            result.aestheticsScore = aestheticsRequest.results?.first.map { Double($0.overallScore) }
+        }
+        return result
+    }
+
+    func analyzeVideo(at url: URL, framesPerSecond: Double = 1, maximumFrames: Int = 180) async throws -> FlowVisionVideoReport {
+        guard framesPerSecond.isFinite, (0.1...5).contains(framesPerSecond), (1...180).contains(maximumFrames) else {
+            throw FlowVisionEngineError.invalidVideo
+        }
+        let asset = AVURLAsset(url: url)
+        let duration = try await asset.load(.duration)
+        let seconds = CMTimeGetSeconds(duration)
+        guard seconds.isFinite, seconds > 0 else { throw FlowVisionEngineError.invalidVideo }
+        let frameCount = min(maximumFrames, max(1, Int(ceil(seconds * framesPerSecond))))
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 1280, height: 1280)
+        var frames: [FlowVisionVideoFrameResult] = []
+        frames.reserveCapacity(frameCount)
+
+        for index in 0..<frameCount {
+            try Task.checkCancellation()
+            let time = min(Double(index) / framesPerSecond, max(seconds - 0.001, 0))
+            let cgImage = try generator.copyCGImage(at: CMTime(seconds: time, preferredTimescale: 600), actualTime: nil)
+            let frame = UIImage(cgImage: cgImage)
+            let analysis = try analyzeImage(frame)
+            frames.append(FlowVisionVideoFrameResult(frameIndex: index, timeSeconds: time, analysis: analysis))
+        }
+        guard !frames.isEmpty else { throw FlowVisionEngineError.noFrames }
+        return FlowVisionVideoReport(
+            sourceName: url.lastPathComponent,
+            durationSeconds: seconds,
+            samplingRate: framesPerSecond,
+            frames: frames
+        )
+    }
+
+    private static func rect(_ rect: CGRect) -> FlowVisionRect {
+        FlowVisionRect(x: Double(rect.origin.x), y: Double(rect.origin.y), width: Double(rect.width), height: Double(rect.height))
+    }
+
+    private static func points(_ observation: VNRecognizedPointsObservation) -> [FlowVisionPoint] {
+        let recognized = (try? observation.recognizedPoints(.all)) ?? [:]
+        return recognized.map { key, point in
+            FlowVisionPoint(name: String(describing: key), x: Double(point.location.x), y: Double(point.location.y), confidence: Double(point.confidence))
+        }.filter { $0.confidence > 0.05 }.sorted { $0.name < $1.name }
+    }
+
+    private static func cgOrientation(for orientation: UIImage.Orientation) -> CGImagePropertyOrientation {
+        switch orientation {
+        case .down: return .down
+        case .downMirrored: return .downMirrored
+        case .left: return .left
+        case .leftMirrored: return .leftMirrored
+        case .right: return .right
+        case .rightMirrored: return .rightMirrored
+        case .upMirrored: return .upMirrored
+        case .up, .unknown: return .up
+        @unknown default: return .up
+        }
+    }
+}
