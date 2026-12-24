@@ -173,7 +173,7 @@ struct ProjectsView: View {
             }
         }
         .fileImporter(isPresented: $showingFlowImporter, allowedContentTypes: [
-            UTType(filenameExtension: "flowpjf", conformingTo: .data) ?? .data
+            UTType(filenameExtension: "flowproj", conformingTo: .data) ?? .data
         ], allowsMultipleSelection: false) { result in
             handleProjectImport(result)
         }
