@@ -858,44 +858,30 @@ struct EditorWorkspaceView: View {
         )
     }
 
-    private func timelineHeight(for geometry: GeometryProxy) -> CGFloat {
-        // The outer GeometryReader includes the editor header and bottom inset.
-        // Reserve those areas before allocating space to the preview and timeline.
+    private func workspaceMetrics(for geometry: GeometryProxy) -> EditorWorkspaceLayoutMetrics {
         let workspaceHeight = max(geometry.size.height - 58, 0)
-        let isCompactViewport = workspaceHeight < 500
-        let minimumTimelineHeight: CGFloat = isCompactViewport ? 124 : 144
-        let previewMinimumHeight: CGFloat = isCompactViewport ? 92 : 112
-        let fixedChromeHeight: CGFloat = previewMinimumHeight + 44 + 16 + 42
-        let availableMaximum = max(workspaceHeight - fixedChromeHeight, minimumTimelineHeight)
-        let preferred: CGFloat
+        return EditorWorkspaceLayoutMetrics(
+            workspaceHeight: workspaceHeight,
+            isCompactViewport: workspaceHeight < 500,
+            requestedTimelineHeight: compactTimelineHeight,
+            preferredTimelineFraction: timelineWorkspaceMode == .expanded ? 0.42 : 0.40
+        )
+    }
 
-        switch timelineWorkspaceMode {
-        case .compact:
-            // The previous 19% timeline allocation left too little room for editing.
-            // A 40% allocation reduces the preview region by about 30% after fixed chrome.
-            preferred = min(max(workspaceHeight * 0.40, minimumTimelineHeight), isCompactViewport ? 220 : 380)
-        case .expanded:
-            preferred = min(max(workspaceHeight * 0.42, isCompactViewport ? 150 : 180), isCompactViewport ? 250 : 340)
-        case .fullScreen:
-            return workspaceHeight
+    private func timelineHeight(for geometry: GeometryProxy) -> CGFloat {
+        guard timelineWorkspaceMode != .fullScreen else {
+            return max(geometry.size.height - 58, 0)
         }
-
-        return min(max(compactTimelineHeight ?? preferred, minimumTimelineHeight), availableMaximum)
+        return workspaceMetrics(for: geometry).timelineHeight
     }
 
     private func compactWorkspace(geometry: GeometryProxy) -> some View {
-        let workspaceHeight = max(geometry.size.height - 58, 0)
-        let isCompactViewport = workspaceHeight < 500
-        let minimumHeight: CGFloat = isCompactViewport ? 124 : 144
-        let previewMinimumHeight: CGFloat = isCompactViewport ? 92 : 112
-        let fixedChromeHeight: CGFloat = previewMinimumHeight + 44 + 16 + 42
-        let maximumTimelineHeight = max(workspaceHeight - fixedChromeHeight, minimumHeight)
-
+        let metrics = workspaceMetrics(for: geometry)
         return TimelineResizableWorkspace(
-            initialHeight: timelineHeight(for: geometry),
-            minimumHeight: minimumHeight,
-            maximumHeight: maximumTimelineHeight,
-            previewMinimumHeight: previewMinimumHeight,
+            initialHeight: metrics.timelineHeight,
+            minimumHeight: metrics.minimumTimelineHeight,
+            maximumHeight: metrics.maximumTimelineHeight,
+            previewMinimumHeight: metrics.previewMinimumHeight,
             onHeightCommit: { compactTimelineHeight = $0 }
         ) {
             preview
