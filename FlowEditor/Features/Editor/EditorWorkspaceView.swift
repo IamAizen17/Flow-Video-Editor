@@ -1556,64 +1556,30 @@ struct EditorWorkspaceView: View {
                             composition: composition,
                             frame: currentFrame
                         )
-                        var baseTransform = layer.transform
-                        var editedKeyframes = layer.keyframes
                         let localFrame = TimelineKeyframeEditing.localFrame(
                             compositionFrame: currentFrame,
                             layerStartFrame: layer.startFrame
                         )
-
-                        func apply(_ property: String, changed: Bool, values: [Double], updateBase: (inout TimelineTransform) -> Void) {
-                            guard changed else { return }
-                            if autoKeyframeEnabled || editedKeyframes.contains(where: { $0.property == property }) {
-                                editedKeyframes = TimelineGraphEngine.addKeyframe(
-                                    editedKeyframes,
-                                    property: property,
-                                    frame: localFrame,
-                                    values: values,
-                                    interpolation: .easeInOut
-                                )
-                            } else {
-                                updateBase(&baseTransform)
-                            }
-                        }
-
-                        apply(
-                            "position",
-                            changed: baseline.positionX != updatedTransform.positionX || baseline.positionY != updatedTransform.positionY,
-                            values: [updatedTransform.positionX, updatedTransform.positionY]
-                        ) { value in
-                            value.positionX = updatedTransform.positionX
-                            value.positionY = updatedTransform.positionY
-                        }
-                        apply(
-                            "scale",
-                            changed: baseline.scaleX != updatedTransform.scaleX || baseline.scaleY != updatedTransform.scaleY,
-                            values: [updatedTransform.scaleX, updatedTransform.scaleY]
-                        ) { value in
-                            value.scaleX = updatedTransform.scaleX
-                            value.scaleY = updatedTransform.scaleY
-                        }
-                        apply(
-                            "rotation",
-                            changed: baseline.rotation != updatedTransform.rotation,
-                            values: [updatedTransform.rotation]
-                        ) { value in
-                            value.rotation = updatedTransform.rotation
-                        }
-
+                        let mutation = TimelineTransformMutation.applying(
+                            updated: updatedTransform,
+                            baseline: baseline,
+                            baseTransform: layer.transform,
+                            keyframes: layer.keyframes,
+                            frame: localFrame,
+                            autoKeyframeEnabled: autoKeyframeEnabled
+                        )
                         if transformOverlayEditSnapshot == nil {
                             transformOverlayEditSnapshot = project
                         }
                         if isFinal {
-                            updateSelectedLayerTransform(baseTransform, editedKeyframes)
+                            updateSelectedLayerTransform(mutation.baseTransform, mutation.keyframes)
                             if let snapshot = transformOverlayEditSnapshot, snapshot != project {
                                 timelineHistory.recordTransaction(before: snapshot, after: project)
                                 lastHistoryProject = project
                             }
                             transformOverlayEditSnapshot = nil
                         } else {
-                            previewSelectedLayerTransform(baseTransform, keyframes: editedKeyframes)
+                            previewSelectedLayerTransform(mutation.baseTransform, keyframes: mutation.keyframes)
                         }
                     },
                     motionPathPoints: selectedMotionPathPoints,
