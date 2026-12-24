@@ -19,11 +19,11 @@ enum EditorTransformOverlayGeometry {
         let compositionWidth = max(state.compositionSize.width.isFinite ? state.compositionSize.width : 0, 1)
         let compositionHeight = max(state.compositionSize.height.isFinite ? state.compositionSize.height : 0, 1)
         let transform = state.transform
-        let radians = transform.rotation * .pi / 180
-        let skewX = tan(transform.skewX * .pi / 180)
-        let skewY = tan(transform.skewY * .pi / 180)
-        let scaleX = transform.scaleX / 100
-        let scaleY = transform.scaleY / 100
+        let radians = CGFloat(transform.rotation * .pi / 180)
+        let skewX = tan(CGFloat(transform.skewX * .pi / 180))
+        let skewY = tan(CGFloat(transform.skewY * .pi / 180))
+        let scaleX = CGFloat(transform.scaleX / 100)
+        let scaleY = CGFloat(transform.scaleY / 100)
         let cosine = cos(radians)
         let sine = sin(radians)
         let a = scaleX * (cosine - sine * skewY)
@@ -32,8 +32,8 @@ enum EditorTransformOverlayGeometry {
         let d = scaleY * (sine * skewX + cosine)
         let centerX = sourceWidth / 2
         let centerY = sourceHeight / 2
-        let positionX = compositionWidth * transform.anchorX + transform.positionX
-        let positionY = compositionHeight * transform.anchorY + transform.positionY
+        let positionX = compositionWidth * CGFloat(transform.anchorX) + CGFloat(transform.positionX)
+        let positionY = compositionHeight * CGFloat(transform.anchorY) + CGFloat(transform.positionY)
 
         return [
             CGPoint(x: 0, y: 0),
@@ -56,8 +56,8 @@ enum EditorTransformOverlayGeometry {
         let width = max(state.compositionSize.width, 1)
         let height = max(state.compositionSize.height, 1)
         return CGPoint(
-            x: (width * state.transform.anchorX + state.transform.positionX) / width,
-            y: 1 - (height * state.transform.anchorY + state.transform.positionY) / height
+            x: (width * CGFloat(state.transform.anchorX) + CGFloat(state.transform.positionX)) / width,
+            y: 1 - (height * CGFloat(state.transform.anchorY) + CGFloat(state.transform.positionY)) / height
         )
     }
 
@@ -88,8 +88,8 @@ struct EditorTransformOverlay: View {
             }
             let centerPoint = CGPoint(x: center.x * geometry.size.width, y: center.y * geometry.size.height)
             let topMidpoint = CGPoint(
-                x: (handlePoints[0].x + handlePoints[1].x) / 2,
-                y: (handlePoints[0].y + handlePoints[1].y) / 2
+                x: (handlePoints[2].x + handlePoints[3].x) / 2,
+                y: (handlePoints[2].y + handlePoints[3].y) / 2
             )
             let rotationPoint = CGPoint(x: topMidpoint.x, y: topMidpoint.y - 30)
 
@@ -199,8 +199,9 @@ struct EditorTransformOverlay: View {
                     let startDistance = hypot(startVector.x, startVector.y)
                     guard startDistance > 0.001 else { return }
                     let factor = min(max(hypot(currentVector.x, currentVector.y) / startDistance, 0.01), 20)
-                    updated.scaleX = min(max(start.scaleX * factor, 0), 2_000)
-                    updated.scaleY = min(max(start.scaleY * factor, 0), 2_000)
+                    let scaleFactor = Double(factor)
+                    updated.scaleX = min(max(start.scaleX * scaleFactor, 0), 2_000)
+                    updated.scaleY = min(max(start.scaleY * scaleFactor, 0), 2_000)
                 case .rotate:
                     let center = EditorTransformOverlayGeometry.center(for: EditorTransformOverlayState(transform: start, sourceSize: state.sourceSize, compositionSize: state.compositionSize))
                     let centerPoint = CGPoint(x: center.x * previewSize.width, y: center.y * previewSize.height)
@@ -212,7 +213,7 @@ struct EditorTransformOverlay: View {
                     let currentVector = CGPoint(x: currentPoint.x - centerPoint.x, y: centerPoint.y - currentPoint.y)
                     let startAngle = atan2(startVector.y, startVector.x)
                     let currentAngle = atan2(currentVector.y, currentVector.x)
-                    updated.rotation = start.rotation + (currentAngle - startAngle) * 180 / .pi
+                    updated.rotation = start.rotation + Double((currentAngle - startAngle) * 180 / .pi)
                 }
                 onChange(updated, false)
             }
