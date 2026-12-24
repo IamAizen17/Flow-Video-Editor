@@ -2135,13 +2135,6 @@ struct EditorWorkspaceView: View {
                     previewSelectedLayerTransform(updatedTransform, keyframes: updatedKeyframes)
                 },
                 onAnchorPointChange: { anchorPointCrosshair = $0 },
-                onHistoryTransactionChanged: { editing in
-                    if editing {
-                        beginTimelineHistoryTransaction()
-                    } else {
-                        commitPendingHistoryTransaction()
-                    }
-                },
                 anchorPointResolver: { updatedTransform, updatedKeyframes in
                     var previewLayer = layer
                     previewLayer.transform = updatedTransform
@@ -2157,6 +2150,13 @@ struct EditorWorkspaceView: View {
                     )
                 },
                 onClose: { showingTransformSettings = false },
+                onHistoryTransactionChanged: { editing in
+                    if editing {
+                        beginTimelineHistoryTransaction()
+                    } else {
+                        commitPendingHistoryTransaction()
+                    }
+                },
                 onApply: { updatedTransform, editedKeyframes in
                     updateSelectedLayerTransform(updatedTransform, editedKeyframes)
                 }
