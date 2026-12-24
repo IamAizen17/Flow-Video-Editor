@@ -13,7 +13,7 @@ struct AppRootView: View {
     @AppStorage("flow.theme.accent") private var customThemeAccent = "#FF5A79"
     @AppStorage("flow.customization.fontFamily") private var interfaceFontFamily = "System"
     @AppStorage("flow.customization.fontScale") private var interfaceFontScale = 1.0
-    @AppStorage("flow.customization.density") private var interfaceDensity = "Comfortable"
+    @AppStorage("flow.customization.density") private var interfaceDensity = "Default"
     @AppStorage("flow.customization.accent") private var customizationAccent = "#FF5A79"
     @AppStorage("flow.customization.reduceMotion") private var reduceInterfaceMotion = false
     @State private var selectedSection: AppSection = .home
