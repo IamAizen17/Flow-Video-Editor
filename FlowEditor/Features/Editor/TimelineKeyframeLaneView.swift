@@ -12,10 +12,7 @@ struct TimelineKeyframeLaneView: View {
     let onSelect: (TimelineKeyframe) -> Void
 
     private var orderedProperties: [String] {
-        let preferredOrder = ["position", "anchor", "scale", "rotation", "skew", "opacity"]
-        let available = Set(keyframes.map(\.property))
-        return preferredOrder.filter(available.contains)
-            + available.subtracting(preferredOrder).sorted()
+        TimelineKeyframeLaneLayout.orderedProperties(in: keyframes)
     }
 
     var body: some View {
