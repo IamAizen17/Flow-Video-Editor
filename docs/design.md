@@ -1,7 +1,7 @@
 # Flow UI and Interaction Specification
 
 **Design direction:** Technical, compact, mobile-first, adaptive  
-**Accent:** Electric blue  
+**Accent:** Flow icon-derived coral pink  
 **Platforms:** iPhone and iPad, iOS/iPadOS 17.0 minimum  
 **Implementation:** Native SwiftUI  
 **Normative references:** docs/References/
@@ -26,21 +26,21 @@ Flow must not become a desktop editor compressed onto a phone. The editor should
 
 | Token | Value | Use |
 |---|---|---|
-| Background | #090B0F | Main workspace |
-| Surface 1 | #10141B | Panels and sheets |
-| Surface 2 | #171D26 | Elevated controls |
-| Surface 3 | #202936 | Selected and pressed surfaces |
-| Accent | #3185FF | Active tools, selection, primary actions |
-| Accent pressed | #1768DB | Pressed action |
+| Background | #0B0716 | Main workspace |
+| Surface 1 | #151021 | Panels and sheets |
+| Surface 2 | #211A30 | Elevated controls |
+| Surface 3 | #2B2140 | Selected and pressed surfaces |
+| Accent | #FF5A79 | Active tools, selection, primary actions |
+| Accent pressed | #D83E61 | Pressed action |
 | Primary text | #F3F6FA | Main labels |
 | Secondary text | #929CAB | Supporting labels |
 | Muted text | #667181 | Inactive metadata |
-| Separator | #28313D | Hairlines and borders |
+| Separator | #382B4C | Hairlines and borders |
 | Success | #36C98B | Successful operations |
 | Warning | #F2B84B | Warnings |
 | Error | #F06464 | Errors |
 
-Blue is a semantic interaction color, not a decorative fill. Use it for selection, active state, key actions, playhead emphasis and numeric focus. Keep all colors in centralized tokens and preserve custom theme support.
+Coral pink is the primary semantic interaction color, sampled from the Flow icon's central mark. Use it for selection, active state, key actions and numeric focus. The icon's lavender and warm orange are supporting brand colors, not competing primary accents. Keep all colors in centralized tokens and preserve custom theme support.
 
 ## 4. Geometry and typography
 
@@ -58,7 +58,10 @@ Blue is a semantic interaction color, not a decorative fill. Use it for selectio
 ### Home
 - Compact Flow identity header.
 - Immediate New Project action.
-- Recent projects with thumbnail, project name, aspect ratio, dimensions and last-edited time.
+- A compact welcome banner using the supplied 2400 × 1200 Flow image asset, rendered at a restrained height without distorting its aspect ratio.
+- "YOUR WORKSPACE" as an uppercase, distinct section label.
+- Recent project cards with a larger aspect-ratio-aware thumbnail, project name, dimensions and last-edited time.
+- Last-edited labels use "Just now", minute-relative labels such as "2 mins ago", then a calendar date. Do not use a continuously ticking display.
 - Clear route to the full Projects library.
 - No oversized marketing hero or decorative card stacks.
 - Adapt recent projects to a compact list on iPhone and a denser grid on iPad.
@@ -70,10 +73,13 @@ Blue is a semantic interaction color, not a decorative fill. Use it for selectio
 - Preserve Flow package import/export and the existing After Effects import limitation messaging.
 - Empty and filtered states must provide a clear next action.
 
-### New Project
+### New Composition
+- Use "New Composition" as the screen title and primary action language.
 - Project name.
-- Aspect ratio presets: 16:9, 9:16, 4:5, 1:1, 4:3 and Custom.
+- Compact live aspect-ratio preview that animates to the selected dimensions.
+- Aspect-ratio options are selected from a compact menu rather than a persistent row of ratio buttons.
 - Resolution, frame rate and background.
+- Show only the default background swatches initially; a trailing plus button opens the custom color picker.
 - Custom dimensions are validated and bounded.
 - Keep the create action reachable and visible above the home indicator.
 
@@ -225,3 +231,18 @@ Compact, expanded and immersive editor modes share selection, viewport, playhead
 ## 16. Normative reference inventory
 
 See docs/References/README.md for descriptive filenames and the screen-by-screen reference list. The annotated Move & Transform image is normative for control placement. See docs/UI-ENGINE-COVERAGE.md for supported and unavailable engine capabilities.
+
+
+## 17. Home and creation refinement (2026-12-24)
+
+The Flow icon is the source of the refreshed palette. Use the coral-pink central mark as the primary accent over deep violet-black surfaces. Do not retain the former electric-blue default. The Home welcome banner must use the supplied 2400 × 1200 image asset at a compact display height; preserve its 2:1 ratio and do not stretch it.
+
+The Home recent-project card is a compact media-first card. Display the project thumbnail, aspect ratio, project name, dimensions and a stable last-edited label. The label is computed when the view renders, not driven by a periodic timer: "Just now", minute-relative text, then a calendar date.
+
+The project-library After Effects import menu item remains visible but disabled until conversion is implemented and validated. Do not present a working import affordance.
+
+The project creation sheet is titled "New Composition". Its aspect preview remains compact and visibly reflects the current aspect ratio with a spring transition. Aspect choices live behind one compact Change menu. Custom background selection is opened from a plus button after the built-in swatches.
+
+Patch notes are maintained in `FlowEditor/Resources/PatchNotes.json` and decoded at runtime. Updating release notes must not require editing Swift source. Settings should be grouped by purpose: project defaults, editor behavior, appearance, playback/performance, export, storage/cache, diagnostics, and about/support.
+
+Timeline sizing must account for the available workspace height exactly once. Do not subtract the top editor header twice when calculating the maximum timeline height.
