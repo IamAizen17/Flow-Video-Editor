@@ -990,9 +990,9 @@ struct EditorWorkspaceView: View {
         if let selectedAssetID, !selectedAssetIDs.isEmpty, !selectedAssetIDs.contains(selectedAssetID) {
             self.selectedAssetID = selectedAssetIDs.first
         }
-        selectedTimelineClipID = timelineClips.contains(where: { $0.id == snapshot.selectedClipID })
-            ? snapshot.selectedClipID
-            : nil
+        selectedTimelineClipID = snapshot.selectedClipID.flatMap { clipID in
+            timelineClips.contains(where: { $0.id == clipID }) ? clipID : nil
+        }
 
         let frameRate = activeComposition?.frameRate ?? project.frameRate
         let maximumTime = max(timelineDuration, 0)
