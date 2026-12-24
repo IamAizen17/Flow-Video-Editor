@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: flow-tests-${{ github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   validate:
@@ -34,7 +34,7 @@ jobs:
             git ls-files | grep -Ein 'astra|aether'
             exit 1
           fi
-          if git grep -nI -i -E 'astra|aether|\.astrapjf|\.astraeffect|com\.toxxic\.astra' -- .; then
+          if git grep -nI -i -E 'astra|aether|\.astrapjf|\.astraeffect|com\.toxxic\.astra' -- . ':!.github/workflows/test-run.yml'; then
             echo "Legacy product branding remains in tracked file contents."
             exit 1
           fi
