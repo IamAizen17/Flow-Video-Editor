@@ -1578,13 +1578,7 @@ struct TimelinePanel: View {
     }
 
     private func rulerTickInterval(for pointsPerSecond: CGFloat) -> Double {
-        let fps = Double(TimelineTimebase.normalizedFrameRate(frameRate))
-        let candidates = [
-            1 / fps, 2 / fps, 3 / fps, 5 / fps, 10 / fps, 15 / fps,
-            0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600
-        ].sorted()
-        let minimumSpacing = 64 / Double(max(pointsPerSecond, 0.001))
-        return candidates.first(where: { $0 >= minimumSpacing }) ?? 600
+        TimelineRulerMetrics.tickInterval(pointsPerSecond: Double(pointsPerSecond), frameRate: frameRate)
     }
 
     private func markerTint(_ value: String) -> Color {
