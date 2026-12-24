@@ -155,10 +155,22 @@ actor FlowVisionAdvancedEngine {
             request.targetFrameTime = CMTime(seconds: time, preferredTimescale: 600)
             try sequence.perform([request], on: frame)
         }
+        let lastSampleTime = Double(count - 1) / framesPerSecond
         return (request.results ?? []).enumerated().map { index, item in
-            .init(index: index,
-                points: item.detectedPoints.map { .init(timeSeconds: CMTimeGetSeconds($0.timestamp), x: Double($0.location.x), y: Double($0.location.y)) },
-                equationCoefficients: item.equationCoefficients.map(\.doubleValue))
+            let pointCount = item.detectedPoints.count
+            let points = item.detectedPoints.enumerated().map { pointIndex, point in
+                FlowVisionTrajectoryPoint(
+                    timeSeconds: max(0, lastSampleTime - Double(pointCount - 1 - pointIndex) / framesPerSecond),
+                    x: point.x,
+                    y: point.y
+                )
+            }
+            let coefficients = item.equationCoefficients
+            return FlowVisionTrajectory(
+                index: index,
+                points: points,
+                equationCoefficients: [Double(coefficients.x), Double(coefficients.y), Double(coefficients.z)]
+            )
         }
     }
 

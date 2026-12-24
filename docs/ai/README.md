@@ -20,7 +20,7 @@ Adding an output to a project copies it into that project's Media directory and 
 - `Core/AI/FlowVisionModels.swift`: typed normalized observations and video report models.
 - `Core/AI/FlowVisionEngine.swift`: still-image segmentation, OCR, classification, face analysis, barcode detection, rectangle/document/contour/horizon detection, human/animal pose, saliency, aesthetics, feature-print comparison and optical flow.
 - `Core/AI/FlowVisionVideoTracker.swift`: bounded manual-ROI object tracking across sampled video frames.
-- `Core/AI/FlowVisionAdvancedEngine.swift`: rectangle tracking, trajectory detection, translation/homography registration, Core ML inference, lens-smudge confidence, and sampled optical-flow vectors.
+- `Core/AI/FlowVisionAdvancedEngine.swift`: rectangle tracking, trajectory detection with frame-spacing-derived approximate point times, translation/homography registration, Core ML inference, lens-smudge confidence, and sampled optical-flow vectors.
 - `docs/ai/advanced-vision-task.md`: advanced engine and UI acceptance checklist.
 - `Core/AI/FlowVisionVideoCutoutExporter.swift`: frame-by-frame person segmentation and transparent HEVC-with-alpha MOV export.
 - `Core/AI/FlowAIExportService.swift`: PNG/JSON output files and Photos save operations.
