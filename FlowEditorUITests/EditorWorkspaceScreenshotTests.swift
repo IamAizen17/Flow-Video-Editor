@@ -45,7 +45,34 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
             timeline: timeline,
             bottomDock: bottomDock
         )
-        attachScreenshot(named: "Flow-Editor-Portrait", from: app)
+        attachScreenshot(named: "Flow-Editor-Portrait-Empty", from: app)
+
+        let shapesTool = app.buttons["Shapes"]
+        XCTAssertTrue(shapesTool.waitForExistence(timeout: 10), "The Shapes tool is unavailable.")
+        shapesTool.tap()
+        let addSquare = app.buttons["Add Square shape layer"]
+        XCTAssertTrue(addSquare.waitForExistence(timeout: 10), "The shape picker did not present its supported square shape.")
+        addSquare.tap()
+
+        let transformAction = app.buttons["Transform"]
+        XCTAssertTrue(transformAction.waitForExistence(timeout: 10), "The selected-layer action dock did not appear.")
+        attachScreenshot(named: "Flow-Editor-Portrait-Selected-Layer", from: app)
+
+        let playButton = element("editor.playPause", in: app)
+        XCTAssertTrue(playButton.waitForExistence(timeout: 10), "The playback control is missing.")
+        playButton.tap()
+        let pauseButton = app.buttons["Pause"]
+        XCTAssertTrue(pauseButton.waitForExistence(timeout: 5), "Playback did not enter the playing state.")
+        attachScreenshot(named: "Flow-Editor-Portrait-Playback", from: app)
+        playButton.tap()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 5), "Playback did not pause.")
+
+        transformAction.tap()
+        let transformPanel = element("editor.layerTransform.panel", in: app)
+        XCTAssertTrue(transformPanel.waitForExistence(timeout: 10), "The Move & Transform inspector did not open.")
+        XCTAssertTrue(app.staticTexts["MOVE & TRANSFORM"].exists)
+        attachScreenshot(named: "Flow-Editor-Portrait-Transform-Inspector", from: app)
+        app.buttons["Close transform panel"].tap()
 
         XCUIDevice.shared.orientation = .landscapeLeft
         let landscapeExpectation = XCTNSPredicateExpectation(
