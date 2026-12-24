@@ -41,19 +41,22 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         XCTAssertTrue(createComposition.waitForExistence(timeout: 10), "The create-composition action is unavailable.")
         createComposition.tap()
 
+        let header = element("editor.workspace.header", in: app)
         let preview = element("editor.preview.canvas", in: app)
         let transport = element("editor.transport", in: app)
         let timelineHeader = element("editor.timeline.header", in: app)
         let timeline = element("editor.timeline.panel", in: app)
         let bottomDock = element("editor.bottomDock", in: app)
 
-        XCTAssertTrue(preview.waitForExistence(timeout: 25), "The editor preview did not load.")
+        XCTAssertTrue(header.waitForExistence(timeout: 10), "The editor header is missing.")
+                XCTAssertTrue(preview.waitForExistence(timeout: 25), "The editor preview did not load.")
         XCTAssertTrue(transport.waitForExistence(timeout: 10), "The transport row is missing.")
         XCTAssertTrue(timelineHeader.waitForExistence(timeout: 10), "The timeline header is missing.")
         XCTAssertTrue(timeline.waitForExistence(timeout: 10), "The timeline panel is missing.")
         XCTAssertTrue(bottomDock.waitForExistence(timeout: 10), "The editor bottom dock is missing.")
 
         assertWorkspaceDoesNotOverlap(
+            header: header,
             preview: preview,
             transport: transport,
             timelineHeader: timelineHeader,
@@ -123,6 +126,7 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [landscapeExpectation], timeout: 10), .completed)
 
         assertWorkspaceDoesNotOverlap(
+            header: header,
             preview: preview,
             transport: transport,
             timelineHeader: timelineHeader,
@@ -140,12 +144,14 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
     }
 
     private func assertWorkspaceDoesNotOverlap(
+        header: XCUIElement,
         preview: XCUIElement,
         transport: XCUIElement,
         timelineHeader: XCUIElement,
         timeline: XCUIElement,
         bottomDock: XCUIElement
     ) {
+        XCTAssertLessThanOrEqual(header.frame.maxY, preview.frame.minY + 1, "The header overlaps the composition preview.")
         XCTAssertGreaterThan(preview.frame.height, 0, "The composition preview has no usable height.")
         XCTAssertGreaterThanOrEqual(timeline.frame.height, 25, "The timeline does not have enough height to show its ruler.")
         XCTAssertLessThanOrEqual(preview.frame.maxY, transport.frame.minY + 1, "The preview overlaps the transport.")
