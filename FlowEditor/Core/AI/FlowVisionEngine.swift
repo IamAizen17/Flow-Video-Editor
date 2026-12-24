@@ -182,7 +182,8 @@ actor FlowVisionEngine {
             let pose3DRequest = VNDetectHumanBodyPose3DRequest()
             try handler.perform([pose3DRequest])
             result.bodyPose3D = (pose3DRequest.results ?? []).flatMap { observation in
-                (try? observation.recognizedPoints(.all).map { name, point in
+                observation.availableJointNames.compactMap { name in
+                    guard let point = try? observation.recognizedPoint(name) else { return nil }
                     let position = point.localPosition.columns.3
                     return FlowVisionPoint3D(
                         name: String(describing: name),
@@ -191,7 +192,7 @@ actor FlowVisionEngine {
                         z: Double(position.z),
                         confidence: Double(point.confidence)
                     )
-                }) ?? []
+                }
             }
         }
 
@@ -210,7 +211,7 @@ actor FlowVisionEngine {
         try handler.perform([objectnessRequest])
         result.objectnessRegions = (objectnessRequest.results?.first?.salientObjects ?? []).map { Self.rect($0.boundingBox) }
 
-        if #available(iOS 17.0, *) {
+        if #available(iOS 18.0, *) {
             let aestheticsRequest = VNCalculateImageAestheticsScoresRequest()
             try handler.perform([aestheticsRequest])
             result.aestheticsScore = aestheticsRequest.results?.first.map { Double($0.overallScore) }
