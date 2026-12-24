@@ -24,7 +24,9 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         XCTAssertTrue(createProject.waitForExistence(timeout: 20), "The home navigation dock did not appear.")
         createProject.tap()
 
-        let projectName = app.textFields.firstMatch
+        let projectName = app.textFields.matching(
+            NSPredicate(format: "placeholderValue CONTAINS[c] %@", "Untitled Project")
+        ).firstMatch
         XCTAssertTrue(projectName.waitForExistence(timeout: 10), "The new-project sheet did not appear.")
         projectName.tap()
         projectName.typeText("P0 Workspace")
