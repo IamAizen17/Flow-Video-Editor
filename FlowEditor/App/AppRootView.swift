@@ -6,9 +6,9 @@ struct AppRootView: View {
     @EnvironmentObject private var projectStore: ProjectStore
     @AppStorage("flow.app.language") private var appLanguage = "system"
     @AppStorage("flow.theme") private var activeTheme = "Flow Default"
-    @AppStorage("flow.theme.background") private var customThemeBackground = "#090B0F"
-    @AppStorage("flow.theme.surface") private var customThemeSurface = "#10141B"
-    @AppStorage("flow.theme.elevated") private var customThemeElevated = "#171D26"
+    @AppStorage("flow.theme.background") private var customThemeBackground = "#0B0716"
+    @AppStorage("flow.theme.surface") private var customThemeSurface = "#151021"
+    @AppStorage("flow.theme.elevated") private var customThemeElevated = "#211A30"
     @AppStorage("flow.theme.accent") private var customThemeAccent = "#FF5A79"
     @State private var selectedSection: AppSection = .home
     @State private var showingNewProject = false
