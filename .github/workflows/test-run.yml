@@ -32,12 +32,21 @@ jobs:
           test ! -e FlowEditor.xcodeproj
           LEGACY_ONE="As""tra"
           LEGACY_TWO="Ae""ther"
-          if git ls-files | grep -Eiq "$LEGACY_ONE|$LEGACY_TWO"; then
-            echo "Legacy product branding remains in tracked paths."
-            git ls-files | grep -Ein "$LEGACY_ONE|$LEGACY_TWO"
+          LEGACY_PATTERN="(^|[^[:alnum:]])(${LEGACY_ONE}|${LEGACY_TWO})([^[:alnum:]]|$)"
+          if printf '%s\n' "hasTrack" | grep -Eiq "$LEGACY_PATTERN"; then
+            echo "Legacy-branding validator matched an identifier substring."
             exit 1
           fi
-          if git grep -nI -i -E "$LEGACY_ONE|$LEGACY_TWO" -- .; then
+          if ! printf '%s\n' "Astra-Video-Editor" | grep -Eiq "$LEGACY_PATTERN"; then
+            echo "Legacy-branding validator failed its path-token regression check."
+            exit 1
+          fi
+          if git ls-files | grep -Eiq "$LEGACY_PATTERN"; then
+            echo "Legacy product branding remains in tracked paths."
+            git ls-files | grep -Ein "$LEGACY_PATTERN"
+            exit 1
+          fi
+          if git grep -nI -i -E "$LEGACY_PATTERN" -- .; then
             echo "Legacy product branding remains in tracked file contents."
             exit 1
           fi
