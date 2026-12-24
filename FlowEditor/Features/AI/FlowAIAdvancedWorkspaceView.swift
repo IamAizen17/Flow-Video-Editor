@@ -75,6 +75,11 @@ struct FlowAIAdvancedWorkspaceView: View {
                     toolPicker
                     availabilityNotice
                     sourceControls
+                    if tool == .liveText, let firstImage {
+                        FlowInteractiveTextImageView(image: firstImage)
+                            .frame(height: 250)
+                            .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 9))
+                    }
                     if tool == .liveText, !liveRecognizedItems.isEmpty {
                         resultPanel(liveRecognizedItems.joined(separator: "\n"))
                     }
@@ -234,6 +239,9 @@ struct FlowAIAdvancedWorkspaceView: View {
             } else if tool == .liveText {
                 Button { showingLiveScanner = true } label: {
                     sourceRow("Open live scanner", detail: "Tap recognized text or barcodes in the camera view", symbol: "text.viewfinder")
+                }
+                PhotosPicker(selection: $firstPhotoItem, matching: .images) {
+                    sourceRow(firstImage == nil ? "Choose a photo for Live Text" : "Change Live Text photo", detail: "Select, copy or interact with detected text", symbol: "text.viewfinder")
                 }
             } else {
                 PhotosPicker(selection: $firstPhotoItem, matching: .images) {
@@ -790,5 +798,57 @@ private struct FlowOpticalFlowPreview: View {
         }
         .padding(10)
         .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 9))
+    }
+}
+
+
+private struct FlowInteractiveTextImageView: UIViewRepresentable {
+    let image: UIImage
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> UIImageView {
+        let view = UIImageView(image: image)
+        view.contentMode = .scaleAspectFit
+        view.isUserInteractionEnabled = true
+        return view
+    }
+
+    func updateUIView(_ view: UIImageView, context: Context) {
+        view.image = image
+        let identity = ObjectIdentifier(image)
+        guard context.coordinator.imageIdentity != identity else { return }
+        context.coordinator.imageIdentity = identity
+        context.coordinator.task?.cancel()
+        context.coordinator.task = Task {
+            let analyzer = ImageAnalyzer()
+            let configuration = ImageAnalyzer.Configuration([.text, .machineReadableCode])
+            do {
+                let analysis = try await analyzer.analyze(image, configuration: configuration)
+                guard !Task.isCancelled else { return }
+                await MainActor.run {
+                    guard context.coordinator.imageIdentity == identity else { return }
+                    let interaction: ImageAnalysisInteraction
+                    if let existing = context.coordinator.interaction {
+                        interaction = existing
+                    } else {
+                        interaction = ImageAnalysisInteraction()
+                        interaction.preferredInteractionTypes = .automatic
+                        view.addInteraction(interaction)
+                        context.coordinator.interaction = interaction
+                    }
+                    interaction.analysis = analysis
+                }
+            } catch {
+                // VisionKit interaction remains unavailable for this image; the live scanner is still usable.
+            }
+        }
+    }
+
+    final class Coordinator {
+        var imageIdentity: ObjectIdentifier?
+        var interaction: ImageAnalysisInteraction?
+        var task: Task<Void, Never>?
+        deinit { task?.cancel() }
     }
 }
