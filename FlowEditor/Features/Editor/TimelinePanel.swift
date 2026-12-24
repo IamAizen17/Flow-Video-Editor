@@ -1687,7 +1687,7 @@ struct TimelinePanel: View {
     private func deleteTimelineKeyframes(layerID: UUID, rowKeyframes: [TimelineKeyframe], fallbackID: UUID) {
         guard !lockedAssetIDs.contains(layerID) else { return }
         let ids = selectedKeyframeIDs.isEmpty ? Set([fallbackID]) : selectedKeyframeIDs
-        let updated = rowKeyframes.filter { !ids.contains($0.id) }
+        let updated = TimelineKeyframeEditing.deleting(rowKeyframes, ids: ids)
         onEditLayerKeyframes(layerID, updated)
         selectedKeyframeIDs.subtract(ids)
     }
