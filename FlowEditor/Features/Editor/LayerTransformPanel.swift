@@ -724,6 +724,8 @@ struct LayerTransformPanel: View {
         case "anchor": if values.count > 1 { transform.anchorX = values[0]; transform.anchorY = values[1] }
         default: break
         }
+        applyTransformChange(transform)
+        endHistoryTransaction()
     }
 
     private enum CompScaleMode { case fit, stretch, fill }
@@ -749,6 +751,8 @@ struct LayerTransformPanel: View {
             transform.scaleY = heightScale
             scaleLinked = false
         }
+        applyTransformChange(transform)
+        endHistoryTransaction()
     }
 
     private func initialValues(for property: String) -> [Double] {
@@ -850,6 +854,8 @@ struct LayerTransformPanel: View {
         case "skew": if values.count > 1 { transform.skewX = values[0]; transform.skewY = values[1] }
         default: break
         }
+        applyTransformChange(transform)
+        endHistoryTransaction()
     }
 
     private func handleControlEditing(_ editing: Bool, property: String, values: [Double]) {
