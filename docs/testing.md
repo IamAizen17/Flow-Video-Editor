@@ -58,3 +58,6 @@ The compositor/cache signposts use the `PreviewPerformance` category and can be 
 ## Editor workspace UI screenshot suite
 
 FlowEditorUITests/EditorWorkspaceScreenshotTests.swift launches a clean project and verifies that preview, transport, timeline header, timeline panel and bottom dock do not overlap. It captures empty, populated, playback and transform-inspector states in portrait and landscape. The simulator workflow runs the suite on available compact/standard iPhone, large iPhone and iPad destinations. Screenshots are retained as attachments in the uploaded FlowEditor-TestResults.xcresult artifact.
+
+
+- Preview geometry also tests extreme display-scale, fit-scale and zoom inputs to ensure invalid or oversized values cannot create infinite canvas dimensions.
