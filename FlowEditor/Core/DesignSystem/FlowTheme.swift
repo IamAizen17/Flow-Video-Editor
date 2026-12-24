@@ -44,12 +44,12 @@ enum FlowTheme {
     }
 
     static var accent: Color {
-        let selected = UserDefaults.standard.string(forKey: "flow.customization.accent") ?? "#FF5A79"
+        let selected = UserDefaults.standard.string(forKey: "flow.customization.accent") ?? "#3185FF"
         if theme == "Custom" {
             return storedColor("flow.theme.accent", fallback: selected)
         }
         if theme == "White Theme" || theme == "Eye Protection" {
-            return Color(hex: selected == "#FF5A79" ? "#C92F55" : selected)
+            return Color(hex: selected == "#3185FF" ? "#1D5FC7" : selected)
         }
         return Color(hex: selected)
     }

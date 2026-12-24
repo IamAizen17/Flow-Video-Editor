@@ -110,37 +110,37 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 ## P1.1 Playback and navigation
 
-- [ ] **FLOW-P1-001** Implement fixed-centre playhead playback: move timeline content underneath the stationary playhead.
-- [ ] **FLOW-P1-002** Define playback-follow transitions for play, pause, resume, end-of-composition, buffering, and app interruption.
-- [ ] **FLOW-P1-003** Suspend auto-follow during direct user pan/zoom and resume according to a deterministic policy.
-- [ ] **FLOW-P1-004** Implement frame-accurate ruler tap and drag scrubbing.
-- [ ] **FLOW-P1-005** Implement horizontal timeline pan with correct bounds and optional inertial settling.
-- [ ] **FLOW-P1-006** Implement pinch zoom around the gesture centroid while preserving the time under the fingers.
-- [ ] **FLOW-P1-007** Implement two-finger timeline navigation where supported by the reference.
-- [ ] **FLOW-P1-008** Implement frame stepping and validated direct timecode/frame entry.
-- [ ] **FLOW-P1-009** Implement fit composition and fit selected range.
-- [ ] **FLOW-P1-010** Implement markers: add, select, rename, move, delete, and navigate.
+- [~] **FLOW-P1-001** Implement fixed-centre playhead playback: move timeline content underneath the stationary playhead.
+- [~] **FLOW-P1-002** Define playback-follow transitions for play, pause, resume, end-of-composition, buffering, and app interruption.
+- [~] **FLOW-P1-003** Suspend auto-follow during direct user pan/zoom and resume according to a deterministic policy.
+- [~] **FLOW-P1-004** Implement frame-accurate ruler tap and drag scrubbing.
+- [~] **FLOW-P1-005** Implement horizontal timeline pan with correct bounds and optional inertial settling.
+- [~] **FLOW-P1-006** Implement pinch zoom around the gesture centroid while preserving the time under the fingers.
+- [~] **FLOW-P1-007** Implement two-finger timeline navigation where supported by the reference.
+- [~] **FLOW-P1-008** Implement frame stepping and validated direct timecode/frame entry.
+- [~] **FLOW-P1-009** Implement fit composition and fit selected range.
+- [~] **FLOW-P1-010** Implement markers: add, select, rename, move, delete, and navigate.
 
 ## P1.2 Clips and tracks
 
-- [ ] **FLOW-P1-011** Implement stable layer/clip selection and deselection.
-- [ ] **FLOW-P1-012** Implement multi-selection with explicit supported-operation rules.
-- [ ] **FLOW-P1-013** Implement clip move with frame snapping and clear insertion feedback.
-- [ ] **FLOW-P1-014** Implement independent left/right trim handles and source in/out preservation.
-- [ ] **FLOW-P1-015** Implement split at playhead without destructive source modification.
-- [ ] **FLOW-P1-016** Implement duplicate, delete, rename, and reorder.
-- [ ] **FLOW-P1-017** Implement layer visibility, lock, solo/isolate, mute, and audio state independently.
-- [ ] **FLOW-P1-018** Implement track expand/collapse and property-lane expansion.
-- [ ] **FLOW-P1-019** Implement snapping to frame grid, clip edges, playhead, markers, and keyframes with screen-space thresholds.
-- [ ] **FLOW-P1-020** Implement contextual layer menu with type-appropriate actions.
-- [ ] **FLOW-P1-021** Implement copy/paste for layers and clips with stable ID remapping and asset references.
-- [ ] **FLOW-P1-022** Ensure all operations use semantic commands, undo/redo, and autosave.
+- [~] **FLOW-P1-011** Implement stable layer/clip selection and deselection.
+- [~] **FLOW-P1-012** Implement multi-selection with explicit supported-operation rules.
+- [~] **FLOW-P1-013** Implement clip move with frame snapping and clear insertion feedback.
+- [~] **FLOW-P1-014** Implement independent left/right trim handles and source in/out preservation.
+- [~] **FLOW-P1-015** Implement split at playhead without destructive source modification.
+- [~] **FLOW-P1-016** Implement duplicate, delete, rename, and reorder.
+- [~] **FLOW-P1-017** Implement layer visibility, lock, solo/isolate, mute, and audio state independently.
+- [~] **FLOW-P1-018** Implement track expand/collapse and property-lane expansion.
+- [~] **FLOW-P1-019** Implement snapping to frame grid, clip edges, playhead, markers, and keyframes with screen-space thresholds.
+- [~] **FLOW-P1-020** Implement contextual layer menu with type-appropriate actions.
+- [~] **FLOW-P1-021** Implement copy/paste for layers and clips with stable ID remapping and asset references.
+- [~] **FLOW-P1-022** Ensure all operations use semantic commands, undo/redo, and autosave.
 
 ## P1.3 Gesture correctness
 
-- [ ] **FLOW-P1-023** Define gesture priority for ruler scrub, timeline pan, pinch, clip drag, trim, keyframe drag, layer reorder, and vertical scroll.
-- [ ] **FLOW-P1-024** Make each gesture transactional: begin, preview, commit, cancel.
-- [ ] **FLOW-P1-025** Ensure one drag produces one undo record and cancellation restores the exact initial model state.
+- [~] **FLOW-P1-023** Define gesture priority for ruler scrub, timeline pan, pinch, clip drag, trim, keyframe drag, layer reorder, and vertical scroll.
+- [~] **FLOW-P1-024** Make each gesture transactional: begin, preview, commit, cancel.
+- [~] **FLOW-P1-025** Ensure one drag produces one undo record and cancellation restores the exact initial model state.
 - [ ] **FLOW-P1-026** Add tests for competing gestures, edge auto-scroll, snapping, cancellation, and frame-rate edge cases.
 
 ### P1 completion gate

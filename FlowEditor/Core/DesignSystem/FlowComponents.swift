@@ -64,18 +64,60 @@ struct FlowCompactIconButton: View {
     let symbol: String
     let accessibilityLabel: String
     var isEmphasized = false
+    var isSelected = false
+    var isDestructive = false
+    var isDisabled = false
+    var size: CGFloat = 42
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(isEmphasized ? FlowTheme.background : FlowTheme.primaryText)
-                .frame(width: 40, height: 40)
-                .background(isEmphasized ? FlowTheme.accent : FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 8))
-                .contentShape(Rectangle())
+                .font(.system(size: 15, weight: isEmphasized ? .bold : .semibold))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(foreground)
+                .frame(width: size, height: size)
+                .background {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(background)
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .strokeBorder(border, lineWidth: isEmphasized || isSelected ? 1 : 0.7)
+                }
+                .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlowEditorControlButtonStyle())
+        .disabled(isDisabled)
         .accessibilityLabel(accessibilityLabel)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var foreground: Color {
+        if isDisabled { return FlowTheme.subtleText }
+        if isDestructive { return Color.red }
+        return isEmphasized ? Color.white : (isSelected ? FlowTheme.accent : FlowTheme.primaryText)
+    }
+
+    private var background: Color {
+        if isEmphasized { return FlowTheme.accent }
+        if isSelected { return FlowTheme.accent.opacity(0.16) }
+        return FlowTheme.elevated.opacity(0.88)
+    }
+
+    private var border: Color {
+        if isEmphasized || isSelected { return FlowTheme.accent.opacity(0.75) }
+        return FlowTheme.separator
+    }
+}
+
+struct FlowEditorControlButtonStyle: ButtonStyle {
+    var pressedScale: CGFloat = 0.94
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? pressedScale : 1)
+            .opacity(configuration.isPressed ? 0.82 : 1)
+            .animation(.snappy(duration: 0.16), value: configuration.isPressed)
     }
 }

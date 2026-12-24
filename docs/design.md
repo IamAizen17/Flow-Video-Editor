@@ -1,7 +1,7 @@
 # Flow UI and Interaction Specification
 
 **Design direction:** Technical, compact, mobile-first, adaptive  
-**Accent:** Flow icon-derived coral pink  
+**Accent:** Electric blue (#3185FF), with user-selected accent overrides  
 **Platforms:** iPhone and iPad, iOS/iPadOS 17.0 minimum  
 **Implementation:** Native SwiftUI  
 **Normative references:** docs/References/
@@ -30,8 +30,8 @@ Flow must not become a desktop editor compressed onto a phone. The editor should
 | Surface 1 | #151021 | Panels and sheets |
 | Surface 2 | #211A30 | Elevated controls |
 | Surface 3 | #2B2140 | Selected and pressed surfaces |
-| Accent | #FF5A79 | Active tools, selection, primary actions |
-| Accent (light) | #C92F55 | Primary accent on light surfaces |
+| Accent | #3185FF | Active tools, selection, primary actions |
+| Accent (light) | #1D5FC7 | Primary accent on light surfaces |
 | Primary text | #F3F6FA | Main labels |
 | Secondary text | #929CAB | Supporting labels |
 | Muted text | #667181 | Inactive metadata |
@@ -40,7 +40,7 @@ Flow must not become a desktop editor compressed onto a phone. The editor should
 | Warning | #F2B84B | Warnings |
 | Error | #F06464 | Errors |
 
-Coral pink is the primary semantic interaction color, sampled from the Flow icon's central mark. Use it for selection, active state, key actions and numeric focus. The icon's lavender and warm orange are supporting brand colors, not competing primary accents. Keep all colors in centralized tokens and preserve custom theme support.
+Electric blue is the default semantic interaction color. Use it for selection, active state, key actions and numeric focus. User-selected accent overrides remain supported. Keep all colors in centralized tokens and preserve custom theme support.
 
 ## 4. Geometry and typography
 
@@ -48,7 +48,7 @@ Coral pink is the primary semantic interaction color, sampled from the Flow icon
 - Workspace geometry is centralized in `EditorWorkspaceLayoutMetrics`: header height/insets, preview inset, transport, resize handle, timeline header/ruler/rows, marker geometry, tool dock and minimum hit-target dimensions.
 - Safe-area ownership belongs to the outer editor workspace container. Child regions measure only the height and width remaining after the container's safe-area insets; never subtract the header or safe area a second time.
 - Compact controls: 32–38 pt visual height.
-- Minimum interactive target: 44 × 44 pt where practical.
+- Minimum interactive target: 44 × 44 pt where practical. Icon controls use consistent rounded-rectangle surfaces, clear selected/disabled/destructive states, a restrained pressed scale response, and shared FlowEditorControlButtonStyle rather than one-off button styling.
 - Small radius: 6 pt; standard radius: 8–10 pt; sheet radius: 14–18 pt.
 - Use 1 pt subtle separators. Avoid shadows except when they clarify elevation.
 - SF Pro is the primary typeface. Use monospaced digits for timecode, frame numbers, coordinates, values and technical metadata.

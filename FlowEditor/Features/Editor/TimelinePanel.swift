@@ -1673,6 +1673,13 @@ private struct TimelinePinchZoomModifier: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 17.0, *) {
             content
+                .background {
+                    TimelineTwoFingerPanRecognizer(
+                        viewport: $viewport,
+                        interactionController: $interactionController
+                    )
+                    .allowsHitTesting(false)
+                }
                 .simultaneousGesture(
                     MagnifyGesture()
                         .updating($isMagnifying) { _, state, _ in state = true }
@@ -1859,6 +1866,119 @@ private struct TimelinePinchZoomRecognizer: UIViewRepresentable {
             viewportSnapshot = nil
             acquiredGesture = false
             previousScale = 1
+        }
+    }
+}
+
+private struct TimelineTwoFingerPanRecognizer: UIViewRepresentable {
+    @Binding var viewport: TimelineViewportModel
+    @Binding var interactionController: TimelineInteractionController
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(viewport: $viewport, interactionController: $interactionController)
+    }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView(frame: .zero)
+        view.backgroundColor = .clear
+        view.isUserInteractionEnabled = false
+        context.coordinator.surfaceView = view
+        DispatchQueue.main.async { context.coordinator.attachRecognizer() }
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        context.coordinator.viewport = $viewport
+        context.coordinator.interactionController = $interactionController
+        context.coordinator.surfaceView = uiView
+        context.coordinator.attachRecognizer()
+    }
+
+    static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) {
+        coordinator.detachRecognizer()
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var viewport: Binding<TimelineViewportModel>
+        var interactionController: Binding<TimelineInteractionController>
+        weak var surfaceView: UIView?
+        weak var recognizerHost: UIView?
+        private var panRecognizer: UIPanGestureRecognizer?
+        private var previousTranslation: CGFloat = 0
+        private var snapshot: TimelineViewportModel?
+        private var ownsGesture = false
+
+        init(viewport: Binding<TimelineViewportModel>, interactionController: Binding<TimelineInteractionController>) {
+            self.viewport = viewport
+            self.interactionController = interactionController
+        }
+
+        func attachRecognizer() {
+            guard let surfaceView, let host = surfaceView.superview else { return }
+            guard recognizerHost !== host else { return }
+            detachRecognizer()
+            let recognizer = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
+            recognizer.minimumNumberOfTouches = 2
+            recognizer.maximumNumberOfTouches = 2
+            recognizer.delegate = self
+            recognizer.cancelsTouchesInView = false
+            recognizer.delaysTouchesBegan = false
+            recognizer.delaysTouchesEnded = false
+            host.addGestureRecognizer(recognizer)
+            panRecognizer = recognizer
+            recognizerHost = host
+        }
+
+        func detachRecognizer() {
+            cancelGesture()
+            if let panRecognizer { recognizerHost?.removeGestureRecognizer(panRecognizer) }
+            panRecognizer = nil
+            recognizerHost = nil
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            guard let surfaceView else { return false }
+            return surfaceView.bounds.contains(touch.location(in: surfaceView))
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            true
+        }
+
+        @objc private func handlePan(_ recognizer: UIPanGestureRecognizer) {
+            switch recognizer.state {
+            case .began:
+                previousTranslation = 0
+                ownsGesture = interactionController.wrappedValue.begin(.viewportPan)
+                if ownsGesture { snapshot = viewport.wrappedValue }
+            case .changed:
+                guard ownsGesture,
+                      interactionController.wrappedValue.owner == .viewportPan else { return }
+                let translation = recognizer.translation(in: recognizer.view).x
+                let delta = translation - previousTranslation
+                previousTranslation = translation
+                viewport.wrappedValue.pan(horizontalPoints: Double(delta))
+            case .ended:
+                if ownsGesture { _ = interactionController.wrappedValue.commit(.viewportPan) }
+                clearGesture()
+            case .cancelled, .failed:
+                cancelGesture()
+            default:
+                break
+            }
+        }
+
+        private func cancelGesture() {
+            guard ownsGesture else { return }
+            if let snapshot { viewport.wrappedValue = snapshot }
+            _ = interactionController.wrappedValue.cancel(.viewportPan)
+            clearGesture()
+        }
+
+        private func clearGesture() {
+            snapshot = nil
+            ownsGesture = false
+            previousTranslation = 0
         }
     }
 }
