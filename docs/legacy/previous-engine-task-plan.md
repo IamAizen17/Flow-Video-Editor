@@ -1,3 +1,5 @@
+> **Historical document:** This archived plan predates the current FLOW platform decision. Its iOS 16 compatibility requirements are obsolete; the active minimum deployment target is iOS/iPadOS 17.0.
+
 # Flow Editor: Editor and Timeline Rebuild Plan
 
 > Updated: 2026-12-18  
