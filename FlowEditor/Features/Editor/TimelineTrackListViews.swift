@@ -9,11 +9,12 @@ struct TimelineTrackListView<Content: View>: View {
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
-            VStack(spacing: 0) {
+            LazyVStack(spacing: 0) {
                 content
             }
             .padding(.bottom, 18)
         }
+        .accessibilityIdentifier("editor.timeline.tracks")
     }
 }
 
