@@ -3965,6 +3965,7 @@ struct EditorWorkspaceView: View {
     }
 
     private func handleProjectHistoryChange(_ updatedProject: EditorProject) {
+        guard updatedProject != lastHistoryProject else { return }
         if isApplyingHistory {
             isApplyingHistory = false
         } else if !isPreviewingGraphKeyframeEdit {
@@ -4034,7 +4035,7 @@ struct EditorWorkspaceView: View {
         let projectChanged = project != snapshot
         project = snapshot
         lastHistoryProject = snapshot
-        isApplyingHistory = projectChanged
+        isApplyingHistory = false
         store.save(snapshot)
         if projectChanged {
             refreshAudioMix()

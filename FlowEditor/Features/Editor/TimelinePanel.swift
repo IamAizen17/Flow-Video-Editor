@@ -323,7 +323,7 @@ struct TimelinePanel: View {
                 _ = interactionController.cancel(.clipMove)
             }
             .onChange(of: isMarkerMoveGestureActive) { active in
-                guard !active, let markerID = draggingMarkerID, let originalFrame = markerDragStartFrame else { return }
+                guard !active, draggingMarkerID != nil, markerDragStartFrame != nil else { return }
                 _ = interactionController.cancel(.markerMove)
                 onCancelEditTransaction()
                 draggingMarkerID = nil
