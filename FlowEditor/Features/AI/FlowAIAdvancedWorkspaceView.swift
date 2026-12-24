@@ -75,6 +75,12 @@ struct FlowAIAdvancedWorkspaceView: View {
                     toolPicker
                     availabilityNotice
                     sourceControls
+                    if tool == .liveText, !liveRecognizedItems.isEmpty {
+                        resultPanel(liveRecognizedItems.joined(separator: "\n"))
+                    }
+                    if tool == .documentScan, !scannedPages.isEmpty {
+                        messagePanel("\(scannedPages.count) document page(s) captured.", isError: false)
+                    }
                     if tool == .registration {
                         Picker("Registration", selection: $registrationKind) {
                             Text("Perspective / Homography").tag(FlowVisionRegistrationResult.Kind.homography)
@@ -279,6 +285,9 @@ struct FlowAIAdvancedWorkspaceView: View {
     private var canRun: Bool {
         if tool == .imageAesthetics {
             if #available(iOS 18.0, *) {} else { return false }
+        }
+        if tool == .lensSmudge {
+            if #available(iOS 26.0, *) {} else { return false }
         }
         if tool == .documentScan && !VNDocumentCameraViewController.isSupported { return false }
         if needsTwoImages { return firstImage != nil && secondImage != nil }

@@ -103,6 +103,7 @@ actor FlowVisionAdvancedEngine {
         let duration = CMTimeGetSeconds(try await asset.load(.duration))
         guard duration.isFinite, duration > 0 else { throw FlowVisionAdvancedError.invalidVideo }
         let count = min(maximumFrames, max(1, Int(ceil(duration * framesPerSecond))))
+        let sampleInterval = count > 1 ? duration / Double(count - 1) : 0
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 1280, height: 1280)
@@ -120,7 +121,7 @@ actor FlowVisionAdvancedEngine {
         output.reserveCapacity(count)
         for index in 0..<count {
             try Task.checkCancellation()
-            let time = min(Double(index) / framesPerSecond, max(duration - 0.001, 0))
+            let time = min(Double(index) * sampleInterval, max(duration - 0.001, 0))
             let frame = try generator.copyCGImage(at: CMTime(seconds: time, preferredTimescale: 600), actualTime: nil)
             request.isLastFrame = index == count - 1
             try sequence.perform([request], on: frame)
@@ -142,25 +143,26 @@ actor FlowVisionAdvancedEngine {
         let duration = CMTimeGetSeconds(try await asset.load(.duration))
         guard duration.isFinite, duration > 0 else { throw FlowVisionAdvancedError.invalidVideo }
         let count = min(maximumFrames, max(1, Int(ceil(duration * framesPerSecond))))
+        let sampleInterval = count > 1 ? duration / Double(count - 1) : 0
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 960, height: 960)
-        let spacing = CMTime(value: 1, timescale: CMTimeScale(framesPerSecond.rounded()))
+        let spacing = CMTime(seconds: max(sampleInterval, 1.0 / 30.0), preferredTimescale: 600)
         let request = VNDetectTrajectoriesRequest(frameAnalysisSpacing: spacing, trajectoryLength: trajectoryLength)
         let sequence = VNSequenceRequestHandler()
         for index in 0..<count {
             try Task.checkCancellation()
-            let time = min(Double(index) / framesPerSecond, max(duration - 0.001, 0))
+            let time = min(Double(index) * sampleInterval, max(duration - 0.001, 0))
             let frame = try generator.copyCGImage(at: CMTime(seconds: time, preferredTimescale: 600), actualTime: nil)
             request.targetFrameTime = CMTime(seconds: time, preferredTimescale: 600)
             try sequence.perform([request], on: frame)
         }
-        let lastSampleTime = Double(count - 1) / framesPerSecond
+        let lastSampleTime = Double(count - 1) * sampleInterval
         return (request.results ?? []).enumerated().map { index, item in
             let pointCount = item.detectedPoints.count
             let points = item.detectedPoints.enumerated().map { pointIndex, point in
                 FlowVisionTrajectoryPoint(
-                    timeSeconds: max(0, lastSampleTime - Double(pointCount - 1 - pointIndex) / framesPerSecond),
+                    timeSeconds: max(0, lastSampleTime - Double(pointCount - 1 - pointIndex) * sampleInterval),
                     x: point.x,
                     y: point.y
                 )
