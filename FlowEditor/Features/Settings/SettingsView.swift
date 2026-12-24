@@ -879,7 +879,7 @@ private struct PatchNotesView: View {
         }
         .background(FlowTheme.background)
         .navigationTitle("Patch Notes").navigationBarTitleDisplayMode(.inline)
-        .task(perform: loadReleases)
+        .task { loadReleases() }
     }
 
     private func loadReleases() {
