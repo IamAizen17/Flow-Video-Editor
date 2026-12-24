@@ -976,8 +976,13 @@ struct TimelinePanel: View {
                                 guard interactionController.owner == .clipMove,
                                       draggingClipID == clip.id,
                                       let origin = clipDragStartFrame else {
-                                    if draggingClipID == clip.id { onCancelEditTransaction() }
+                                    if draggingClipID == clip.id {
+                                        onCancelEditTransaction()
+                                        _ = interactionController.cancel(.clipMove)
+                                        if let original = editViewportTransaction.cancel() { viewport = original }
+                                    }
                                     draggingClipID = nil
+                                    clipDragStartFrame = nil
                                     clipDragTranslation = 0
                                     activeSnapFrame = nil
                                     return
@@ -1279,7 +1284,14 @@ struct TimelinePanel: View {
                               draggingTrimClipID == clip.id,
                               draggingTrimEdge == edge else {
                             if draggingTrimClipID == clip.id && draggingTrimEdge == edge {
-                                onCommitEditTransaction()
+                                onCancelEditTransaction()
+                                _ = interactionController.cancel(.trim)
+                                if let original = editViewportTransaction.cancel() { viewport = original }
+                                draggingTrimClipID = nil
+                                draggingTrimEdge = nil
+                                trimTranslation = 0
+                                activeSnapFrame = nil
+                                lastFrameBoundaryHaptic = nil
                             }
                             return
                         }
