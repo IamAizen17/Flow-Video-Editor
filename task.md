@@ -407,3 +407,8 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - The test adds a shape layer, opens/closes Move & Transform, and switches Compact/Expanded/Compact to verify selection survives contextual panel and workspace-mode changes.
 - Added cleanup to restore simulator orientation even when a UI assertion fails.
 - Test Run #321 passed project/XcodeGen/workflow validation. Its iOS Simulator build/test job remains queued.
+
+
+### Reference gate: P0.015 top toolbar
+
+- The top toolbar hierarchy remains open pending a current Alight Motion device capture. The Alight Motion UI Atlas confirms structural regions but explicitly warns that exact toolbar coordinates and spacing vary by version/device and must not be inferred from marketing images. The existing Flow header is retained until a valid reference capture is available.
