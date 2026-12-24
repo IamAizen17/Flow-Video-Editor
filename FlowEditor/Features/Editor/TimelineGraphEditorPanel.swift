@@ -983,26 +983,26 @@ struct TimelineGraphEditorPanel: View {
     }
 
     private func copySelectedKeyframes() {
-        copiedKeyframes = propertyKeyframes.filter { selectedKeyframeIDs.contains($0.id) }
+        copiedKeyframes = TimelineKeyframeEditing.copying(propertyKeyframes, ids: selectedKeyframeIDs)
     }
 
     private func pasteSelectedKeyframesAtPlayhead() {
         guard !copiedKeyframes.isEmpty else { return }
-        let origin = copiedKeyframes.map(\.frame).min() ?? 0
-        let pasted = copiedKeyframes.map { source -> TimelineKeyframe in
+        let destinationCopies = copiedKeyframes.map { source -> TimelineKeyframe in
             var copy = source
-            copy.id = UUID()
-            copy.frame = max(currentGraphFrame + source.frame - origin, 0)
             copy.property = selectedProperty
             return copy
         }
-        let occupiedFrames = Set(pasted.map(\.frame))
-        keyframes.removeAll { $0.property == selectedProperty && occupiedFrames.contains($0.frame) }
-        keyframes.append(contentsOf: pasted)
-        keyframes.sort { $0.frame == $1.frame ? $0.property < $1.property : $0.frame < $1.frame }
-        selectedKeyframeIDs = Set(pasted.map(\.id))
-        selectedKeyframeID = pasted.first?.id
-        isMultiSelectEnabled = pasted.count > 1
+        let result = TimelineKeyframeEditing.pasting(
+            destinationCopies,
+            into: keyframes,
+            at: currentGraphFrame
+        )
+        guard !result.pastedKeyframes.isEmpty else { return }
+        keyframes = result.keyframes
+        selectedKeyframeIDs = result.pastedIDs
+        selectedKeyframeID = result.pastedKeyframes.first?.id
+        isMultiSelectEnabled = result.pastedKeyframes.count > 1
         refreshTemporalModes(for: selectedProperty)
     }
 
