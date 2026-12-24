@@ -6,8 +6,6 @@ struct EditorWorkspaceLayoutMetrics: Equatable {
     static let editorHeaderHorizontalPadding: CGFloat = 10
     static let editorHeaderVerticalPadding: CGFloat = 5
     static let previewHorizontalInset: CGFloat = 8
-    static let panelHeaderHeight: CGFloat = 40
-    static let minimumHitTarget: CGFloat = 44
     static let rulerMinimumLabelSpacing: CGFloat = 64
     static let transportHeight: CGFloat = 44
     static let resizeHandleHeight: CGFloat = 16
