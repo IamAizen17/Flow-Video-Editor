@@ -1829,8 +1829,9 @@ struct EditorWorkspaceView: View {
             .accessibilityIdentifier("editor.header.export")
         }
         .foregroundStyle(FlowTheme.primaryText)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
+        .padding(.horizontal, EditorWorkspaceLayoutMetrics.editorHeaderHorizontalPadding)
+        .padding(.vertical, EditorWorkspaceLayoutMetrics.editorHeaderVerticalPadding)
+        .frame(height: EditorWorkspaceLayoutMetrics.editorHeaderHeight)
         .background(FlowTheme.background)
         .overlay(alignment: .bottom) {
             Rectangle().fill(FlowTheme.separator).frame(height: 0.8)
