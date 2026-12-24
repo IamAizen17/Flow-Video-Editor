@@ -82,6 +82,7 @@ jobs:
           end
           build_step = workflow.fetch("jobs").fetch("ios-simulator").fetch("steps").find { |step| step["name"] == "Build and test" }
           abort "simulator build step is missing" unless build_step
+          abort "simulator IDs must be extracted from UUID tokens" unless build_step.fetch("run").include?("length(candidate) == 36")
           destination_guard = build_step.fetch("run").lines.find { |line| line.include?("case") && line.include?("DESTINATION_IDS") }
           abort "simulator destination guard must be safe for an empty array under set -u" unless destination_guard&.include?("${DESTINATION_IDS[*]-}")
           smoke_test = "DESTINATION_IDS=(); check_destination() { local candidate=\"$1\"; #{destination_guard.strip}; }; check_destination simulator-1; DESTINATION_IDS+=(\"simulator-1\"); check_destination simulator-1; test \"${#DESTINATION_IDS[@]}\" -eq 1"
@@ -113,10 +114,25 @@ jobs:
           set -euo pipefail
           xcodebuild -version
           SIMULATORS="$(xcrun simctl list devices available)"
-          SMALL_IPHONE_ID="$(printf '%s\n' "$SIMULATORS" | awk -F '[()]' '/iPhone SE|iPhone 16e|iPhone 17 \(/ {print $2; exit}')"
-          LARGE_IPHONE_ID="$(printf '%s\n' "$SIMULATORS" | awk -F '[()]' '/iPhone.*Pro Max/ {print $2; exit}')"
-          DEVICE_ID="$(printf '%s\n' "$SIMULATORS" | awk -F '[()]' '/iPhone/ {print $2; exit}')"
-          IPAD_DEVICE_ID="$(printf '%s\n' "$SIMULATORS" | awk -F '[()]' '/iPad/ {print $2; exit}')"
+          extract_simulator_id() {
+            local pattern="$1"
+            printf '%s\n' "$SIMULATORS" | awk -v pattern="$pattern" '
+              $0 ~ pattern {
+                for (field = 1; field <= NF; field++) {
+                  candidate = $field
+                  gsub(/[()]/, "", candidate)
+                  if (length(candidate) == 36 && candidate ~ /^[[:xdigit:]-]+$/) {
+                    print candidate
+                    exit
+                  }
+                }
+              }
+            '
+          }
+          SMALL_IPHONE_ID="$(extract_simulator_id 'iPhone SE|iPhone 16e|iPhone 17 \(')"
+          LARGE_IPHONE_ID="$(extract_simulator_id 'iPhone.*Pro Max')"
+          DEVICE_ID="$(extract_simulator_id 'iPhone')"
+          IPAD_DEVICE_ID="$(extract_simulator_id 'iPad')"
           if [ -z "$DEVICE_ID" ]; then
             mkdir -p "$RUNNER_TEMP/ios-simulator-runtime"
             xcodebuild -downloadPlatform iOS -exportPath "$RUNNER_TEMP/ios-simulator-runtime"
@@ -124,10 +140,10 @@ jobs:
             test -n "$PLATFORM_PACKAGE"
             xcodebuild -importPlatform "$PLATFORM_PACKAGE"
             SIMULATORS="$(xcrun simctl list devices available)"
-            SMALL_IPHONE_ID="$(printf '%s\n' "$SIMULATORS" | awk -F '[()]' '/iPhone SE|iPhone 16e|iPhone 17 \(/ {print $2; exit}')"
-            LARGE_IPHONE_ID="$(printf '%s\n' "$SIMULATORS" | awk -F '[()]' '/iPhone.*Pro Max/ {print $2; exit}')"
-            DEVICE_ID="$(printf '%s\n' "$SIMULATORS" | awk -F '[()]' '/iPhone/ {print $2; exit}')"
-            IPAD_DEVICE_ID="$(printf '%s\n' "$SIMULATORS" | awk -F '[()]' '/iPad/ {print $2; exit}')"
+            SMALL_IPHONE_ID="$(extract_simulator_id 'iPhone SE|iPhone 16e|iPhone 17 \(')"
+            LARGE_IPHONE_ID="$(extract_simulator_id 'iPhone.*Pro Max')"
+            DEVICE_ID="$(extract_simulator_id 'iPhone')"
+            IPAD_DEVICE_ID="$(extract_simulator_id 'iPad')"
           fi
           test -n "$DEVICE_ID"
           SMALL_IPHONE_ID="${SMALL_IPHONE_ID:-$DEVICE_ID}"
