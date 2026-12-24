@@ -179,6 +179,8 @@ struct FlowAIAdvancedWorkspaceView: View {
             } else {
                 messagePanel("Lens-smudge detection requires iOS 26 and supported hardware (A14 Bionic or later, or M1 or later).", isError: true)
             }
+        } else if tool == .documentScan && !VNDocumentCameraViewController.isSupported {
+            messagePanel("Document scanning is unavailable on this device. Use the photo import workflow instead.", isError: true)
         } else if tool == .liveText {
             messagePanel("Live text and barcode scanning uses the device camera. Camera access is required.", isError: false)
         } else if tool == .customCoreML {
@@ -212,6 +214,7 @@ struct FlowAIAdvancedWorkspaceView: View {
                 Button { showingDocumentScanner = true } label: {
                     sourceRow("Scan a document", detail: "Capture multiple pages and export a PDF", symbol: "doc.viewfinder")
                 }
+                .disabled(!VNDocumentCameraViewController.isSupported)
             } else if tool == .liveText {
                 Button { showingLiveScanner = true } label: {
                     sourceRow("Open live scanner", detail: "Tap recognized text or barcodes in the camera view", symbol: "text.viewfinder")
@@ -264,6 +267,10 @@ struct FlowAIAdvancedWorkspaceView: View {
     private var needsTwoImages: Bool { [.opticalFlow, .visualSimilarity, .registration].contains(tool) }
     private var needsVideo: Bool { [.rectangleTracking, .trajectoryDetection].contains(tool) }
     private var canRun: Bool {
+        if tool == .imageAesthetics {
+            if #available(iOS 18.0, *) {} else { return false }
+        }
+        if tool == .documentScan && !VNDocumentCameraViewController.isSupported { return false }
         if needsTwoImages { return firstImage != nil && secondImage != nil }
         if needsVideo { return videoURL != nil }
         if tool == .customCoreML { return modelURL != nil && firstImage != nil }

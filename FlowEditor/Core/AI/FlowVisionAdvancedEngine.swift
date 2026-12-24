@@ -106,7 +106,7 @@ actor FlowVisionAdvancedEngine {
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 1280, height: 1280)
-        let request = VNTrackRectangleRequest(rectangleObservation: VNRectangleObservation(boundingBox: seed))
+        let rectangle = VNRectangleObservation(\n            requestRevision: VNDetectRectanglesRequestRevision1,\n            topLeft: CGPoint(x: seed.minX, y: seed.maxY),\n            topRight: CGPoint(x: seed.maxX, y: seed.maxY),\n            bottomRight: CGPoint(x: seed.maxX, y: seed.minY),\n            bottomLeft: CGPoint(x: seed.minX, y: seed.minY)\n        )\n        let request = VNTrackRectangleRequest(rectangleObservation: rectangle)
         request.trackingLevel = .accurate
         let sequence = VNSequenceRequestHandler()
         var output: [FlowVisionTrackedRectangle] = []
