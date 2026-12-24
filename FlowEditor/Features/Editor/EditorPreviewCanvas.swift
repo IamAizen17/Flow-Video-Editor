@@ -169,6 +169,7 @@ struct EditorPreviewCanvas: View {
             .background(FlowTheme.background)
         }
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("editor.preview.canvas")
     }
 
     private var motionPathOverlay: some View {
