@@ -710,6 +710,7 @@ struct EditorWorkspaceView: View {
         } message: {
             Text(notice)
         }
+        .tint(FlowTheme.accent)
         )
     }
 

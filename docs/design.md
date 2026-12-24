@@ -48,7 +48,7 @@ Electric blue is the default semantic interaction color. Use it for selection, a
 - Workspace geometry is centralized in `EditorWorkspaceLayoutMetrics`: header height/insets, preview inset, transport, resize handle, timeline header/ruler/rows, marker geometry, tool dock and minimum hit-target dimensions.
 - Safe-area ownership belongs to the outer editor workspace container. Child regions measure only the height and width remaining after the container's safe-area insets; never subtract the header or safe area a second time.
 - Compact controls: 32–38 pt visual height.
-- Minimum interactive target: 44 × 44 pt where practical. Icon controls use consistent rounded-rectangle surfaces, clear selected/disabled/destructive states, a restrained pressed scale response, and shared FlowEditorControlButtonStyle rather than one-off button styling.
+- Minimum interactive target: 44 × 44 pt where practical. Icon controls use consistent rounded-rectangle surfaces, clear selected/disabled/destructive states, a restrained pressed scale response, and shared FlowEditorControlButtonStyle rather than one-off button styling. Use neutral slate surfaces with electric-blue semantic emphasis; avoid decorative gradients, purple casts, and inconsistent rectangular button treatments.
 - Small radius: 6 pt; standard radius: 8–10 pt; sheet radius: 14–18 pt.
 - Use 1 pt subtle separators. Avoid shadows except when they clarify elevation.
 - SF Pro is the primary typeface. Use monospaced digits for timecode, frame numbers, coordinates, values and technical metadata.
@@ -127,8 +127,8 @@ Follow the supplied Editor Workspace and Empty Composition references.
 - Root/composition row visually distinct from ordinary tracks.
 - Audio tracks grouped and distinguishable.
 - Shared timeline viewport transform across ruler, clips, keyframes, playhead, cache strip and Graph Editor.
-- Compact layer metadata and direct clip/keyframe manipulation.
-- Resize and zoom gestures must not conflict with playhead scrubbing.
+- Compact layer metadata and direct clip/keyframe manipulation. Clips use flat, high-contrast fills, clear selected outlines, and visible accent trim handles. Layer-action grids use separated rounded control surfaces rather than dense full-cell borders.
+- Resize and zoom gestures must not conflict with playhead scrubbing. Marker dragging is a frame-snapped, undoable timeline operation; interrupted clip, trim, marker, reorder, and keyframe gestures restore the pre-gesture project snapshot.
 - During composition playback, keep the playhead fixed at the horizontal center of the timeline lane. Move the ruler, clips, markers, keyframes and cache coverage underneath it using the shared viewport transform.
 - Starting playback restores centered-follow mode after any prior manual pan or zoom. Stopping playback preserves the centered viewport; direct timeline navigation may disable follow until playback starts again.
 - The ruler uses a clear hierarchy of labeled major ticks, intermediate ticks and fine subdivisions. Timeline markers use compact, color-coded flag pins aligned to the same frame-to-x mapping.
