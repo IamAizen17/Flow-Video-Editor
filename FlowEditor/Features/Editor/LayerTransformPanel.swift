@@ -223,6 +223,13 @@ struct LayerTransformPanel: View {
                     updateAnchorPointOverlay(for: transform)
                 },
                 onClose: { showingGraphEditor = false },
+                onHistoryTransactionChanged: { editing in
+                    if editing {
+                        beginHistoryTransactionIfNeeded()
+                    } else {
+                        endHistoryTransaction()
+                    }
+                },
                 onApply: { updated in
                     keyframes = updated
                     refreshTransformFromKeyframes()
