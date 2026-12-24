@@ -925,12 +925,14 @@ struct TimelinePanel: View {
                     let clipWidth = max(CGFloat(durationSeconds) * layout.pointsPerSecond, 10)
                     let moving = draggingClipID == clip.id
                     let clipSelected = selectedClipID == clip.id
-                    let moveDeltaFrames = moving
-                        ? layout.frameDelta(forTranslation: clipDragTranslation, frameRate: fps)
-                        : 0
+                    let movePointerX = (clipDragStartX ?? 0) + clipDragTranslation
+                    let movePointerFrame = TimelineTimebase.frame(
+                        for: layout.seconds(forLaneX: movePointerX),
+                        frameRate: fps
+                    )
                     let moveTargetFrame = moving
                         ? snappedFrame(
-                            TimelineEngine.destinationFrame(startFrame: clipDragStartFrame ?? clip.startFrame, offset: moveDeltaFrames),
+                            max(movePointerFrame + (clipDragGrabOffsetFrames ?? 0), 0),
                             excluding: clip.id,
                             frameRate: fps
                         )
@@ -943,29 +945,22 @@ struct TimelinePanel: View {
                         layout.x(forFrame: 0, frameRate: fps)
                     )
                     let trimming = draggingTrimClipID == clip.id
-                    let trimDeltaFrames = trimming
-                        ? layout.frameDelta(forTranslation: trimTranslation, frameRate: fps)
-                        : 0
+                    let trimPointerX = (trimDragStartX ?? 0) + trimTranslation
+                    let trimPointerFrame = TimelineTimebase.frame(
+                        for: layout.seconds(forLaneX: trimPointerX),
+                        frameRate: fps
+                    )
+                    let trimPreviewFrame = snappedFrame(
+                        trimPointerFrame + (trimDragGrabOffsetFrames ?? 0),
+                        excluding: clip.id,
+                        frameRate: fps
+                    )
                     let leadingTarget = min(
-                        max(
-                            snappedFrame(
-                                TimelineEngine.destinationFrame(startFrame: clip.startFrame, offset: trimDeltaFrames),
-                                excluding: clip.id,
-                                frameRate: fps
-                            ),
-                            clip.minimumStartFrame
-                        ),
+                        max(trimPreviewFrame, clip.minimumStartFrame),
                         max(clip.endFrame - 1, 0)
                     )
                     let trailingTarget = min(
-                        max(
-                            TimelineEngine.destinationFrame(startFrame: clip.startFrame, offset: 1),
-                            snappedFrame(
-                                TimelineEngine.destinationFrame(startFrame: clip.endFrame, offset: trimDeltaFrames),
-                                excluding: clip.id,
-                                frameRate: fps
-                            )
-                        ),
+                        max(trimPreviewFrame, clip.startFrame + 1),
                         clip.maximumEndFrame
                     )
                     let leadingDelta = trimming && draggingTrimEdge == .leading
