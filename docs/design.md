@@ -31,7 +31,7 @@ Flow must not become a desktop editor compressed onto a phone. The editor should
 | Surface 2 | #211A30 | Elevated controls |
 | Surface 3 | #2B2140 | Selected and pressed surfaces |
 | Accent | #FF5A79 | Active tools, selection, primary actions |
-| Accent pressed | #C92F55 | Pressed action in light appearance |
+| Accent (light) | #C92F55 | Primary accent on light surfaces |
 | Primary text | #F3F6FA | Main labels |
 | Secondary text | #929CAB | Supporting labels |
 | Muted text | #667181 | Inactive metadata |
