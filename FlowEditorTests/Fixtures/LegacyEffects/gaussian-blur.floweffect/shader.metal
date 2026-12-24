@@ -74,10 +74,10 @@ kernel void flow_main(
             float weight = weights[x + 2] * weights[y + 2];
             if (dimensions == 1) weight = weights[x + 2];
             if (dimensions == 2) weight = weights[y + 2];
-            weightSum += weight;
             if (!inside && !repeatEdges) continue;
             samplePosition = clamp(samplePosition, int2(0), sourceSize - 1);
             accumulated += float4(inputTexture.read(uint2(samplePosition))) * weight;
+            weightSum += weight;
         }
     }
     float4 result = weightSum > 0.0 ? accumulated / weightSum : float4(inputTexture.read(flowInputPosition(position, inputTexture, renderContext)));

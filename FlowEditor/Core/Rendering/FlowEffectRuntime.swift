@@ -499,38 +499,67 @@ final class FlowMetalPackageEffectExecutor {
               outputBounds.width > 0, outputBounds.height > 0 else {
             throw MetalTextureBridgeError.invalidExtent
         }
-        var outputImage = image
+
+        // Upload the source and auxiliary inputs once. Consecutive passes consume the
+        // previous pass's private Metal texture directly, avoiding a CIImage round-trip.
+        let initialInput = try bridge.makeInputTexture(from: image, bounds: baseExtent, context: context)
+        var auxiliaryTextures: [MTLTexture] = []
         var outputTextures: [MTLTexture] = []
+        var executionBuffers: [MTLBuffer] = []
+        var didComplete = false
+        defer {
+            for buffer in executionBuffers { context.bufferPool?.recycle(buffer) }
+            pool.recycle(initialInput)
+            for texture in auxiliaryTextures { pool.recycle(texture) }
+            if didComplete {
+                for texture in outputTextures.dropLast() { pool.recycle(texture) }
+            } else {
+                for texture in outputTextures { pool.recycle(texture) }
+            }
+        }
+
+        var sharedTextures: [Int: MTLTexture] = [:]
+        for (index, binding) in lutBindings.enumerated() {
+            sharedTextures[FlowEffectLUTBinding.textureBaseIndex + index] = binding.texture
+        }
+        for (index, declaration) in layerDeclarations.enumerated() {
+            guard let layer = instance.layerInputs[declaration.key] else {
+                if declaration.required {
+                    throw EffectPackageRenderPlanningError.missingLayerReference(key: declaration.key)
+                }
+                continue
+            }
+            let texture = try bridge.makeInputTexture(from: layer, context: context)
+            auxiliaryTextures.append(texture)
+            sharedTextures[2 + index] = texture
+        }
+        let offsets = (manifest.temporal?.frameOffsets ?? []).sorted()
+        for (index, offset) in offsets.enumerated() {
+            guard let temporal = instance.temporalFrames[offset] else {
+                throw EffectPackageRenderPlanningError.missingTemporalFrame(offset: offset)
+            }
+            let texture = try bridge.makeInputTexture(from: temporal, context: context)
+            auxiliaryTextures.append(texture)
+            sharedTextures[10 + index] = texture
+        }
+
+        // Parameter and path records are invariant across this effect's passes.
+        // Allocate them once and keep them alive until the shared command buffer completes.
+        let recordsBuffer = context.bufferPool?.acquire(data: payload.records) ?? makeBuffer(payload.records, device: device)
+        if let recordsBuffer { executionBuffers.append(recordsBuffer) }
+        let pathsBuffer = context.bufferPool?.acquire(data: payload.pathPoints) ?? makeBuffer(payload.pathPoints, device: device)
+        if let pathsBuffer { executionBuffers.append(pathsBuffer) }
+        guard let records = recordsBuffer, let paths = pathsBuffer else {
+            throw MetalExecutionError.commandExecutionFailed("Unable to allocate Flow ABI v1 parameter buffers.")
+        }
+        let commandBuffer = try dispatcher.makeCommandBuffer()
+        var currentTexture = initialInput
+        var currentExtent = baseExtent
+        var finalBounds = baseExtent
+
         for pass in manifest.passes {
-            guard let function = instance.package.functions[pass.id] else {
+            guard instance.package.functions[pass.id] != nil else {
                 throw EffectPackageError.invalidPackage("Render pass \(pass.id) was not compiled.")
-            }
-            let inputExtent = outputImage.extent.integral
-            let input = try bridge.makeInputTexture(from: outputImage, bounds: inputExtent, context: context)
-            defer { pool.recycle(input) }
-            var textures: [Int: MTLTexture] = [0: input]
-            for (index, binding) in lutBindings.enumerated() {
-                textures[FlowEffectLUTBinding.textureBaseIndex + index] = binding.texture
-            }
-            var auxiliary: [MTLTexture] = []
-            defer { for texture in auxiliary { pool.recycle(texture) } }
-            for (index, declaration) in layerDeclarations.enumerated() {
-                guard let layer = instance.layerInputs[declaration.key] else {
-                    if declaration.required { throw EffectPackageRenderPlanningError.missingLayerReference(key: declaration.key) }
-                    continue
-                }
-                let texture = try bridge.makeInputTexture(from: layer, context: context)
-                auxiliary.append(texture)
-                textures[2 + index] = texture
-            }
-            let offsets = (manifest.temporal?.frameOffsets ?? []).sorted()
-            for (index, offset) in offsets.enumerated() {
-                guard let temporal = instance.temporalFrames[offset] else {
-                    throw EffectPackageRenderPlanningError.missingTemporalFrame(offset: offset)
-                }
-                let texture = try bridge.makeInputTexture(from: temporal, context: context)
-                auxiliary.append(texture)
-                textures[10 + index] = texture
             }
             let scale = pass.scale
             let width = max(1, Int((outputBounds.width * scale).rounded()))
@@ -541,8 +570,9 @@ final class FlowMetalPackageEffectExecutor {
                 throw MetalTextureBridgeError.textureAllocationFailed
             }
             outputTextures.append(output)
-            textures[1] = output
             let bounds = CGRect(x: outputBounds.minX, y: outputBounds.minY, width: CGFloat(width), height: CGFloat(height))
+            finalBounds = bounds
+
             let temporalRequests = offsets.map { offset in
                 EffectPackageTemporalFrameRequest(
                     offset: offset,
@@ -554,28 +584,34 @@ final class FlowMetalPackageEffectExecutor {
                 return .init(parameterKey: declaration.key, layerID: id, required: declaration.required)
             }
             let plan = EffectPackageRenderPlan(
-                inputRegion: inputExtent,
+                inputRegion: currentExtent,
                 outputBounds: bounds,
                 sourceExtent: baseExtent,
                 temporalFrames: temporalRequests,
                 layerReferences: layerReferences,
                 cacheIdentity: "\(manifest.id):\(manifest.version):\(pass.id)"
             )
-            let contextData = try FlowEffectExecutionContextV1.pack(plan, layerInputCount: layerIndices.values.max().map { $0 + 1 } ?? 0)
-            guard let records = makeBuffer(payload.records, device: device),
-                  let paths = makeBuffer(payload.pathPoints, device: device),
-                  let renderContext = makeBuffer(contextData, device: device) else {
-                throw MetalExecutionError.commandExecutionFailed("Unable to allocate Flow ABI v1 execution buffers.")
+            let contextData = try FlowEffectExecutionContextV1.pack(
+                plan,
+                layerInputCount: layerIndices.values.max().map { $0 + 1 } ?? 0
+            )
+            guard let renderContext = makeBuffer(contextData, device: device) else {
+                throw MetalExecutionError.commandExecutionFailed("Unable to allocate Flow ABI v1 render-context buffer.")
             }
+            executionBuffers.append(renderContext)
+
             let pipeline = try cache.pipeline(
                 library: instance.package.library!,
                 functionName: pass.entryPoint,
                 cacheKey: "\(manifest.id):\(manifest.version):\(instance.package.shaderSHA256 ?? ""):\(pass.id)"
             )
-            _ = function
-            let commandBuffer = try dispatcher.makeCommandBuffer()
+            var textures = sharedTextures
+            textures[0] = currentTexture
+            textures[1] = output
             var buffers: [Int: MTLBuffer] = [0: records, 1: paths, 2: renderContext]
-            if let lutContextBuffer { buffers[FlowEffectLUTBinding.contextBufferIndex] = lutContextBuffer }
+            if let lutContextBuffer {
+                buffers[FlowEffectLUTBinding.contextBufferIndex] = lutContextBuffer
+            }
             try dispatcher.encode(
                 pipeline: pipeline,
                 threadCount: MTLSize(width: width, height: height, depth: 1),
@@ -583,16 +619,16 @@ final class FlowMetalPackageEffectExecutor {
                 buffers: buffers,
                 into: commandBuffer
             )
-            try await dispatcher.commitAndWaitAsync(commandBuffer)
-            outputImage = try bridge.makeImage(from: output, origin: bounds.origin)
+            currentTexture = output
+            currentExtent = bounds
         }
-        guard let finalTexture = outputTextures.last else { return image }
-        for texture in outputTextures.dropLast() { pool.recycle(texture) }
-        if requestedOutputBounds != nil {
-            outputImage = outputImage.cropped(to: requestedBounds)
-        }
-        _ = finalTexture
-        return outputImage
+
+        // Encoded compute passes execute in command-buffer order. Waiting once here
+        // preserves dependencies while eliminating one CPU/GPU synchronization per pass.
+        try await dispatcher.commitAndWaitAsync(commandBuffer)
+        let outputImage = try bridge.makeImage(from: currentTexture, origin: finalBounds.origin)
+        didComplete = true
+        return requestedOutputBounds != nil ? outputImage.cropped(to: requestedBounds) : outputImage
     }
 
     private func resolvedValues(

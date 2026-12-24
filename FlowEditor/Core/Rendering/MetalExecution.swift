@@ -237,6 +237,90 @@ final class MetalTexturePool {
     }
 }
 
+
+final class MetalBufferPool {
+    private let device: MTLDevice
+    private let lock = NSLock()
+    private var maximumPooledBytes: Int
+    private var pooledBytes = 0
+    private var available: [Int: [MTLBuffer]] = [:]
+
+    init(device: MTLDevice, maximumPooledBytes: Int = 4 * 1_024 * 1_024) {
+        self.device = device
+        self.maximumPooledBytes = max(maximumPooledBytes, 0)
+    }
+
+    func acquire(data: Data) -> MTLBuffer? {
+        guard !data.isEmpty else { return nil }
+        let capacity = Self.capacity(for: data.count)
+        lock.lock()
+        var buffer: MTLBuffer?
+        if var buffers = available[capacity], let reused = buffers.popLast() {
+            pooledBytes -= capacity
+            if buffers.isEmpty {
+                available.removeValue(forKey: capacity)
+            } else {
+                available[capacity] = buffers
+            }
+            buffer = reused
+        }
+        lock.unlock()
+
+        guard let result = buffer ?? device.makeBuffer(length: capacity, options: .storageModeShared) else {
+            return nil
+        }
+        data.withUnsafeBytes { bytes in
+            if let baseAddress = bytes.baseAddress {
+                result.contents().copyMemory(from: baseAddress, byteCount: data.count)
+            }
+        }
+        return result
+    }
+
+    func recycle(_ buffer: MTLBuffer) {
+        let capacity = buffer.length
+        lock.lock()
+        defer { lock.unlock() }
+        guard capacity > 0,
+              capacity <= maximumPooledBytes,
+              pooledBytes <= maximumPooledBytes - capacity else { return }
+        available[capacity, default: []].append(buffer)
+        pooledBytes += capacity
+    }
+
+    func updateMemoryBudget(maximumPooledBytes: Int) {
+        lock.lock()
+        self.maximumPooledBytes = max(maximumPooledBytes, 0)
+        while pooledBytes > self.maximumPooledBytes,
+              let key = available.keys.first,
+              var buffers = available[key],
+              let buffer = buffers.popLast() {
+            pooledBytes -= buffer.length
+            if buffers.isEmpty {
+                available.removeValue(forKey: key)
+            } else {
+                available[key] = buffers
+            }
+        }
+        lock.unlock()
+    }
+
+    func removeAll() {
+        lock.lock()
+        available.removeAll(keepingCapacity: false)
+        pooledBytes = 0
+        lock.unlock()
+    }
+
+    private static func capacity(for length: Int) -> Int {
+        var capacity = 256
+        while capacity < length && capacity <= Int.max / 2 {
+            capacity *= 2
+        }
+        return max(capacity, length)
+    }
+}
+
 final class MetalComputeDispatcher {
     private let commandQueue: MTLCommandQueue
 

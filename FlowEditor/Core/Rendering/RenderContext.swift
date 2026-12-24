@@ -21,14 +21,18 @@ final class MetalDeviceManager {
     let shaderCompiler: MetalShaderCompiler?
     let pipelineCache: MetalPipelineCache?
     let texturePool: MetalTexturePool?
+    let bufferPool: MetalBufferPool?
     let computeDispatcher: MetalComputeDispatcher?
     private let defaultMaximumPooledBytes: Int
+    private let defaultMaximumPooledBufferBytes: Int
 
     init(device: MTLDevice? = MTLCreateSystemDefaultDevice()) {
         self.device = device
         let lowMemoryDevice = ProcessInfo.processInfo.physicalMemory <= 4 * 1_024 * 1_024 * 1_024
         let maximumPooledBytes = lowMemoryDevice ? 32 * 1_024 * 1_024 : 64 * 1_024 * 1_024
         defaultMaximumPooledBytes = maximumPooledBytes
+        let maximumPooledBufferBytes = lowMemoryDevice ? 2 * 1_024 * 1_024 : 4 * 1_024 * 1_024
+        defaultMaximumPooledBufferBytes = maximumPooledBufferBytes
         let queue = device?.makeCommandQueue()
         commandQueue = queue
         gpuImageContext = device.map {
@@ -44,6 +48,7 @@ final class MetalDeviceManager {
                 maximumPooledBytes: maximumPooledBytes
             )
         }
+        bufferPool = device.map { MetalBufferPool(device: $0, maximumPooledBytes: maximumPooledBufferBytes) }
         computeDispatcher = queue.map(MetalComputeDispatcher.init(commandQueue:))
     }
 
@@ -53,16 +58,19 @@ final class MetalDeviceManager {
 
     func updateMemoryBudget(maximumPooledBytes: Int) {
         texturePool?.updateMemoryBudget(maximumPooledBytes: maximumPooledBytes)
+        bufferPool?.updateMemoryBudget(maximumPooledBytes: min(maximumPooledBytes / 8, defaultMaximumPooledBufferBytes))
     }
 
     func restoreMemoryBudget() {
         texturePool?.updateMemoryBudget(maximumPooledBytes: defaultMaximumPooledBytes)
+        bufferPool?.updateMemoryBudget(maximumPooledBytes: defaultMaximumPooledBufferBytes)
     }
 
     func clearCaches() {
         gpuImageContext?.clearCaches()
         cpuImageContext.clearCaches()
         texturePool?.removeAll()
+        bufferPool?.removeAll()
     }
 
     var isGPUAvailable: Bool {
@@ -98,6 +106,7 @@ final class MetalDeviceManager {
             metalImageContext: gpuImageContext,
             pipelineCache: pipelineCache,
             texturePool: texturePool,
+            bufferPool: bufferPool,
             computeDispatcher: computeDispatcher,
             texturePixelFormat: textureQuality.pixelFormat
         )
@@ -113,6 +122,7 @@ struct RenderContext {
     let metalImageContext: CIContext?
     let pipelineCache: MetalPipelineCache?
     let texturePool: MetalTexturePool?
+    let bufferPool: MetalBufferPool?
     let computeDispatcher: MetalComputeDispatcher?
     let texturePixelFormat: MTLPixelFormat
 
@@ -125,6 +135,7 @@ struct RenderContext {
         metalImageContext: CIContext? = nil,
         pipelineCache: MetalPipelineCache? = nil,
         texturePool: MetalTexturePool? = nil,
+        bufferPool: MetalBufferPool? = nil,
         computeDispatcher: MetalComputeDispatcher? = nil,
         texturePixelFormat: MTLPixelFormat = .rgba16Float
     ) {
@@ -136,6 +147,7 @@ struct RenderContext {
         self.metalImageContext = metalImageContext
         self.pipelineCache = pipelineCache
         self.texturePool = texturePool
+        self.bufferPool = bufferPool
         self.computeDispatcher = computeDispatcher
         self.texturePixelFormat = texturePixelFormat
     }

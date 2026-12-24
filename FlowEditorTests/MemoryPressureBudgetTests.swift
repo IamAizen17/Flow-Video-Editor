@@ -80,6 +80,11 @@ final class MemoryPressureBudgetTests: XCTestCase {
         )
         XCTAssertEqual(usage.totalBytes, 22 * megabyte)
     }
+
+    func testPreviewAndFinalMetalWorkingFormatsPreserveHalfFloatPrecision() {
+        XCTAssertEqual(MetalTextureQuality.preview.pixelFormat, .rgba16Float)
+        XCTAssertEqual(MetalTextureQuality.final.pixelFormat, .rgba16Float)
+    }
 }
 
 @MainActor

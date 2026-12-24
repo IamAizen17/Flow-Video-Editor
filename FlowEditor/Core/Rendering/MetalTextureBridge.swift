@@ -9,7 +9,7 @@ enum MetalTextureQuality {
 
     var pixelFormat: MTLPixelFormat {
         switch self {
-        case .preview: return .bgra8Unorm
+        case .preview: return .rgba16Float
         case .final: return .rgba16Float
         }
     }

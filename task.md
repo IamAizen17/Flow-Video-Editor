@@ -455,3 +455,21 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Added a project-scoped, UI-only workspace session snapshot covering active composition, selected layer/clip, current time, timeline centre/zoom/follow mode, preview scale/mode/pan, selected tool, workspace mode and active inspector.
 - Session state is stored separately from the serialized project, restored after project timeline initialization, and saved on scene inactivity/background and workspace close. Invalid or stale layer/composition selections are discarded during restore.
 - Added round-trip and invalid-value regression tests. P0.1 baseline captures and all P0 verification gates remain open for the later test/review pass.
+
+
+# Rendering stabilization - before continuing P2
+
+- [x] Keep portrait/transformed video on the sequential CVPixelBuffer reader path; apply the preferred transform during CIImage conversion instead of abandoning the reader for AVAssetImageGenerator.
+- [x] Use linear RGBA16Float for preview and final Metal effect working textures to avoid preview-only 8-bit quantization.
+- [x] Correct Gaussian Blur edge normalization so excluded out-of-bounds taps do not darken image borders.
+- [x] Preserve values above SDR white in the Unsharp Mask shader.
+- [ ] Retain CVPixelBuffer/IOSurface-backed frames through compositor inputs and avoid GPU-to-CPU-to-GPU UIImage round trips.
+- [x] Replace FlowEffectRuntime per-pass command-buffer waits with a dependency-safe batched pass graph; keep intermediate passes GPU-resident and synchronize once after the complete pass chain.
+- [x] Reuse invariant ABI parameter and path-point buffers across passes and add a bounded, memory-budgeted Metal ABI buffer pool; per-pass render-context buffers are recycled after GPU completion.
+- [x] Remove composition-wide revision from the render-session effect cache key and fingerprint the complete layer value so unrelated composition edits do not invalidate unchanged layer results.
+- [ ] Rasterize shape/text into tight bounds and remove full-canvas intermediates.
+- [ ] Resolve independent layer sources concurrently while preserving adjustment-layer, matte, and compositing order.
+- [ ] Add a bounded export render/append pipeline with explicit pixel-buffer ownership and cancellation backpressure.
+- [ ] Consolidate CIContext/decoder ownership and enforce a measured global decoder-session budget.
+- [ ] Review all bundled shaders for filtering, alpha/premultiplication, HDR, bounds, and ABI correctness; add shader golden tests.
+- [ ] Profile on device with Metal System Trace, Allocations, and signposts; validate preview/export parity and memory-pressure recovery.

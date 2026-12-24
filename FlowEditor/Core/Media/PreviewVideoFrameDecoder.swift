@@ -207,39 +207,6 @@ actor PreviewVideoFrameDecoder {
         guard let session else {
             return await imageUsingGenerator(url: url, key: key, frame: frame, frameRate: frameRate, maximumSize: maximumSize)
         }
-        if session.preferredTransform != .identity {
-            session.reader.cancelReading()
-            sessions.removeValue(forKey: key)
-            accessOrder.removeAll { $0 == key }
-            let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
-            generator.appliesPreferredTrackTransform = true
-            generator.maximumSize = maximumSize
-            let frameTolerance = CMTime(value: 1, timescale: Int32(max(frameRate, 1)))
-            generator.requestedTimeToleranceBefore = frameTolerance
-            generator.requestedTimeToleranceAfter = frameTolerance
-            if transformedGenerators.count >= maximumSessionCount,
-               let oldestKey = transformedGeneratorAccessOrder.first {
-                transformedGenerators.removeValue(forKey: oldestKey)?.cancelAllCGImageGeneration()
-                transformedGeneratorAccessOrder.removeFirst()
-                if sessions[oldestKey] == nil {
-                    sourceStartTimes.removeValue(forKey: oldestKey)
-                }
-            }
-            transformedGenerators[key] = generator
-            touchTransformedGenerator(key)
-            let presentationTime = CMTimeAdd(session.sourceStartTime, CMTime(value: Int64(frame), timescale: Int32(frameRate)))
-            guard !Task.isCancelled,
-                  let generated = try? await withTaskCancellationHandler(
-                    operation: { try await generator.image(at: presentationTime) },
-                    onCancel: { generator.cancelAllCGImageGeneration() }
-                  ) else {
-                return nil
-            }
-            let image = UIImage(cgImage: generated.image)
-            transformedImageCache.setObject(image, forKey: cachedFrameKey, cost: Self.imageCost(image))
-            return image
-        }
-
         var sampleResult: CMSampleBuffer?
         var decodedFrame = session.nextFrame
         while decodedFrame <= frame {

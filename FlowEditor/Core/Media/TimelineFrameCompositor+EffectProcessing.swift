@@ -51,7 +51,7 @@ extension TimelineFrameCompositor {
         [
             project.id.uuidString,
             composition.id.uuidString,
-            String(composition.revision),
+            String(reflecting: layer),
             layer.id.uuidString,
             String(frame),
             String(Int(renderScale * 10_000)),

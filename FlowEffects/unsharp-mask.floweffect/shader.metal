@@ -80,7 +80,7 @@ kernel void flow_main(
     float detailMagnitude = max(abs(detail.r), max(abs(detail.g), abs(detail.b)));
     if (detailMagnitude < threshold) detail = float3(0.0);
 
-    float3 sharpened = clamp(originalStraight + detail * amount, 0.0, 1.0);
+    float3 sharpened = max(originalStraight + detail * amount, 0.0);
     outputTexture.write(half4(half3(sharpened * alpha), half(alpha)), position);
 }
 
