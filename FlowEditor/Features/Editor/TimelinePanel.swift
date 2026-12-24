@@ -980,7 +980,7 @@ struct TimelinePanel: View {
                     Image(systemName: "diamond.fill")
                         .font(.system(size: isKeyframeSelected ? 10 : 8, weight: .bold))
                         .foregroundStyle(isKeyframeSelected ? FlowTheme.primaryText : FlowTheme.accent)
-                        .frame(width: 18, height: 22)
+                        .frame(width: EditorWorkspaceLayoutMetrics.timelineMarkerWidth, height: EditorWorkspaceLayoutMetrics.timelineMarkerHeight)
                         .contentShape(Rectangle())
                         .onTapGesture {
                             selectTimelineKeyframe(keyframe, layerID: asset.id)
