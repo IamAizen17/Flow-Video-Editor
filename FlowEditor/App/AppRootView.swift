@@ -6,6 +6,7 @@ struct AppRootView: View {
     @EnvironmentObject private var projectStore: ProjectStore
     @AppStorage("flow.app.language") private var appLanguage = "system"
     @AppStorage("flow.theme") private var activeTheme = "Flow Default"
+    @AppStorage("flow.onboarding.completed") private var hasCompletedOnboarding = false
     @AppStorage("flow.theme.background") private var customThemeBackground = "#0B0716"
     @AppStorage("flow.theme.surface") private var customThemeSurface = "#151021"
     @AppStorage("flow.theme.elevated") private var customThemeElevated = "#211A30"
@@ -74,6 +75,20 @@ struct AppRootView: View {
         }
         .sheet(isPresented: $showingDeveloperMenu) {
             DeveloperMenuView()
+        }
+        .fullScreenCover(isPresented: Binding(get: { !hasCompletedOnboarding }, set: { if !$0 { hasCompletedOnboarding = true } })) {
+            FlowOnboardingView { selectedTheme in
+                activeTheme = selectedTheme
+                hasCompletedOnboarding = true
+                if selectedTheme == "White Theme" {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
+                        AppFeedbackCenter.shared.presentSuccess(
+                            "Achievement unlocked: Daylight Menace",
+                            "Ouu shi who tf edits using light theme cuh😭✌🏻"
+                        )
+                    }
+                }
+            }
         }
         .tint(FlowTheme.accent)
         .transaction { transaction in
