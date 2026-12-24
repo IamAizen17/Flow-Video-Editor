@@ -30,14 +30,14 @@ struct WelcomeBannerView: View {
         .accessibilityLabel("Flow Editor welcome artwork")
         .task {
             guard bannerImage == nil else { return }
+            if let image = UIImage(named: "WelcomeBanner") {
+                bannerImage = image
+                return
+            }
             bannerImage = await Task.detached(priority: .utility) {
-                guard let url = Bundle.main.url(
-                    forResource: "WelcomeBanner",
-                    withExtension: "png",
-                    subdirectory: "WelcomeBanner"
-                ) else {
-                    return nil
-                }
+                let url = Bundle.main.url(forResource: "WelcomeBanner", withExtension: "png")
+                    ?? Bundle.main.url(forResource: "WelcomeBanner", withExtension: "png", subdirectory: "WelcomeBanner")
+                guard let url else { return nil }
                 return UIImage(contentsOfFile: url.path)
             }.value
         }
