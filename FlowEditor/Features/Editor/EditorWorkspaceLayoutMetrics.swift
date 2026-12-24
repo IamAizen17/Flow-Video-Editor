@@ -6,7 +6,7 @@ struct EditorWorkspaceLayoutMetrics: Equatable {
     static let editorHeaderHorizontalPadding: CGFloat = 10
     static let editorHeaderVerticalPadding: CGFloat = 5
     static let previewHorizontalInset: CGFloat = 8
-    static let rulerMinimumLabelSpacing: CGFloat = 64
+    static let rulerMinimumLabelSpacing: CGFloat = CGFloat(TimelineRulerMetrics.minimumLabelSpacing)
     static let transportHeight: CGFloat = 44
     static let resizeHandleHeight: CGFloat = 16
     static let timelineHeaderHeight: CGFloat = 42
