@@ -123,7 +123,8 @@ actor FlowVisionEngine {
                     boundingBox: Self.rect(face.boundingBox),
                     confidence: Double(face.confidence),
                     roll: face.roll.map { Double(truncating: $0) },
-                    yaw: face.yaw.map { Double(truncating: $0) }
+                    yaw: face.yaw.map { Double(truncating: $0) },
+                    landmarks: Self.faceLandmarks(face)
                 )
             }
             let faceQualityRequest = VNDetectFaceCaptureQualityRequest()
@@ -182,7 +183,12 @@ actor FlowVisionEngine {
             let contourRequest = VNDetectContoursRequest()
             contourRequest.maximumImageDimension = 1024
             try handler.perform([contourRequest])
-            result.contourCount = contourRequest.results?.first?.contourCount ?? 0
+            if let observation = contourRequest.results?.first {
+                result.contourCount = observation.contourCount
+                result.contours = observation.topLevelContours.enumerated().flatMap { index, contour in
+                    Self.contourModels(contour, startingAt: index)
+                }
+            }
         }
 
         if modules.contains(.horizon) {
@@ -311,6 +317,52 @@ actor FlowVisionEngine {
         return observation.pixelBuffer
     }
 
+
+    private static func faceLandmarks(_ observation: VNFaceObservation) -> [FlowVisionFaceLandmark] {
+        guard let landmarks = observation.landmarks else { return [] }
+        let regions: [(String, VNFaceLandmarkRegion2D?)] = [
+            ("faceContour", landmarks.faceContour),
+            ("leftEye", landmarks.leftEye),
+            ("rightEye", landmarks.rightEye),
+            ("leftEyebrow", landmarks.leftEyebrow),
+            ("rightEyebrow", landmarks.rightEyebrow),
+            ("nose", landmarks.nose),
+            ("noseCrest", landmarks.noseCrest),
+            ("medianLine", landmarks.medianLine),
+            ("outerLips", landmarks.outerLips),
+            ("innerLips", landmarks.innerLips),
+            ("leftPupil", landmarks.leftPupil),
+            ("rightPupil", landmarks.rightPupil)
+        ]
+        return regions.compactMap { name, region in
+            guard let region else { return nil }
+            let points = region.normalizedPoints.enumerated().map { index, point in
+                FlowVisionPoint(
+                    name: "\(name)-\(index)",
+                    x: Double(observation.boundingBox.minX + point.x * observation.boundingBox.width),
+                    y: Double(observation.boundingBox.minY + point.y * observation.boundingBox.height),
+                    confidence: Double(observation.confidence)
+                )
+            }
+            return FlowVisionFaceLandmark(name: name, points: points)
+        }
+    }
+
+    private static func contourModels(_ contour: VNContour, startingAt index: Int) -> [FlowVisionContour] {
+        let points = contour.normalizedPoints.enumerated().map { pointIndex, point in
+            FlowVisionPoint(
+                name: "contour-\(index)-\(pointIndex)",
+                x: Double(point.x),
+                y: Double(point.y),
+                confidence: 1
+            )
+        }
+        let current = FlowVisionContour(id: index, points: points, childCount: contour.childContourCount)
+        let children = contour.childContours.enumerated().flatMap { childIndex, child in
+            contourModels(child, startingAt: index * 1_000 + childIndex + 1)
+        }
+        return [current] + children
+    }
     private static func rect(_ rect: CGRect) -> FlowVisionRect {
         FlowVisionRect(x: Double(rect.origin.x), y: Double(rect.origin.y), width: Double(rect.width), height: Double(rect.height))
     }
