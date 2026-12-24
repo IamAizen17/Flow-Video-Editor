@@ -292,3 +292,34 @@ struct TimelineViewportTransform: Equatable {
         return Int(rounded)
     }
 }
+
+
+/// Chooses ruler divisions from a 1-2-5 progression while preserving frame alignment
+/// at high zoom levels. The minimum on-screen spacing prevents label collisions.
+enum TimelineRulerMetrics {
+    static func tickInterval(pointsPerSecond: Double, frameRate: Int, minimumSpacing: Double = 64) -> Double {
+        let scale = pointsPerSecond.isFinite ? max(pointsPerSecond, 0.001) : 0.001
+        let spacing = minimumSpacing.isFinite ? max(minimumSpacing, 1) : 64
+        let requiredSeconds = spacing / scale
+        let fps = Double(TimelineTimebase.normalizedFrameRate(frameRate))
+        let requiredFrames = max(requiredSeconds * fps, 1)
+
+        if requiredSeconds <= 1 {
+            let frameCount = niceDivision(atLeast: requiredFrames)
+            return Double(frameCount) / fps
+        }
+
+        return niceDivision(atLeast: requiredSeconds)
+    }
+
+    private static func niceDivision(atLeast value: Double) -> Double {
+        guard value.isFinite, value > 0 else { return 1 }
+        let exponent = floor(log10(value))
+        let magnitude = pow(10, exponent)
+        for multiplier in [1.0, 2.0, 5.0, 10.0] {
+            let candidate = multiplier * magnitude
+            if candidate >= value { return candidate }
+        }
+        return 10 * magnitude
+    }
+}
