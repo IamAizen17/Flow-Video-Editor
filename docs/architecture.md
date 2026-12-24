@@ -213,3 +213,10 @@ Audio gain keyframes and fade envelopes are evaluated against composition-frame 
 - The persistent disk-cache toggle gates both media and precomposition disk reads/writes. Both write paths share one staged-write helper: JPEG encoding and temporary-file writes happen off the main actor, and a write is promoted to its final cache path only if the disk-cache generation is still current.
 - Disabling disk caching cancels outstanding staged writes but preserves previously persisted files for a later re-enable. It rebuilds the nearest-frame index from resident memory entries only; re-enabling lazily scans disk again.
 - Timeline cache-coverage refreshes carry a request generation. Results from an older scan are discarded if the user changes cache settings, playback state, composition identity, or cache variant before the scan completes.
+
+
+## AI and visual analysis
+
+Core/AI owns Apple Vision request execution and typed analysis results. It must not import SwiftUI or mutate project/timeline models. Features/AI owns tool discovery, source selection, progress, result preview and user actions. The first service, FlowVisionService, performs still-image person segmentation with VNGeneratePersonSegmentationRequest and produces a transparent image through Core Image. The original source is not modified.
+
+Video analysis must be a separate bounded pipeline using AVFoundation frame sampling, explicit timebase/orientation mapping, cancellation and cache identity. Convert Vision observations into typed normalized coordinates before integrating with timeline commands. All project edits must pass through the existing command/history/persistence path.
