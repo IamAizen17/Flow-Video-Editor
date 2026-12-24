@@ -481,7 +481,7 @@ struct SettingsView: View {
 
     private var divider: some View { Rectangle().fill(FlowTheme.separator).frame(height: 1) }
 
-    private func section<Content: View>(_ title: String, _ subtitle: String, @ViewBuilder content: () -> Content) -> some View {
+    private func section<Content: View>(_ title: String, _ subtitle: String, @ViewBuilder content: @escaping () -> Content) -> some View {
         DisclosureGroup(
             isExpanded: Binding(
                 get: { expandedSettingsSections.contains(title) },
