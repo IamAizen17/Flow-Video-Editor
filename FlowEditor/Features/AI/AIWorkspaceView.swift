@@ -243,7 +243,7 @@ struct AIWorkspaceView: View {
 
     private var quickTools: some View {
         VStack(alignment: .leading, spacing: 10) {
-            FlowSectionLabel(title: "Quick tools", trailing: "12 TOOLS")
+            FlowSectionLabel(title: "Quick tools", trailing: "15 TOOLS")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 9), GridItem(.flexible(), spacing: 9)], spacing: 9) {
                 ForEach([FlowAITool.personCutout, .foregroundCutout, .personVideoCutout, .objectTracking, .textRecognition]) { tool in
                     FlowAIToolCard(tool: tool) { activeSheet = .tool(tool) }
