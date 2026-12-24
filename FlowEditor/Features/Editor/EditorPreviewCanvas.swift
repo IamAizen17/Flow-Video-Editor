@@ -78,9 +78,11 @@ struct EditorPreviewCanvas: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let aspect = CGFloat(project.width) / CGFloat(max(project.height, 1))
-            let baseWidth = min(proxy.size.width, proxy.size.height * aspect) * fitScale
-            let baseHeight = min(proxy.size.height, proxy.size.width / max(aspect, 0.01)) * fitScale
+            let aspect = max(CGFloat(project.width), 1) / max(CGFloat(project.height), 1)
+            let safeFitScale = fitScale.isFinite ? max(fitScale, 0.01) : 1
+            let safeZoomScale = scale.isFinite ? CGFloat(min(max(scale, 0.25), 2.0)) : 1
+            let baseWidth = min(proxy.size.width, proxy.size.height * aspect) * safeFitScale
+            let baseHeight = min(proxy.size.height, proxy.size.width / max(aspect, 0.01)) * safeFitScale
             ZStack {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(FlowTheme.surface)
@@ -147,7 +149,7 @@ struct EditorPreviewCanvas: View {
                         .allowsHitTesting(false)
                     }
                 }
-                .frame(width: baseWidth * CGFloat(scale), height: baseHeight * CGFloat(scale))
+                .frame(width: baseWidth * safeZoomScale, height: baseHeight * safeZoomScale)
                 .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .gesture(
@@ -167,6 +169,7 @@ struct EditorPreviewCanvas: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(FlowTheme.background)
+            .clipped()
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("editor.preview.canvas")
