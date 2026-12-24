@@ -759,6 +759,9 @@ struct EditorWorkspaceView: View {
             if project.previewSettings.useVideoProxies { generateMissingPreviewProxies(for: project.media) }
         }
         .onChange(of: selectedAssetID, perform: handleSelectionChange)
+        .onChange(of: selectedAssetIDs) { ids in
+            if !ids.isEmpty { isPreviewNavigationEnabled = false }
+        }
         .onChange(of: layerHidden) { _ in
             refreshCompositionPreview(idle: false)
             refreshAudioMix()
