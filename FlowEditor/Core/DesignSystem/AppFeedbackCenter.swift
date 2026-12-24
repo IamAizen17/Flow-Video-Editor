@@ -36,16 +36,24 @@ final class AppFeedbackCenter: ObservableObject {
     func dismiss() {
         dismissalTask?.cancel()
         dismissalTask = nil
-        withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+        if UserDefaults.standard.bool(forKey: "flow.customization.reduceMotion") {
             toast = nil
+        } else {
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+                toast = nil
+            }
         }
     }
 
     private func present(kind: AppFeedbackToast.Kind, title: String, message: String) {
         let item = AppFeedbackToast(id: UUID(), kind: kind, title: title, message: message)
         dismissalTask?.cancel()
-        withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) {
+        if UserDefaults.standard.bool(forKey: "flow.customization.reduceMotion") {
             toast = item
+        } else {
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) {
+                toast = item
+            }
         }
 
         if UserDefaults.standard.object(forKey: Self.preferenceKey) as? Bool ?? true {
@@ -60,9 +68,11 @@ final class AppFeedbackCenter: ObservableObject {
     }
 
     private func playFeedback(for kind: AppFeedbackToast.Kind) {
-        let generator = UINotificationFeedbackGenerator()
-        generator.prepare()
-        generator.notificationOccurred(kind == .success ? .success : .error)
+        if UserDefaults.standard.object(forKey: "flow.customization.haptics") as? Bool ?? true {
+            let generator = UINotificationFeedbackGenerator()
+            generator.prepare()
+            generator.notificationOccurred(kind == .success ? .success : .error)
+        }
 
         do {
             let session = AVAudioSession.sharedInstance()
