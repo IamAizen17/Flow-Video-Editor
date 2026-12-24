@@ -891,3 +891,20 @@ Scope: expand the standalone on-device Vision workspace. Keep iOS/iPadOS 17 as t
 
 ## Implementation evidence
 The advanced engine file currently implements rectangle tracking, trajectory detection, translational/homographic registration, custom Core ML inference, lens-smudge confidence, and sampled optical-flow vectors. Keep these items unchecked until CI and device verification pass.
+
+
+## 2026-12-24: Alight Motion editor workspace implementation pass
+
+Reference scope: `ALIGHT_MOTION.md` and `ALIGHT_MOTION_UI_ATLAS.md` from the Motive `rebranding/docs` research branch only. Blurr research is excluded.
+
+Implementation record:
+- [x] Increased the default compact timeline allocation to approximately one-third of the usable workspace height, reducing the previous composition-preview allocation by approximately 30% on regular iPhone layouts.
+- [x] Kept the composition preview aspect-correct and horizontally centered, with the existing timeline resize interaction retained.
+- [x] Removed rectangular transport-button borders and surfaces from undo, redo and frame-step controls; changed play/pause to a circular accent control.
+- [x] Restored centered-follow mode whenever playback starts and while playback frames advance, so the playhead stays at the center while ruler, clips, markers, keyframes and cache coverage move underneath it.
+- [x] Redesigned ruler major/minor tick hierarchy and time labels; changed timeline markers to color-coded flag pins aligned to frame coordinates.
+- [x] Added a regression test for centered playhead positioning across repeated playback frame updates.
+- [ ] Run and pass the iOS Simulator Test Run workflow; review the resulting test report before closing the implementation tasks.
+- [ ] Capture and compare the updated workspace on a current iPhone and iPad layout. Source changes alone do not establish visual parity.
+
+Verification status: implementation changes are committed to `main`. Simulator CI and physical-device visual review are pending. Do not mark the P0 workspace parity tasks complete until both automated checks and the available reference review are recorded.
