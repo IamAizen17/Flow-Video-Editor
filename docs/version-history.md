@@ -277,3 +277,11 @@
 - Rebranded the transferred repository from Flow Editor to Flow Video Editor across app identity, Swift symbols, resources, documentation and CI workflows.
 - Changed the bundle identifier to `com.toxxic.floweditor` and renamed XcodeGen targets/scheme and source/resource directories.
 - Preserved legacy `.flowpjf` import and stable effect package ABI identifiers for compatibility. The new app icon is intentionally deferred.
+
+
+## 2026-12-24: Alight Motion-aligned editor workspace pass
+- Increased compact workspace timeline allocation to provide substantially more visible track area and reduce the preview's previous vertical allocation by approximately 30% on regular iPhone layouts. Preview remains centered, aspect-correct and resizable.
+- Removed rectangular button chrome from undo, redo and frame-step transport controls; simplified play/pause to a circular accent control.
+- Made centered timeline-follow an explicit playback invariant. Playback start and frame updates restore centered follow so the ruler, clips, markers, keyframes and cache coverage scroll beneath the stationary center playhead.
+- Refined ruler major/minor tick hierarchy and time labels; redesigned timeline markers as color-coded flag pins.
+- Added a repeated-frame centered-playhead regression test. iOS Simulator CI and device-level visual review are pending.
