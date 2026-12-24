@@ -1043,9 +1043,9 @@ struct TimelinePanel: View {
                                       draggingClipID == clip.id,
                                       clipDragStartFrame != nil else {
                                     if draggingClipID == clip.id {
-                                        onCancelEditTransaction()
                                         _ = interactionController.cancel(.clipMove)
                                         if let original = editViewportTransaction.cancel() { viewport = original }
+                                        onCancelEditTransaction()
                                     }
                                     draggingClipID = nil
                                     clipDragStartFrame = nil
@@ -1057,9 +1057,9 @@ struct TimelinePanel: View {
                                 }
                                 guard let startX = clipDragStartX,
                                       let grabOffset = clipDragGrabOffsetFrames else {
-                                    onCancelEditTransaction()
                                     _ = interactionController.cancel(.clipMove)
                                     if let original = editViewportTransaction.cancel() { viewport = original }
+                                    onCancelEditTransaction()
                                     draggingClipID = nil
                                     clipDragStartFrame = nil
                                     clipDragStartX = nil
@@ -1333,8 +1333,8 @@ struct TimelinePanel: View {
                     .onChanged { value in
                         guard !lockedAssetIDs.contains(clip.mediaID) else {
                             if draggingTrimClipID == clip.id && draggingTrimEdge == edge {
-                                onCancelEditTransaction()
                                 if let original = editViewportTransaction.cancel() { viewport = original }
+                                onCancelEditTransaction()
                             }
                             _ = interactionController.cancel(.trim)
                             draggingTrimClipID = nil
@@ -1400,9 +1400,9 @@ struct TimelinePanel: View {
                               draggingTrimClipID == clip.id,
                               draggingTrimEdge == edge else {
                             if draggingTrimClipID == clip.id && draggingTrimEdge == edge {
-                                onCancelEditTransaction()
                                 _ = interactionController.cancel(.trim)
                                 if let original = editViewportTransaction.cancel() { viewport = original }
+                                onCancelEditTransaction()
                                 draggingTrimClipID = nil
                                 draggingTrimEdge = nil
                                 trimDragStartFrame = nil
@@ -1415,9 +1415,9 @@ struct TimelinePanel: View {
                             return
                         }
                         guard !lockedAssetIDs.contains(clip.mediaID) else {
-                            onCancelEditTransaction()
                             _ = interactionController.cancel(.trim)
                             if let original = editViewportTransaction.cancel() { viewport = original }
+                            onCancelEditTransaction()
                             draggingTrimClipID = nil
                             draggingTrimEdge = nil
                             trimDragStartFrame = nil
