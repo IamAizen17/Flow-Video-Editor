@@ -62,6 +62,7 @@ actor FlowAIHistoryStore {
         var current = try records()
         if let record = current.first(where: { $0.id == id }), removingOutput {
             try removeManagedFile(record.outputRelativePath)
+            try removeManagedFile(record.sourceRelativePath)
         }
         current.removeAll { $0.id == id }
         try encoder.encode(current).write(to: historyURL(), options: .atomic)
@@ -72,6 +73,7 @@ actor FlowAIHistoryStore {
         if removingOutputs {
             for record in current {
                 try removeManagedFile(record.outputRelativePath)
+                try removeManagedFile(record.sourceRelativePath)
             }
         }
         try encoder.encode([FlowAIActivityRecord]()).write(to: historyURL(), options: .atomic)

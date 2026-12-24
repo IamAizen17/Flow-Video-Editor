@@ -107,12 +107,14 @@ private enum FlowAICategory: String, CaseIterable, Identifiable {
 }
 
 private enum FlowAISheet: Identifiable {
-    case tool(FlowAITool)
+    case tool(FlowAITool, FlowAIActivityRecord? = nil)
     case category(FlowAICategory)
+    case advanced
     var id: String {
         switch self {
-        case .tool(let tool): return "tool-\(tool.id)"
+        case .tool(let tool, let record): return "tool-\(tool.id)-\(record?.id.uuidString ?? "new")"
         case .category(let category): return "category-\(category.id)"
+        case .advanced: return "advanced-vision"
         }
     }
 }
@@ -130,6 +132,7 @@ struct AIWorkspaceView: View {
                 introduction
                 featuredTool
                 quickTools
+                advancedToolsCard
                 categoryLibrary
                 activitySection
                 privacyNote
@@ -143,8 +146,8 @@ struct AIWorkspaceView: View {
         .background(FlowTheme.background)
         .sheet(item: $activeSheet) { destination in
             switch destination {
-            case .tool(let tool):
-                FlowAIToolWorkspace(tool: tool) {
+            case .tool(let tool, let record):
+                FlowAIToolWorkspace(tool: tool, retryRecord: record) {
                     Task { await reloadHistory() }
                 }
                 .presentationDetents([.large])
@@ -153,6 +156,9 @@ struct AIWorkspaceView: View {
                     activeSheet = .tool(tool)
                 }
                 .presentationDetents([.medium, .large])
+            case .advanced:
+                FlowAIAdvancedWorkspaceView()
+                    .presentationDetents([.large])
             }
         }
         .presentationDragIndicator(.visible)
@@ -252,6 +258,35 @@ struct AIWorkspaceView: View {
         }
     }
 
+    private var advancedToolsCard: some View {
+        Button { activeSheet = .advanced } label: {
+            HStack(spacing: 11) {
+                Image(systemName: "waveform.path")
+                    .font(.system(size: 19, weight: .medium))
+                    .foregroundStyle(FlowTheme.accent)
+                    .frame(width: 42, height: 42)
+                    .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 9))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Advanced Vision Lab")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(FlowTheme.primaryText)
+                    Text("Optical flow, registration, custom models, scanning and more.")
+                        .font(.system(size: 9))
+                        .foregroundStyle(FlowTheme.secondaryText)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer()
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(FlowTheme.subtleText)
+            }
+            .padding(11)
+            .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 11))
+            .overlay(RoundedRectangle(cornerRadius: 11).stroke(FlowTheme.separator, lineWidth: 0.8))
+        }
+        .buttonStyle(.plain)
+    }
+
     private var categoryLibrary: some View {
         VStack(alignment: .leading, spacing: 10) {
             FlowSectionLabel(title: "Explore intelligence", trailing: "APPLE VISION")
@@ -338,6 +373,20 @@ struct AIWorkspaceView: View {
                                 .foregroundStyle(FlowTheme.subtleText)
                         }
                         .padding(10)
+                        .contextMenu {
+                            if let tool = FlowAITool(rawValue: record.toolID), record.sourceRelativePath != nil {
+                                Button("Retry", systemImage: "arrow.clockwise") {
+                                    activeSheet = .tool(tool, record)
+                                }
+                            }
+                            Button("Delete activity", systemImage: "trash", role: .destructive) {
+                                Task {
+                                    do { try await historyStore.delete(record.id) }
+                                    catch { historyError = "Could not delete this AI activity." }
+                                    await reloadHistory()
+                                }
+                            }
+                        }
                         if record.id != activity.prefix(8).last?.id {
                             Divider().overlay(FlowTheme.separator)
                         }
@@ -356,6 +405,27 @@ struct AIWorkspaceView: View {
         }
         .font(.system(size: 9, weight: .medium))
         .padding(.horizontal, 2)
+    }
+
+    @MainActor
+    private func restoreSourceIfNeeded() async {
+        guard let retryRecord else { return }
+        do {
+            guard let sourceURL = try await history.sourceURL(for: retryRecord),
+                  FileManager.default.fileExists(atPath: sourceURL.path) else {
+                errorMessage = "The original source file is no longer available. Import it again to retry."
+                return
+            }
+            if tool.isVideoTool {
+                videoURL = sourceURL
+            } else {
+                image = UIImage(contentsOfFile: sourceURL.path)
+                sourceImageURL = sourceURL
+            }
+            statusMessage = "Source restored from AI history. Run the tool to retry."
+        } catch {
+            errorMessage = "The original source could not be restored."
+        }
     }
 
     @MainActor
@@ -436,12 +506,14 @@ private struct FlowAICategorySheet: View {
 
 private struct FlowAIToolWorkspace: View {
     let tool: FlowAITool
+    let retryRecord: FlowAIActivityRecord? = nil
     let onCompleted: () -> Void
 
     @EnvironmentObject private var projectStore: ProjectStore
     @Environment(\.dismiss) private var dismiss
     @State private var photoItem: PhotosPickerItem?
     @State private var image: UIImage?
+    @State private var sourceImageURL: URL?
     @State private var videoURL: URL?
     @State private var outputImage: UIImage?
     @State private var outputURL: URL?
@@ -569,6 +641,7 @@ private struct FlowAIToolWorkspace: View {
             }
         }
         .tint(FlowTheme.accent)
+        .task { await restoreSourceIfNeeded() }
         .onDisappear { processingTask?.cancel() }
     }
 
@@ -732,6 +805,12 @@ private struct FlowAIToolWorkspace: View {
                 throw FlowVisionEngineError.unsupportedImage
             }
             image = loaded
+            if let png = loaded.pngData() {
+                let sourceURL = try FlowAIExportService.outputDirectory()
+                    .appendingPathComponent("source-\(UUID().uuidString).png")
+                try png.write(to: sourceURL, options: .atomic)
+                sourceImageURL = sourceURL
+            }
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -748,6 +827,7 @@ private struct FlowAIToolWorkspace: View {
                 let destination = directory.appendingPathComponent("source-\(UUID().uuidString).\(source.pathExtension)")
                 try FileManager.default.copyItem(at: source, to: destination)
                 videoURL = destination
+                sourceImageURL = nil
                 clearOutput()
                 resetMessages()
             } catch {
@@ -799,7 +879,8 @@ private struct FlowAIToolWorkspace: View {
                         toolName: tool.title,
                         sourceName: videoURL.lastPathComponent,
                         outputURL: outputURL,
-                        status: .completed
+                        status: .completed,
+                        sourceURL: videoURL
                     ))
                 } else {
                     guard let image else { throw FlowVisionEngineError.unsupportedImage }
@@ -828,7 +909,8 @@ private struct FlowAIToolWorkspace: View {
                         toolName: tool.title,
                         sourceName: "Selected photo",
                         outputURL: outputURL,
-                        status: .completed
+                        status: .completed,
+                        sourceURL: sourceImageURL
                     ))
                 }
                 await MainActor.run {
@@ -844,7 +926,8 @@ private struct FlowAIToolWorkspace: View {
                     sourceName: videoURL?.lastPathComponent ?? "Selected photo",
                     outputURL: nil,
                     status: error is CancellationError ? .cancelled : .failed,
-                    message: error.localizedDescription
+                    message: error.localizedDescription,
+                    sourceURL: videoURL ?? sourceImageURL
                 ))
                 await MainActor.run {
                     isProcessing = false
