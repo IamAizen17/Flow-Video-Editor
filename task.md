@@ -316,3 +316,15 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Increased the compact workspace timeline allocation to 40% of available workspace height (up from the previous 31-34% pass) and raised the timeline cap so it does not truncate the intended allocation on common iPhone heights.
 - Based on the previous 19% allocation and the fixed transport/header chrome, this targets approximately 30% less preview height on common phone viewport sizes. The actual visual acceptance remains open until simulator captures are reviewed.
 - P0 layout tasks remain unchecked pending device screenshots and CI verification.
+
+
+### 2026-12-24 - P0 responsive workspace implementation
+
+- Added `EditorWorkspaceLayoutMetrics` as a pure layout-budget model. The compact workspace now targets 40% timeline height without the previous 220-point iPhone cap, and clamps the timeline against the minimum preview and fixed chrome.
+- Added layout regression tests for the 30% preview reduction target, compact landscape sizing, orientation/height clamping, and non-finite inputs.
+- Reduced preview canvas vertical inset from 28 to 8 points, hardened invalid aspect/zoom inputs, and clipped the canvas to its preview bounds.
+- Added stable accessibility identifiers for the preview, ruler, resize handle, Undo/Redo, playback and frame-step controls.
+- Updated the resize component to clamp its current height when either minimum or maximum constraints change.
+- Source audit confirmed that playback start enables centered follow, frame updates respect the model's follow mode, and timeline pan disables follow. Existing project history, autosave and render services remain the authoritative mutation/persistence paths.
+- CI run #243 for the previous code head is still pending and has not produced jobs/results. The newest commits will trigger a newer run; no passing test result is claimed.
+- P0 layout and interaction acceptance remains open until simulator builds/tests and device-size screenshot review pass.
