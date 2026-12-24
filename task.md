@@ -412,3 +412,11 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 ### Reference gate: P0.015 top toolbar
 
 - The top toolbar hierarchy remains open pending a current Alight Motion device capture. The Alight Motion UI Atlas confirms structural regions but explicitly warns that exact toolbar coordinates and spacing vary by version/device and must not be inferred from marketing images. The existing Flow header is retained until a valid reference capture is available.
+
+
+### 2026-12-24 - P0.2 adaptive preview reduction
+
+- Changed the default compact/expanded workspace allocation to calculate its timeline height against the previous 19% timeline baseline and target a 30% preview-height reduction.
+- The calculation respects the device-height-specific preview and timeline minimums, and it leaves an explicitly resized timeline untouched. Very short workspaces remain constrained by the minimum preview needed to keep the composition usable.
+- Added regression coverage across 400, 500, 620, 700, 900, and 1,100-point workspace heights to verify the target reduction and minimum-size constraints.
+- The user confirmed the current IPA builds and runs. The new adaptive allocation still requires the updated CI test run and visual review before P0.2 can be marked verified.
