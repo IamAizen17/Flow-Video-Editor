@@ -108,6 +108,9 @@ Follow the supplied Editor Workspace and Empty Composition references.
 - Preserve the existing Metal-backed preview and sequence/freshness guards.
 - Keep selection bounds and transform handles direct-manipulation friendly.
 - Allow preview expansion without losing editor state.
+- In the compact iPhone workspace, reduce the composition preview's previous vertical allocation by approximately 30%; keep the composition aspect-correct and centered in the available preview frame.
+- Reallocate the released height to the timeline so more layer rows and clip metadata are visible without opening the expanded timeline mode.
+- Keep preview sizing device-relative. The timeline resize handle remains the explicit way to change the preview/timeline split.
 
 ### Transport
 - Compact frame/time readout.
@@ -115,6 +118,7 @@ Follow the supplied Editor Workspace and Empty Composition references.
 - Play/pause.
 - Marker and relevant playback actions.
 - Undo/redo remain available from the top/context toolbar.
+- Transport controls use unboxed, icon-first buttons with consistent hit areas and no rectangular outlines; play/pause remains the single visually emphasized transport action.
 
 ### Timeline
 - Multi-layer tracks and hierarchy.
@@ -123,6 +127,9 @@ Follow the supplied Editor Workspace and Empty Composition references.
 - Shared timeline viewport transform across ruler, clips, keyframes, playhead, cache strip and Graph Editor.
 - Compact layer metadata and direct clip/keyframe manipulation.
 - Resize and zoom gestures must not conflict with playhead scrubbing.
+- During composition playback, keep the playhead fixed at the horizontal center of the timeline lane. Move the ruler, clips, markers, keyframes and cache coverage underneath it using the shared viewport transform.
+- Starting playback restores centered-follow mode after any prior manual pan or zoom. Stopping playback preserves the centered viewport; direct timeline navigation may disable follow until playback starts again.
+- The ruler uses a clear hierarchy of labeled major ticks, intermediate ticks and fine subdivisions. Timeline markers use compact, color-coded flag pins aligned to the same frame-to-x mapping.
 
 ### Bottom tool dock
 - Horizontal, compact, touch-first tool strip.
