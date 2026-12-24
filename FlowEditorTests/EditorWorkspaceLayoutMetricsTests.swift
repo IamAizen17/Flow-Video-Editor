@@ -25,15 +25,34 @@ final class EditorWorkspaceLayoutMetricsTests: XCTestCase {
             isCompactViewport: true
         )
 
-        XCTAssertEqual(metrics.previewMinimumHeight, 92, accuracy: 0.001)
-        XCTAssertEqual(metrics.timelineHeight, 126, accuracy: 0.001)
-        XCTAssertEqual(metrics.previewHeight, 92, accuracy: 0.001)
+        XCTAssertEqual(metrics.previewMinimumHeight, 48, accuracy: 0.001)
+        XCTAssertEqual(metrics.timelineHeight, 128, accuracy: 0.001)
+        XCTAssertEqual(metrics.previewHeight, 90, accuracy: 0.001)
         XCTAssertEqual(
             metrics.previewHeight + metrics.timelineHeight
                 + EditorWorkspaceLayoutMetrics.transportHeight
                 + EditorWorkspaceLayoutMetrics.resizeHandleHeight
                 + EditorWorkspaceLayoutMetrics.timelineHeaderHeight,
             320,
+            accuracy: 0.001
+        )
+    }
+
+    func testVeryShortLandscapePreservesRulerAndPreviewWithoutOverflow() {
+        let metrics = EditorWorkspaceLayoutMetrics(
+            workspaceHeight: 214,
+            isCompactViewport: true
+        )
+
+        XCTAssertEqual(metrics.previewMinimumHeight, 48, accuracy: 0.001)
+        XCTAssertEqual(metrics.timelineHeight, 64, accuracy: 0.001)
+        XCTAssertEqual(metrics.previewHeight, 48, accuracy: 0.001)
+        XCTAssertEqual(
+            metrics.previewHeight + metrics.timelineHeight
+                + EditorWorkspaceLayoutMetrics.transportHeight
+                + EditorWorkspaceLayoutMetrics.resizeHandleHeight
+                + EditorWorkspaceLayoutMetrics.timelineHeaderHeight,
+            214,
             accuracy: 0.001
         )
     }
