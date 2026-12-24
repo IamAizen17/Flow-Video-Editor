@@ -285,3 +285,10 @@
 - Made centered timeline-follow an explicit playback invariant. Playback start and frame updates restore centered follow so the ruler, clips, markers, keyframes and cache coverage scroll beneath the stationary center playhead.
 - Refined ruler major/minor tick hierarchy and time labels; redesigned timeline markers as color-coded flag pins.
 - Added a repeated-frame centered-playhead regression test. iOS Simulator CI and device-level visual review are pending.
+
+
+## 2026-12-24: Responsive workspace and timeline visibility correction
+- Replaced the fixed outer-height subtraction with an inner workspace GeometryReader measured after the editor header and active bottom dock.
+- Moved the bottom dock into the vertical layout so tool/layer controls reserve their real intrinsic height instead of covering timeline rows. Contextual inspector panels remain overlays and preserve the underlying workspace geometry.
+- Added a testable vertical budget model and regression coverage for compact landscape, persisted resize clamping and the 30% preview reduction target.
+- Reduced preview canvas vertical inset and clipped zoom overflow to the preview viewport. Simulator verification is pending.

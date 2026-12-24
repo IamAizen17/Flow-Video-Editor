@@ -328,3 +328,10 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Source audit confirmed that playback start enables centered follow, frame updates respect the model's follow mode, and timeline pan disables follow. Existing project history, autosave and render services remain the authoritative mutation/persistence paths.
 - CI run #243 for the previous code head is still pending and has not produced jobs/results. The newest commits will trigger a newer run; no passing test result is claimed.
 - P0 layout and interaction acceptance remains open until simulator builds/tests and device-size screenshot review pass.
+
+### 2026-12-24 - Dock overlap found during P0 audit
+
+- Found a second layout defect: the bottom tool/layer dock was drawn as a floating overlay over the timeline, while the height calculation subtracted a fixed 58 points from the outer GeometryReader. This made the actual usable timeline height dependent on the dock type and could obscure track rows.
+- Moved the dock into the workspace's vertical stack and placed the compact workspace inside an inner GeometryReader. The layout now measures the actual remaining height after the active header and dock; the dock's intrinsic height is reserved rather than guessed.
+- Kept contextual property panels as overlays and retained the dock's layout footprint while those panels are open, preventing the timeline/preview from jumping when an inspector opens.
+- Updated design documentation to describe the measured workspace contract. CI run #248 for the preceding source head is pending; the latest documentation commit will trigger a fresh run. Simulator evidence is still outstanding.
