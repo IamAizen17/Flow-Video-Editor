@@ -61,3 +61,6 @@ FlowEditorUITests/EditorWorkspaceScreenshotTests.swift launches a clean project 
 
 
 - Preview geometry also tests extreme display-scale, fit-scale and zoom inputs to ensure invalid or oversized values cannot create infinite canvas dimensions.
+
+
+The UI assertions also verify that all editor regions remain inside the simulator window, the composition canvas is centred inside the preview, the playhead aligns with the ruler lane during playback, and layer selection survives opening the inspector and switching timeline modes.
