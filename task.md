@@ -701,3 +701,47 @@ Do not move a task to a later priority merely because its UI is easier to implem
 - Replacing or rewriting the rendering engine, audio engine, media pipeline, project format, or export engine without a separately justified technical task.
 - Implementing unsupported features solely to make a menu look complete.
 - Copying Alight Motion branding, proprietary assets, source code, or private implementation details.
+
+
+---
+
+# App-level UI refinement (2026-12-24)
+
+> Scope: Home, Projects, Settings, project-package presentation, Help & Support, patch notes and first-run onboarding. Preserve the existing editor engine and established Flow visual language.
+
+## P0 - First-run experience and shared behavior
+- [ ] **APP-P0-001 - Add three-page first-run onboarding**: welcome motion artwork, workflow introduction, theme selection, swipe/automatic/arrow navigation, and transition to Home.
+- [ ] **APP-P0-002 - Persist onboarding completion** and never show onboarding again unless app data is reset.
+- [ ] **APP-P0-003 - Make Reduce Interface Motion comprehensive**, including aspect previews, onboarding artwork, repeating animations and page transitions.
+- [ ] **APP-P0-004 - Make density a real app-wide layout mode** with Default and Compact options; update shared geometry without shrinking touch targets.
+- [ ] **APP-P0-005 - Add regression tests** for onboarding, theme selection, reduced motion, density and toast feedback.
+
+## P1 - Home and Projects
+- [ ] **APP-P1-001 - Fix welcome artwork loading** and verify it appears in the packaged app.
+- [ ] **APP-P1-002 - Rebuild Home project cards** with compact thumbnails, name, dimensions, aspect ratio, stable edit time and Open Project action.
+- [ ] **APP-P1-003 - Replace ticking project timestamps** with Just now, minute-relative labels and calendar dates.
+- [ ] **APP-P1-004 - Add toasts** for import, duplication and deletion, including bulk deletion.
+- [ ] **APP-P1-005 - Refine New Composition close control** and verify its preview respects Reduce Motion.
+
+## P2 - Settings and support
+- [ ] **APP-P2-001 - Collapse all Settings sections by default** without removing existing settings.
+- [ ] **APP-P2-002 - Expose the font library** through a Files importer for TTF, OTF and TTC fonts; apply selected fonts after restart.
+- [ ] **APP-P2-003 - Replace Comfortable/Compact with Default/Compact** and migrate old Comfortable preferences.
+- [ ] **APP-P2-004 - Audit shared layouts** so density updates immediately across Home, Projects, Settings and editor chrome.
+- [ ] **APP-P2-005 - Add practical Help guides** for creation, import, timeline, animation, export and project packages.
+- [ ] **APP-P2-006 - Add an email bug-report flow** to officialtoxxictech@gmail.com with reproduction details and device/app metadata.
+- [ ] **APP-P2-007 - Keep Device Information in Settings only**.
+
+## P3 - Patch notes and project package UX
+- [ ] **APP-P3-001 - Redesign Patch Notes** using collapsible Settings-style sections, closed by default.
+- [ ] **APP-P3-002 - Add per-change flags** for New, Fixed, Improved, Removed and Changed.
+- [ ] **APP-P3-003 - Simplify project-package information** to project name, dimensions, frame rate, duration and included-media status.
+- [ ] **APP-P3-004 - Remove irrelevant implementation/security commentary** from user-facing package screens.
+- [ ] **APP-P3-005 - Verify package actions and toast messages** against success and failure paths.
+
+## P4 - Verification and polish
+- [ ] **APP-P4-001 - Verify customization controls** update live views and persist after relaunch.
+- [ ] **APP-P4-002 - Verify onboarding** on fresh install and upgrade paths for all three themes.
+- [ ] **APP-P4-003 - Verify bug-report email** with and without a configured Mail account.
+- [ ] **APP-P4-004 - Run XcodeGen, simulator build and full tests**; inspect iPhone and iPad screenshots.
+- [ ] **APP-P4-005 - Review the final diff and update task statuses** only from build, test and runtime evidence.
