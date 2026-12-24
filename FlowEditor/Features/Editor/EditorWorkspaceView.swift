@@ -863,17 +863,17 @@ struct EditorWorkspaceView: View {
         // Reserve those areas before allocating space to the preview and timeline.
         let workspaceHeight = max(geometry.size.height - 58, 0)
         let isCompactViewport = workspaceHeight < 500
-        let minimumTimelineHeight: CGFloat = isCompactViewport ? 96 : 112
-        let previewMinimumHeight: CGFloat = isCompactViewport ? 100 : 132
+        let minimumTimelineHeight: CGFloat = isCompactViewport ? 124 : 144
+        let previewMinimumHeight: CGFloat = isCompactViewport ? 92 : 112
         let fixedChromeHeight: CGFloat = previewMinimumHeight + 44 + 16 + 42
         let availableMaximum = max(workspaceHeight - fixedChromeHeight, minimumTimelineHeight)
         let preferred: CGFloat
 
         switch timelineWorkspaceMode {
         case .compact:
-            preferred = min(max(workspaceHeight * 0.19, minimumTimelineHeight), isCompactViewport ? 144 : 190)
+            preferred = min(max(workspaceHeight * (isCompactViewport ? 0.31 : 0.34), minimumTimelineHeight), isCompactViewport ? 190 : 270)
         case .expanded:
-            preferred = min(max(workspaceHeight * 0.30, isCompactViewport ? 120 : 160), isCompactViewport ? 210 : 280)
+            preferred = min(max(workspaceHeight * 0.42, isCompactViewport ? 150 : 180), isCompactViewport ? 250 : 340)
         case .fullScreen:
             return workspaceHeight
         }
@@ -884,8 +884,8 @@ struct EditorWorkspaceView: View {
     private func compactWorkspace(geometry: GeometryProxy) -> some View {
         let workspaceHeight = max(geometry.size.height - 58, 0)
         let isCompactViewport = workspaceHeight < 500
-        let minimumHeight: CGFloat = isCompactViewport ? 96 : 112
-        let previewMinimumHeight: CGFloat = isCompactViewport ? 100 : 132
+        let minimumHeight: CGFloat = isCompactViewport ? 124 : 144
+        let previewMinimumHeight: CGFloat = isCompactViewport ? 92 : 112
         let fixedChromeHeight: CGFloat = previewMinimumHeight + 44 + 16 + 42
         let maximumTimelineHeight = max(workspaceHeight - fixedChromeHeight, minimumHeight)
 
@@ -2519,21 +2519,21 @@ struct EditorWorkspaceView: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(timelineHistory.canUndo ? FlowTheme.primaryText : FlowTheme.subtleText)
                         .frame(width: 34, height: 34)
-                        .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(FlowTheme.separator, lineWidth: 0.8))
+
                 }
                 .disabled(!timelineHistory.canUndo)
                 .accessibilityLabel("Undo")
+                .buttonStyle(.plain)
                 Button(action: redoTimelineEdit) {
                     Image(systemName: "arrow.uturn.forward")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(timelineHistory.canRedo ? FlowTheme.primaryText : FlowTheme.subtleText)
                         .frame(width: 34, height: 34)
-                        .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(FlowTheme.separator, lineWidth: 0.8))
+
                 }
                 .disabled(!timelineHistory.canRedo)
                 .accessibilityLabel("Redo")
+                .buttonStyle(.plain)
             }
             .frame(width: 80, alignment: .leading)
 
@@ -2545,26 +2545,19 @@ struct EditorWorkspaceView: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(FlowTheme.primaryText)
                         .frame(width: 34, height: 34)
-                        .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(FlowTheme.separator, lineWidth: 0.8))
+
                 }
                 .accessibilityLabel("Previous frame")
+                .buttonStyle(.plain)
 
                 Button {
                     togglePlayback()
                 } label: {
-                    TimelineView(.animation(minimumInterval: 0.2, paused: !isPlaying)) { context in
-                        let colors: [Color] = [FlowTheme.accent, .cyan, .mint, .orange, .pink, .yellow]
-                        let phase = UInt64(max(Int(context.date.timeIntervalSinceReferenceDate * 5), 0))
-                        let mixed = (phase &* 2_862_933_555_777_941_757 &+ 3_037_000_493) % UInt64(colors.count)
-                        let tint = isPlaying ? colors[Int(mixed)] : FlowTheme.accent
-                        Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(tint)
-                            .frame(width: 42, height: 38)
-                            .background(tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 11).stroke(tint.opacity(0.7), lineWidth: 1))
-                    }
+                    Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(FlowTheme.accent)
+                        .frame(width: 40, height: 40)
+                        .background(FlowTheme.accent.opacity(0.13), in: Circle())
                 }
                 .disabled(activeComposition == nil)
                 .accessibilityLabel(isPlaying ? "Pause" : "Play")
@@ -2582,10 +2575,10 @@ struct EditorWorkspaceView: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(FlowTheme.primaryText)
                         .frame(width: 34, height: 34)
-                        .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(FlowTheme.separator, lineWidth: 0.8))
+
                 }
                 .accessibilityLabel("Next frame")
+                .buttonStyle(.plain)
             }
             .frame(width: 126)
 
@@ -3198,6 +3191,8 @@ struct EditorWorkspaceView: View {
             playing ? 1 : CompositionPreviewFramePump.maxInFlight
         )
         if playing {
+            let frameRate = activeComposition?.frameRate ?? project.frameRate
+            timelineViewport.setFollowMode(.centered, frameRate: frameRate)
             scheduleActiveCompositionPreviewFrameLoad()
             audioMixPlayer?.seek(to: CMTime(seconds: currentTime, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
             audioMixPlayer?.play()
