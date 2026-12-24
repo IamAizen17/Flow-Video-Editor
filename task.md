@@ -117,7 +117,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - [~] **FLOW-P1-003** Suspend auto-follow during direct user pan/zoom and resume according to a deterministic policy.
 - [~] **FLOW-P1-004** Implement frame-accurate ruler tap and drag scrubbing.
 - [~] **FLOW-P1-005** Implement horizontal timeline pan with composition-duration bounds, edge-aware auto-scroll, and bounded inertial settling.
-- [~] **FLOW-P1-006** Implement pinch zoom around the gesture centroid while preserving the time under the fingers.
+- [~] **FLOW-P1-006** Implement pinch zoom around the gesture centroid while preserving the time under the fingers and clamping the visible range to composition bounds.
 - [~] **FLOW-P1-007** Implement two-finger timeline navigation where supported by the reference.
 - [~] **FLOW-P1-008** Implement frame stepping and validated direct timecode/frame entry.
 - [~] **FLOW-P1-009** Implement fit composition and fit selected range.
