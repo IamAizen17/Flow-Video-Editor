@@ -31,7 +31,13 @@ final class TimelineProjectHistoryTests: XCTestCase {
             autoKeyframeEnabled: false
         )
         after.compositions[0].layers[0].transform = mutation.baseTransform
-        after.compositions[0].layers[0].keyframes = mutation.keyframes
+        after.compositions[0].layers[0].keyframes = TimelineGraphEngine.addKeyframe(
+            mutation.keyframes,
+            property: "position",
+            frame: 24,
+            value: .vector2(128, -64),
+            interpolation: .easeInOut
+        )
 
         let encoded = try JSONEncoder().encode(after)
         let decoded = try JSONDecoder().decode(EditorProject.self, from: encoded)
@@ -47,6 +53,14 @@ final class TimelineProjectHistoryTests: XCTestCase {
         )
         XCTAssertEqual(renderedTransform.positionX, 64)
         XCTAssertEqual(renderedTransform.positionY, -32)
+
+        let laterFrameTransform = TimelineFrameCompositor().resolvedTransform(
+            for: composition.layers[0],
+            composition: composition,
+            frame: 24
+        )
+        XCTAssertEqual(laterFrameTransform.positionX, 128)
+        XCTAssertEqual(laterFrameTransform.positionY, -64)
 
         var history = TimelineProjectHistory()
         history.recordTransaction(before: before, after: after)
