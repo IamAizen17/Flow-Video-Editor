@@ -137,6 +137,7 @@ struct LayerActionPanel: View {
                         }
                         .buttonStyle(FlowEditorControlButtonStyle())
                         .disabled(isLocked)
+                        .accessibilityIdentifier("editor.layerAction.\(action.identifier)")
                     } else {
                         VStack(spacing: 4) {
                             Image(systemName: action.symbol)

@@ -524,6 +524,7 @@ struct TimelinePanel: View {
                     .accessibilityLabel("Marker at frame \(marker.frame), \(TimelineTimebase.timecode(for: marker.frame, frameRate: frameRate)). Drag to move.")
                     .accessibilityValue(selectedMarkerID == marker.id ? "Selected" : "Not selected")
                     .accessibilityAddTraits(selectedMarkerID == marker.id ? .isSelected : [])
+                    .accessibilityIdentifier("editor.timeline.marker.\(marker.id.uuidString)")
                     .simultaneousGesture(
                         DragGesture(minimumDistance: 4)
                             .updating($isMarkerMoveGestureActive) { _, state, _ in state = true }
@@ -1247,7 +1248,10 @@ struct TimelinePanel: View {
             }
             .frame(width: 26, height: 44)
             .contentShape(Rectangle())
-            .contentShape(Rectangle())
+            .accessibilityElement()
+            .accessibilityLabel(edge == .leading ? "Trim clip start" : "Trim clip end")
+            .accessibilityHint("Drag to change the clip boundary one frame at a time")
+            .accessibilityIdentifier("editor.timeline.trim.\(edge == .leading ? "leading" : "trailing").\(clip.id.uuidString)")
             .highPriorityGesture(
                 DragGesture(minimumDistance: 2)
                     .updating($isTrimGestureActive) { _, state, _ in state = true }
