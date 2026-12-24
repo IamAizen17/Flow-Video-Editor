@@ -117,6 +117,7 @@ final class MemoryPressureMonitor: ObservableObject {
     @Published private(set) var availableMemoryBytes: Int?
     @Published private(set) var cacheUsage = MemoryCacheUsage.zero
     @Published private(set) var isPreparingForExport = false
+    @Published private(set) var currentProfile: MemoryCacheProfile = MemoryCacheProfile(rawValue: UserDefaults.standard.string(forKey: "flow.performance.memoryProfile") ?? "dynamic") ?? .dynamic
 
     private var memoryPressureSource: DispatchSourceMemoryPressure?
     private var foregroundObserver: NSObjectProtocol?
@@ -185,13 +186,21 @@ final class MemoryPressureMonitor: ObservableObject {
         }
         let updatedBudgets = MemoryCacheBudgets.live(
             availableMemoryBytes: updatedAvailable,
-            pressure: pressureLevel
+            pressure: pressureLevel,
+            profile: currentProfile
         )
         if currentBudgets != updatedBudgets {
             currentBudgets = updatedBudgets
             applyCurrentBudgets()
         }
         refreshMetrics()
+    }
+
+    func setProfile(_ profile: MemoryCacheProfile) {
+        guard currentProfile != profile else { return }
+        currentProfile = profile
+        UserDefaults.standard.set(profile.rawValue, forKey: "flow.performance.memoryProfile")
+        refreshMemoryAvailability()
     }
 
     func prepareForExport() -> [UUID] {
@@ -246,7 +255,8 @@ final class MemoryPressureMonitor: ObservableObject {
         availableMemoryBytes = Int(os_proc_available_memory())
         currentBudgets = .live(
             availableMemoryBytes: availableMemoryBytes,
-            pressure: level
+            pressure: level,
+            profile: currentProfile
         )
         applyCurrentBudgets()
 
