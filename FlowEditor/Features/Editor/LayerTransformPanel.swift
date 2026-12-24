@@ -388,17 +388,13 @@ struct LayerTransformPanel: View {
         .accessibilityLabel("More transform settings")
     }
 
-    private enum KeyframeState {
-        case staticValue
-        case interpolated
-        case keyed
-    }
-
-    private var keyframeState: KeyframeState {
+    private var keyframeState: TimelineKeyframeAnimationState {
         guard let property = activeProperty else { return .staticValue }
-        let propertyKeyframes = keyframes.filter { $0.property == property }
-        if propertyKeyframes.contains(where: { $0.frame == currentFrame }) { return .keyed }
-        return propertyKeyframes.isEmpty ? .staticValue : .interpolated
+        return TimelineKeyframeAnimationState.resolve(
+            keyframes: keyframes,
+            property: property,
+            frame: currentFrame
+        )
     }
 
     private var keyframeActionTitle: String {
@@ -583,45 +579,16 @@ struct LayerTransformPanel: View {
     }
 
     private func previewKeyframes(for updated: TimelineTransform) -> [TimelineKeyframe] {
-        var result = keyframes
-
-        func add(_ property: String, changed: Bool, values: [Double]) {
-            guard changed,
-                  autoKeyframeEnabled || keyframes.contains(where: { $0.property == property }) else { return }
-            result = TimelineGraphEngine.addKeyframe(
-                result,
-                property: property,
-                frame: currentFrame,
-                values: values,
-                interpolation: .easeInOut
-            )
-        }
-
-        add(
-            "position",
-            changed: lastPreviewedTransform.positionX != updated.positionX || lastPreviewedTransform.positionY != updated.positionY,
-            values: [updated.positionX, updated.positionY]
+        let mutation = TimelineTransformMutation.applying(
+            updated: updated,
+            baseline: lastPreviewedTransform,
+            baseTransform: committedTransform,
+            keyframes: keyframes,
+            frame: currentFrame,
+            autoKeyframeEnabled: autoKeyframeEnabled
         )
-        add(
-            "anchor",
-            changed: lastPreviewedTransform.anchorX != updated.anchorX || lastPreviewedTransform.anchorY != updated.anchorY,
-            values: [updated.anchorX, updated.anchorY]
-        )
-        add("rotation", changed: lastPreviewedTransform.rotation != updated.rotation, values: [updated.rotation])
-        add(
-            "scale",
-            changed: lastPreviewedTransform.scaleX != updated.scaleX || lastPreviewedTransform.scaleY != updated.scaleY,
-            values: [updated.scaleX, updated.scaleY]
-        )
-        add(
-            "skew",
-            changed: lastPreviewedTransform.skewX != updated.skewX || lastPreviewedTransform.skewY != updated.skewY,
-            values: [updated.skewX, updated.skewY]
-        )
-        add("opacity", changed: lastPreviewedTransform.opacity != updated.opacity, values: [updated.opacity])
-
         lastPreviewedTransform = updated
-        return result
+        return mutation.keyframes
     }
 
     private func closePanel() {
