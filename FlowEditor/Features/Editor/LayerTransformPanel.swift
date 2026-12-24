@@ -179,13 +179,21 @@ struct LayerTransformPanel: View {
                 updateAnchorPointOverlay(for: updated)
                 return
             }
-            committedTransform = updated
+            let mutation = TimelineTransformMutation.applying(
+                updated: updated,
+                baseline: lastPreviewedTransform,
+                baseTransform: committedTransform,
+                keyframes: keyframes,
+                frame: currentFrame,
+                autoKeyframeEnabled: autoKeyframeEnabled
+            )
+            lastPreviewedTransform = updated
+            committedTransform = mutation.baseTransform
+            if mutation.keyframes != keyframes { keyframes = mutation.keyframes }
             hasUserEdits = true
             didCommit = false
-            let keyframesForPreview = previewKeyframes(for: updated)
-            if keyframesForPreview != keyframes { keyframes = keyframesForPreview }
-            onPreviewChange(committedTransform, keyframesForPreview)
-            updateAnchorPointOverlay(for: updated, keyframes: keyframesForPreview)
+            onPreviewChange(committedTransform, mutation.keyframes)
+            updateAnchorPointOverlay(for: updated, keyframes: mutation.keyframes)
         })
         .onChange(of: selectedTab, perform: { _ in
             if editingReadoutID != nil { commitReadoutInput() }
@@ -579,18 +587,6 @@ struct LayerTransformPanel: View {
         onAnchorPointChange(point)
     }
 
-    private func previewKeyframes(for updated: TimelineTransform) -> [TimelineKeyframe] {
-        let mutation = TimelineTransformMutation.applying(
-            updated: updated,
-            baseline: lastPreviewedTransform,
-            baseTransform: committedTransform,
-            keyframes: keyframes,
-            frame: currentFrame,
-            autoKeyframeEnabled: autoKeyframeEnabled
-        )
-        lastPreviewedTransform = updated
-        return mutation.keyframes
-    }
 
     private func closePanel() {
         if editingReadoutID != nil { commitReadoutInput() }
