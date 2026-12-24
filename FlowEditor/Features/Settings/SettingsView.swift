@@ -52,7 +52,7 @@ struct SettingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: FlowSpacing.medium) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Settings").font(.system(size: 22, weight: .bold)).foregroundStyle(FlowTheme.primaryText)
                     Text("Make FLOW work the way you do. Configure your workspace, editor and app.")
@@ -532,7 +532,7 @@ struct SettingsView: View {
                 }
             )
         ) {
-            VStack(alignment: .leading, spacing: 10, content: content)
+            VStack(alignment: .leading, spacing: FlowSpacing.small, content: content)
                 .padding(.top, 10)
         } label: {
             VStack(alignment: .leading, spacing: 3) {
@@ -543,13 +543,13 @@ struct SettingsView: View {
             .contentShape(Rectangle())
         }
         .tint(FlowTheme.accent)
-        .padding(13)
+        .padding(FlowSpacing.medium)
         .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(FlowTheme.separator, lineWidth: 0.8))
     }
 
     private func settingRow<Trailing: View>(_ title: String, detail: String, @ViewBuilder trailing: () -> Trailing) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: FlowSpacing.small) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(FlowTheme.primaryText)
                 Text(detail).font(.system(size: 9)).foregroundStyle(FlowTheme.secondaryText)
