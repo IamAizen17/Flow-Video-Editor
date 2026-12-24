@@ -191,6 +191,7 @@ struct EditorWorkspaceView: View {
     @State private var loopEnabled = false
     @State private var showGrid = false
     @State private var compositionScale = 1.0
+    @State private var compositionPreviewScaleMode: EditorPreviewScaleMode = .fit
         @State private var previewQuality = "Auto"
     @State private var previousPreviewScrubFrame: Int?
     @State private var previewScrubDirection = "forward-scrub"
@@ -1672,9 +1673,10 @@ struct EditorWorkspaceView: View {
                     Label("Rename Project", systemImage: "pencil")
                 }
                 Button {
+                    compositionPreviewScaleMode = .fit
                     compositionScale = 1
                 } label: {
-                    Label("Reset Preview Zoom", systemImage: "arrow.up.left.and.arrow.down.right")
+                    Label("Reset Preview to Fit", systemImage: "arrow.up.left.and.arrow.down.right")
                 }
                 .disabled(project.previewSettings.lockCompositionScale)
             } label: {
@@ -2464,6 +2466,7 @@ struct EditorWorkspaceView: View {
                 isolatedLayerName: selectedAsset?.originalName,
                 isCompositionRendering: activeComposition?.layers.isEmpty == false,
                 scale: $compositionScale,
+                scaleMode: $compositionPreviewScaleMode,
                 isScaleLocked: project.previewSettings.lockCompositionScale,
                 showGrid: showGrid,
                 anchorPointCrosshair: anchorPointCrosshair
@@ -2597,7 +2600,13 @@ struct EditorWorkspaceView: View {
                 .accessibilityLabel("Layer clipboard")
 
                 Menu {
-                    Picker("Composition Scale", selection: $compositionScale) {
+                    Picker("Canvas Scale", selection: $compositionPreviewScaleMode) {
+                        Text("Fit").tag(EditorPreviewScaleMode.fit)
+                        Text("Fill").tag(EditorPreviewScaleMode.fill)
+                        Text("100%").tag(EditorPreviewScaleMode.actual)
+                    }
+                    .disabled(project.previewSettings.lockCompositionScale)
+                    Picker("Preview Zoom", selection: $compositionScale) {
                         Text("25%").tag(0.25)
                         Text("50%").tag(0.50)
                         Text("75%").tag(0.75)
@@ -2605,8 +2614,16 @@ struct EditorWorkspaceView: View {
                         Text("200%").tag(2.0)
                     }
                     .disabled(project.previewSettings.lockCompositionScale)
-                    Button("Reset to 100%") { compositionScale = 1.0 }
-                        .disabled(project.previewSettings.lockCompositionScale)
+                    Button("Reset to 100%") {
+                        compositionPreviewScaleMode = .actual
+                        compositionScale = 1.0
+                    }
+                    .disabled(project.previewSettings.lockCompositionScale)
+                    Button("Fit Canvas") {
+                        compositionPreviewScaleMode = .fit
+                        compositionScale = 1.0
+                    }
+                    .disabled(project.previewSettings.lockCompositionScale)
                     Divider()
                     Toggle("Grid", isOn: $showGrid)
                     Toggle("Loop Preview", isOn: $loopEnabled)

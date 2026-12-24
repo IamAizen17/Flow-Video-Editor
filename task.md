@@ -344,3 +344,10 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Added stable identifiers for the transport row, timeline header and bottom dock.
 - Added preview geometry regression coverage for portrait and landscape aspect ratios, zoom scaling and invalid dimensions.
 - P0 remains open pending the active Simulator workflow and screenshot review.
+
+
+### 2026-12-24 - P0 preview scale modes
+
+- Added distinct Fit, Fill and 100% preview modes. Fill uses aspect-fill and is clipped to the preview viewport; 100% maps composition pixels to display points using the current display scale.
+- Double-tapping the preview resets it to 100%; the composition-view menu exposes the three modes and independent zoom presets.
+- Added regression tests for fill cropping geometry and actual-pixel display sizing. Simulator visual verification remains pending.

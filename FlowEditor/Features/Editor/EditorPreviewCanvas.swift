@@ -26,6 +26,14 @@ enum EditorPreviewContentMode: Equatable {
     }
 }
 
+enum EditorPreviewScaleMode: String, CaseIterable, Identifiable {
+    case fit
+    case fill
+    case actual
+
+    var id: String { rawValue }
+}
+
 struct EditorPreviewCanvasMetrics: Equatable {
     let size: CGSize
 
@@ -33,6 +41,8 @@ struct EditorPreviewCanvasMetrics: Equatable {
         containerSize: CGSize,
         compositionWidth: Int,
         compositionHeight: Int,
+        scaleMode: EditorPreviewScaleMode = .fit,
+        displayScale: CGFloat = 1,
         fitScale: CGFloat = 1,
         zoomScale: Double = 1
     ) {
@@ -43,12 +53,28 @@ struct EditorPreviewCanvasMetrics: Equatable {
         let aspect = sourceWidth / sourceHeight
         let fitWidth = min(containerWidth, containerHeight * aspect)
         let fitHeight = min(containerHeight, containerWidth / max(aspect, 0.01))
+        let fillWidth = max(containerWidth, containerHeight * aspect)
+        let fillHeight = max(containerHeight, containerWidth / max(aspect, 0.01))
+        let safeDisplayScale = displayScale.isFinite && displayScale > 0 ? displayScale : 1
         let safeFitScale = fitScale.isFinite ? max(fitScale, 0.01) : 1
         let safeZoomScale = zoomScale.isFinite ? CGFloat(min(max(zoomScale, 0.25), 2)) : 1
+        let baseSize: CGSize
+
+        switch scaleMode {
+        case .fit:
+            baseSize = CGSize(width: fitWidth, height: fitHeight)
+        case .fill:
+            baseSize = CGSize(width: fillWidth, height: fillHeight)
+        case .actual:
+            baseSize = CGSize(
+                width: sourceWidth / safeDisplayScale,
+                height: sourceHeight / safeDisplayScale
+            )
+        }
 
         size = CGSize(
-            width: max(fitWidth * safeFitScale * safeZoomScale, 0),
-            height: max(fitHeight * safeFitScale * safeZoomScale, 0)
+            width: max(baseSize.width * safeFitScale * safeZoomScale, 0),
+            height: max(baseSize.height * safeFitScale * safeZoomScale, 0)
         )
     }
 }
@@ -67,6 +93,7 @@ struct EditorMotionPathPoint: Identifiable, Equatable {
 }
 
 struct EditorPreviewCanvas: View {
+    @Environment(\.displayScale) private var displayScale
     let project: EditorProject
     let selectedAsset: MediaAsset?
     let mediaURL: URL?
@@ -83,6 +110,7 @@ struct EditorPreviewCanvas: View {
     var isCompositionRendering: Bool = false
     var fitScale: CGFloat = 1
     @Binding var scale: Double
+    @Binding var scaleMode: EditorPreviewScaleMode
     var isScaleLocked: Bool = false
     var showGrid: Bool = false
     var anchorPointCrosshair: CGPoint? = nil
@@ -109,6 +137,8 @@ struct EditorPreviewCanvas: View {
                 containerSize: proxy.size,
                 compositionWidth: project.width,
                 compositionHeight: project.height,
+                scaleMode: scaleMode,
+                displayScale: displayScale,
                 fitScale: fitScale,
                 zoomScale: scale
             )
@@ -192,7 +222,10 @@ struct EditorPreviewCanvas: View {
                 )
                 .onTapGesture(count: 2) {
                     guard !isScaleLocked else { return }
-                    withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) { scale = 1.0 }
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                        scaleMode = .actual
+                        scale = 1.0
+                    }
                 }
             }
             .padding(.horizontal, 12)

@@ -44,6 +44,33 @@ final class EditorPreviewCanvasMetricsTests: XCTestCase {
         XCTAssertEqual(zoomed.size.width / zoomed.size.height, 16.0 / 9.0, accuracy: 0.0001)
     }
 
+
+    func testFillModeCoversContainerAndPreservesCompositionAspectRatio() {
+        let metrics = EditorPreviewCanvasMetrics(
+            containerSize: CGSize(width: 320, height: 240),
+            compositionWidth: 1920,
+            compositionHeight: 1080,
+            scaleMode: .fill
+        )
+
+        XCTAssertEqual(metrics.size.width, 426.6666667, accuracy: 0.01)
+        XCTAssertEqual(metrics.size.height, 240, accuracy: 0.001)
+        XCTAssertEqual(metrics.size.width / metrics.size.height, 16.0 / 9.0, accuracy: 0.0001)
+    }
+
+    func testActualModeMapsCompositionPixelsToDisplayPoints() {
+        let metrics = EditorPreviewCanvasMetrics(
+            containerSize: CGSize(width: 320, height: 240),
+            compositionWidth: 1920,
+            compositionHeight: 1080,
+            scaleMode: .actual,
+            displayScale: 3
+        )
+
+        XCTAssertEqual(metrics.size.width, 640, accuracy: 0.001)
+        XCTAssertEqual(metrics.size.height, 360, accuracy: 0.001)
+    }
+
     func testInvalidCompositionAndContainerDimensionsRemainFiniteAndNonnegative() {
         let metrics = EditorPreviewCanvasMetrics(
             containerSize: CGSize(width: .infinity, height: .nan),
