@@ -38,6 +38,7 @@ struct HomeView: View {
                         .resizable()
                         .scaledToFill()
                         .frame(width: 112, height: 56)
+                        .background(LinearGradient(colors: [FlowTheme.accent.opacity(0.32), FlowTheme.elevated], startPoint: .topLeading, endPoint: .bottomTrailing))
                         .clipped()
                         .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 7).stroke(FlowTheme.separator, lineWidth: 0.8))
