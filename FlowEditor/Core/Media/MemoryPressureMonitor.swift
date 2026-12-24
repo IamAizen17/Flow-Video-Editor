@@ -1,4 +1,5 @@
 import Combine
+import Darwin
 import Dispatch
 import Foundation
 import os
@@ -118,6 +119,11 @@ final class MemoryPressureMonitor: ObservableObject {
     @Published private(set) var cacheUsage = MemoryCacheUsage.zero
     @Published private(set) var isPreparingForExport = false
     @Published private(set) var currentProfile: MemoryCacheProfile = MemoryCacheProfile(rawValue: UserDefaults.standard.string(forKey: "flow.performance.memoryProfile") ?? "dynamic") ?? .dynamic
+    @Published private(set) var appResidentMemoryBytes = 0
+    @Published private(set) var sessionPeakMemoryBytes = 0
+    @Published private(set) var exportPeakMemoryBytes = 0
+    @Published private(set) var diskCacheBytes: Int64 = 0
+    @Published private(set) var memoryWarningCount = 0
 
     private var memoryPressureSource: DispatchSourceMemoryPressure?
     private var foregroundObserver: NSObjectProtocol?
@@ -165,6 +171,7 @@ final class MemoryPressureMonitor: ObservableObject {
     }
 
     func refreshMetrics() {
+        sampleProcessMemory()
         let values = participants.values.map { $0.cacheUsage() }
         let updated = MemoryCacheUsage(
             previewFrameBytes: values.reduce(0) { $0 + $1.previewFrameBytes },
@@ -194,6 +201,34 @@ final class MemoryPressureMonitor: ObservableObject {
             applyCurrentBudgets()
         }
         refreshMetrics()
+    }
+
+    func refreshDiskCacheSize() async {
+        let root = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("Flow", isDirectory: true)
+        let bytes = await Task.detached(priority: .utility) {
+            guard let root, let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.fileSizeKey], options: [.skipsHiddenFiles]) else { return Int64(0) }
+            var total: Int64 = 0
+            for case let url as URL in enumerator {
+                total += Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+            }
+            return total
+        }.value
+        diskCacheBytes = bytes
+    }
+
+    private func sampleProcessMemory() {
+        var info = mach_task_basic_info()
+        var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info>.size / MemoryLayout<natural_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) { pointer in
+            pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS else { return }
+        let resident = Int(info.resident_size)
+        appResidentMemoryBytes = resident
+        sessionPeakMemoryBytes = max(sessionPeakMemoryBytes, resident)
+        if isPreparingForExport { exportPeakMemoryBytes = max(exportPeakMemoryBytes, resident) }
     }
 
     func setProfile(_ profile: MemoryCacheProfile) {
@@ -252,6 +287,7 @@ final class MemoryPressureMonitor: ObservableObject {
         }
 
         pressureLevel = level
+        memoryWarningCount += 1
         availableMemoryBytes = Int(os_proc_available_memory())
         currentBudgets = .live(
             availableMemoryBytes: availableMemoryBytes,
