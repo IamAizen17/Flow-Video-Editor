@@ -1,59 +1,58 @@
 # Apple Vision capability catalogue for FLOW
 
-This document distinguishes framework capabilities from implemented FLOW features. API availability varies by OS release and device; verify the deployment SDK and guard newer APIs with @available.
+This catalogue separates framework-level APIs from complete FLOW workflows. The app minimum is iOS/iPadOS 17. Use the original `VN*` request API for the baseline and gate newer APIs or hardware-specific features at runtime.
 
-## Segmentation
+## Implemented in the current engine source
 
-- Person segmentation: VNGeneratePersonSegmentationRequest; produces a pixel-buffer mask for a person in an image.
-- Person instance masks and foreground instance masks: use the matching Vision requests where supported by the deployment OS.
-- Interactive/iterative segmentation: newer Vision APIs; availability-gate and evaluate model asset requirements before exposing them.
-- Custom segmentation: VNCoreMLRequest with a compatible Core ML model.
+| Capability | Apple API | FLOW workflow |
+|---|---|---|
+| Person segmentation | `VNGeneratePersonSegmentationRequest` | Still-image transparent PNG cutout; video-frame segmentation for transparent MOV export |
+| Foreground instance masks | `VNGenerateForegroundInstanceMaskRequest` | Still-image foreground cutout PNG |
+| Text recognition | `VNRecognizeTextRequest` | OCR text, confidence and normalized bounds in JSON |
+| Image classification | `VNClassifyImageRequest` | Ranked labels and confidence |
+| Face detection/landmarks | `VNDetectFaceLandmarksRequest` | Face bounds, roll/yaw and capture-quality analysis |
+| Human rectangles | `VNDetectHumanRectanglesRequest` | Normalized human bounds |
+| Barcodes | `VNDetectBarcodesRequest` | Payload, symbology, confidence and bounds |
+| Rectangles | `VNDetectRectanglesRequest` | Normalized corners and confidence |
+| Document regions | `VNDetectDocumentSegmentationRequest` | Document quadrilaterals |
+| Contours | `VNDetectContoursRequest` | Contour count |
+| Horizon | `VNDetectHorizonRequest` | Horizon angle |
+| 2D human pose | `VNDetectHumanBodyPoseRequest` | Named normalized joints |
+| 3D human pose | `VNDetectHumanBodyPose3DRequest` | Camera-relative 3D joint positions (iOS 17+) |
+| Hand pose | `VNDetectHumanHandPoseRequest` | Named normalized hand joints |
+| Animal pose | `VNDetectAnimalBodyPoseRequest` | Named normalized animal joints (iOS 17+) |
+| Attention/objectness saliency | `VNGenerateAttentionBasedSaliencyImageRequest`, `VNGenerateObjectnessBasedSaliencyImageRequest` | Salient-region bounds in analysis JSON |
+| Aesthetics | `VNCalculateImageAestheticsScoresRequest` | Overall aesthetics score |
+| Visual similarity | `VNGenerateImageFeaturePrintRequest` | Feature-print distance comparison |
+| Optical flow | `VNGenerateOpticalFlowRequest` | Raw two-component flow pixel buffer |
+| Video object tracking | `VNTrackObjectRequest`, `VNSequenceRequestHandler` | Bounded normalized bounding-box samples |
 
-## Detection and recognition
+Source presence does not mean every tool UI and export path has passed acceptance testing. See `task.md` for the verification gates.
 
-- Image classification: VNClassifyImageRequest.
-- Human rectangles: VNDetectHumanRectanglesRequest.
-- Face rectangles and landmarks: VNDetectFaceRectanglesRequest, VNDetectFaceLandmarksRequest.
-- Text recognition: VNRecognizeTextRequest.
-- Barcode detection: VNDetectBarcodesRequest.
-- Rectangle detection: VNDetectRectanglesRequest.
-- Contours: VNDetectContoursRequest.
-- Horizon detection: VNHorizonRequest.
-- Custom object detection/classification: Core ML models through VNCoreMLRequest.
+## Additional Vision capabilities to evaluate
 
-## Tracking and motion
+- Person-instance masks via `VNGeneratePersonInstanceMaskRequest`, allowing individual people in a group to be selected separately.
+- Rectangle tracking via `VNTrackRectangleRequest`.
+- Trajectory detection via `VNDetectTrajectoriesRequest`.
+- Homographic and translational image registration.
+- Lens-smudge detection, subject to supported hardware.
+- Custom Core ML models through `VNCoreMLRequest`.
+- Interactive segmentation and newer Swift-only Vision requests, with explicit OS availability checks.
 
-- Object tracking: VNTrackObjectRequest with a detected object observation as the tracking seed.
-- Rectangle tracking: VNTrackRectangleRequest.
-- Optical flow: VNGenerateOpticalFlowRequest.
-- Trajectory detection: VNDetectTrajectoriesRequest.
-- Image registration/homography: Vision image-registration requests.
+## Video processing rules
 
-Video support is built by sampling AVFoundation frames and submitting image requests. Vision is not a complete video editing or tracking UI by itself. FLOW must own frame sampling, timebase mapping, cancellation, caching and conversion of observations into timeline data.
+Vision processes frames and observations; it does not provide a complete video editing pipeline. FLOW owns AVFoundation frame extraction, timebase mapping, preferred-transform handling, sampling density, cancellation, memory limits and output encoding. Expensive optical-flow inference is performed only on selected equal-sized frame pairs. Object tracking uses a sequence handler and a nominated initial region.
 
-## Body and hand pose
-
-- 2D body pose: VNDetectHumanBodyPoseRequest.
-- 3D body pose: VNDetectHumanBodyPose3DRequest on supported OS/device combinations.
-- Hand pose: VNDetectHumanHandPoseRequest.
-- Animal pose: supported Vision releases provide animal pose detection.
-
-## Image intelligence
-
-- Attention and objectness saliency: VNGenerateAttentionBasedSaliencyImageRequest, VNGenerateObjectnessBasedSaliencyImageRequest.
-- Visual similarity: VNGenerateImageFeaturePrintRequest.
-- Aesthetic scoring: VNCalculateImageAestheticsScoresRequest on supported OS releases.
-- Lens-smudge detection: VNDetectLensSmudgeRequest, subject to hardware availability; it is not supported on every device.
-- Image alignment/registration and horizon estimation can assist stabilisation and framing workflows.
+The current transparent-video exporter uses HEVC with alpha when the writer reports support. It currently writes a silent MOV; audio muxing is a separate task. HEVC-with-alpha is not assumed to be supported by every device or simulator.
 
 ## VisionKit companion APIs
 
-VisionKit adds user-facing scanning and text interaction experiences such as Live Text, document scanning, ImageAnalyzer and DataScannerViewController. These are distinct from the lower-level Vision requests and should be selected only when their interaction model fits the FLOW workflow.
+VisionKit provides higher-level document scanning, Live Text interaction, ImageAnalyzer and DataScanner experiences. These are separate from the lower-level Vision request engine and should be adopted only where their interaction model fits FLOW.
 
 ## Boundaries
 
-- OCR recognises visible text; it does not transcribe speech. Speech transcription requires Speech or another speech-recognition system.
-- Vision is not generative video/image AI. Generative fill, inpainting, denoising, super-resolution and video generation require separate models or services.
-- Face landmarks do not identify a person's identity.
-- Expensive analysis must not run unbounded on every frame. Sample, track between samples where appropriate, cache and cancel stale work.
-- Device-specific capabilities must be checked at runtime; for example, lens-smudge detection has a newer hardware requirement than the app's iOS 17 baseline.
+- OCR recognises visible text; it does not transcribe speech.
+- Face landmarks and face rectangles do not identify a person's identity.
+- Vision is not generative AI. Generative fill, inpainting, denoising, super-resolution and video generation require separate models/services.
+- Normalized Vision points use a lower-left origin; convert them deliberately before presenting in top-left-origin UI or timeline coordinates.
+- Optical flow is resource-intensive; Apple's documentation recommends one request at a time and prompt release.
