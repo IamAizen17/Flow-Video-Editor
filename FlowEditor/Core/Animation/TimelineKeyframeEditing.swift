@@ -1,5 +1,27 @@
 import Foundation
 
+enum TimelineKeyframeAnimationState: String, Equatable {
+    case keyed
+    case interpolated
+    case staticValue
+
+    var title: String {
+        switch self {
+        case .keyed: return "KEYED"
+        case .interpolated: return "INTERPOLATED"
+        case .staticValue: return "STATIC"
+        }
+    }
+
+    static func resolve(keyframes: [TimelineKeyframe], property: String, frame: Int) -> TimelineKeyframeAnimationState {
+        let track = TimelineKeyframeEditing.canonicalized(keyframes.filter { $0.property == property })
+        if track.contains(where: { $0.frame == frame }) { return .keyed }
+        guard let first = track.first, let last = track.last,
+              first.frame < frame, frame < last.frame else { return .staticValue }
+        return .interpolated
+    }
+}
+
 enum TimelineKeyframeLaneLayout {
     private static let preferredPropertyOrder = ["position", "anchor", "scale", "rotation", "skew", "opacity"]
 
