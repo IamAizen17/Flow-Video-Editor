@@ -5,11 +5,26 @@
       "date": "December 2026",
       "title": "The Flow editor foundation",
       "changes": [
-        "Introduced the Flow-branded iPhone and iPad editing workspace.",
-        "Added native project creation, project-library browsing and project-package workflows.",
-        "Established the composition preview, multi-layer timeline and editing controls.",
-        "Added media import, render export and device performance diagnostics.",
-        "Introduced configurable appearance, project defaults and preview-cache settings."
+        {
+          "status": "New",
+          "text": "Introduced the Flow-branded iPhone and iPad editing workspace."
+        },
+        {
+          "status": "New",
+          "text": "Added native project creation, project-library browsing and project-package workflows."
+        },
+        {
+          "status": "New",
+          "text": "Established the composition preview, multi-layer timeline and editing controls."
+        },
+        {
+          "status": "New",
+          "text": "Added media import, render export and device performance diagnostics."
+        },
+        {
+          "status": "New",
+          "text": "Introduced configurable appearance, project defaults and preview-cache settings."
+        }
       ]
     }
   ]
