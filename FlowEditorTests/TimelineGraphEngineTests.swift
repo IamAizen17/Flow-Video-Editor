@@ -71,6 +71,21 @@ final class TimelineGraphEngineTests: XCTestCase {
         XCTAssertEqual(decoded[1].typedValue, .scalar(75))
     }
 
+    func testKeyframeValueKindIsPersistedAndLegacyDataInfersIt() throws {
+        let keyframe = TimelineKeyframe(frame: 4, property: "position", values: [18, -6])
+        let encoded = try JSONEncoder().encode(keyframe)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+
+        XCTAssertEqual(object["valueKind"] as? String, "vector2")
+
+        var legacyObject = object
+        legacyObject.removeValue(forKey: "valueKind")
+        let legacyData = try JSONSerialization.data(withJSONObject: legacyObject)
+        let decoded = try JSONDecoder().decode(TimelineKeyframe.self, from: legacyData)
+        XCTAssertEqual(decoded.valueKind, .vector2)
+        XCTAssertEqual(decoded.typedValue, .vector2(18, -6))
+    }
+
     func testTypedKeyframeCreationUsesTheCanonicalEvaluator() {
         let keyframes = TimelineGraphEngine.addKeyframe(
             [],
