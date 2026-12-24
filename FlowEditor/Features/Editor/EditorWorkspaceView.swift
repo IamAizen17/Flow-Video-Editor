@@ -3538,31 +3538,37 @@ struct EditorWorkspaceView: View {
     private func trimTimelineClip(_ id: UUID, edge: TimelineTrimEdge, to frame: Int, commit: Bool) {
         let compositionID = activeCompositionID ?? project.rootCompositionID
         var updatedProject = project
-        guard TimelineWorkspaceCommandService.trimClip(
+        let didApply = TimelineWorkspaceCommandService.trimClip(
             project: &updatedProject,
             compositionID: compositionID,
             id: id,
             edge: edge,
             to: frame
-        ) else { return }
-        project = updatedProject
+        )
+        if didApply {
+            project = updatedProject
+        }
         if commit {
             persistTimelineEdit(in: compositionID)
             refreshAudioMix()
         }
-        refreshCompositionPreview(idle: false)
+        if didApply || commit {
+            refreshCompositionPreview(idle: false)
+        }
     }
 
     private func moveTimelineClip(_ id: UUID, to startFrame: Int, commit: Bool) {
         let compositionID = activeCompositionID ?? project.rootCompositionID
         var updatedProject = project
-        guard TimelineWorkspaceCommandService.moveClip(
+        let didApply = TimelineWorkspaceCommandService.moveClip(
             project: &updatedProject,
             compositionID: compositionID,
             id: id,
             to: startFrame
-        ) else { return }
-        project = updatedProject
+        )
+        if didApply {
+            project = updatedProject
+        }
         if commit {
             persistTimelineEdit(in: compositionID)
             refreshCompositionPreview(idle: false)
