@@ -1721,17 +1721,11 @@ struct EditorWorkspaceView: View {
 
     private var multiSelectionHeader: some View {
         HStack(spacing: 8) {
-            Button {
+            FlowCompactIconButton(symbol: "chevron.left", accessibilityLabel: "Back to composition", size: 36) {
                 selectedAssetIDs.removeAll()
                 selectedAssetID = nil
                 isSelectionMode = false
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 14, weight: .bold))
-                    .frame(width: 34, height: 36)
-                    .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 10))
             }
-            .accessibilityLabel("Back to composition")
             Text("\(selectedAssetIDs.count) selected")
                 .font(.system(size: 12, weight: .bold))
                 .lineLimit(1)
@@ -1772,15 +1766,13 @@ struct EditorWorkspaceView: View {
     }
 
     private func multiHeaderButton(_ symbol: String, _ accessibility: String, destructive: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(destructive ? Color.red : FlowTheme.primaryText)
-                .frame(width: 30, height: 34)
-                .contentShape(Rectangle())
-        }
-        .accessibilityLabel(accessibility)
-        .buttonStyle(FlowEditorControlButtonStyle())
+        FlowCompactIconButton(
+            symbol: symbol,
+            accessibilityLabel: accessibility,
+            isDestructive: destructive,
+            size: 36,
+            action: action
+        )
     }
 
     private var compositionHeader: some View {
@@ -1862,14 +1854,9 @@ struct EditorWorkspaceView: View {
 
     private var layerHeader: some View {
         HStack(spacing: 7) {
-            Button { selectedAssetID = nil } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 14, weight: .bold))
-                    .frame(width: 34, height: 36)
-                    .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 10))
+            FlowCompactIconButton(symbol: "chevron.left", accessibilityLabel: "Back to composition", size: 36) {
+                selectedAssetID = nil
             }
-            .accessibilityLabel("Back to composition")
-            .buttonStyle(FlowEditorControlButtonStyle())
             Button {
                 renameValue = selectedAsset?.originalName ?? ""
                 isRenamingLayer = true
@@ -1887,11 +1874,9 @@ struct EditorWorkspaceView: View {
             }
             .buttonStyle(FlowEditorControlButtonStyle())
             .accessibilityLabel("Rename layer")
-            Button { isSelectionMode = true } label: {
-                Image(systemName: "plus.circle").frame(width: 31, height: 34)
+            FlowCompactIconButton(symbol: "plus.circle", accessibilityLabel: "Select multiple layers", size: 36) {
+                isSelectionMode = true
             }
-            .accessibilityLabel("Select multiple layers")
-            .buttonStyle(FlowEditorControlButtonStyle())
             Menu {
                 Button { createNullParentForSelectedLayer() } label: { Label("Create Null and Parent", systemImage: "point.3.connected.trianglepath.dotted") }
                 Button { unparentSelectedLayers() } label: { Label("Unparent Layer", systemImage: "arrow.uturn.backward") }
@@ -1901,10 +1886,9 @@ struct EditorWorkspaceView: View {
                 Image(systemName: "point.3.connected.trianglepath.dotted").frame(width: 31, height: 34)
             }
             .accessibilityLabel("Parenting")
-            Button { deleteSelectedLayer() } label: {
-                Image(systemName: "trash").foregroundStyle(.red).frame(width: 31, height: 34)
+            FlowCompactIconButton(symbol: "trash", accessibilityLabel: "Delete layer", isDestructive: true, size: 36) {
+                deleteSelectedLayer()
             }
-            .accessibilityLabel("Delete layer")
             Menu {
                 Toggle("Lock Layer", isOn: Binding(
                     get: { selectedTimelineLayer?.isLocked ?? false },
