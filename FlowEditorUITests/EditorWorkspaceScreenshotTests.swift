@@ -88,7 +88,11 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         transformAction.tap()
         let transformPanel = element("editor.layerTransform.panel", in: app)
         XCTAssertTrue(transformPanel.waitForExistence(timeout: 10), "The Move & Transform inspector did not open.")
-        XCTAssertTrue(app.staticTexts["MOVE & TRANSFORM"].exists)
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label CONTAINS[c] %@", "Move & Transform")
+            ).firstMatch.exists
+        )
         attachScreenshot(named: "Flow-Editor-Portrait-Transform-Inspector", from: app)
         app.buttons["Close transform panel"].tap()
 
