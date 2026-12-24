@@ -25,7 +25,7 @@ struct FlowEffectToggleStyle: ToggleStyle {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlowEditorControlButtonStyle())
         .accessibilityAddTraits(.isButton)
         .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
         .accessibilityValue(configuration.isOn ? "On" : "Off")
@@ -200,7 +200,7 @@ struct FlowCurveEditor: View {
                 .padding(.vertical, 6)
                 .background(selected ? FlowTheme.accent.opacity(0.12) : FlowTheme.elevated, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlowEditorControlButtonStyle())
     }
 
     private func smoothCurve() {

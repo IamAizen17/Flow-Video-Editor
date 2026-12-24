@@ -49,7 +49,7 @@ struct FlowEffectPackageManagerView: View {
                                 .padding(.vertical, 10)
                                 .background(FlowTheme.accent, in: Capsule())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(FlowEditorControlButtonStyle())
                         .disabled(isImporting)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -163,7 +163,7 @@ struct FlowEffectPackageManagerView: View {
                         .frame(width: 28, height: 28)
                         .background(FlowTheme.elevated, in: Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FlowEditorControlButtonStyle())
                 .accessibilityLabel("Add \(package.manifest.name) to the current layer")
                 if isBundled(package) {
                     Text("BUNDLED")

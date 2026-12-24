@@ -517,7 +517,7 @@ struct CompositionExportPanel: View {
                     selected: selectedOutput == .video
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlowEditorControlButtonStyle())
 
             Button { selectedOutput = .projectFile } label: {
                 outputOption(
@@ -527,7 +527,7 @@ struct CompositionExportPanel: View {
                     selected: selectedOutput == .projectFile
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlowEditorControlButtonStyle())
 
             FlowUnavailableFeatureRow(
                 title: "Current Frame as PNG",
@@ -597,7 +597,7 @@ struct CompositionExportPanel: View {
             .frame(height: 48)
             .background(FlowTheme.accent, in: RoundedRectangle(cornerRadius: 9))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlowEditorControlButtonStyle())
         .disabled(isPreparingPackage || (showingVideoSettings && (queueService.isWorking || queueService.jobs.contains { $0.state == .queued || $0.state == .rendering })))
         .padding(.horizontal, 14)
         .padding(.top, 9)
@@ -714,7 +714,7 @@ struct CompositionExportPanel: View {
                     .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 12))
                     .foregroundStyle(FlowTheme.primaryText)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FlowEditorControlButtonStyle())
             renderQueueContent
         }
     }
@@ -1211,7 +1211,7 @@ struct CompositionExportPanel: View {
                 .overlay(RoundedRectangle(cornerRadius: 9)
                     .stroke(selected ? FlowTheme.accent : FlowTheme.separator, lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlowEditorControlButtonStyle())
     }
 }
 
@@ -1272,7 +1272,7 @@ struct LayerBlendSettingsPanel: View {
                                     .overlay(RoundedRectangle(cornerRadius: 10)
                                         .stroke(selectedMode == mode ? FlowTheme.accent : FlowTheme.separator, lineWidth: 1))
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(FlowEditorControlButtonStyle())
                             }
                         }
                     }
@@ -1367,7 +1367,7 @@ struct ElementsPanel: View {
                                     .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 8))
                                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(FlowTheme.separator, lineWidth: 0.8))
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(FlowEditorControlButtonStyle())
                             }
                         }
                     }
@@ -1831,7 +1831,7 @@ struct EffectsPanel: View {
                                     .foregroundStyle(effect.isEnabled ? FlowTheme.accent : FlowTheme.subtleText)
                                     .frame(width: 28, height: 34)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(FlowEditorControlButtonStyle())
                             Button {
                                 selectedEffectID = effect.id
                                 onAnchorPointChange(nil)
@@ -1854,7 +1854,7 @@ struct EffectsPanel: View {
                                 }
                                 .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(FlowEditorControlButtonStyle())
                         }
                         .listRowBackground(FlowTheme.surface)
                         .listRowSeparator(.hidden)
@@ -1878,7 +1878,7 @@ struct EffectsPanel: View {
                                         .foregroundStyle(effect.isEnabled ? FlowTheme.accent : FlowTheme.subtleText)
                                         .frame(width: 28, height: 34)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(FlowEditorControlButtonStyle())
                                 Button {
                                     selectedEffectID = nil
                                     selectedPackageEffectID = effect.id
@@ -1903,7 +1903,7 @@ struct EffectsPanel: View {
                                     }
                                     .contentShape(Rectangle())
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(FlowEditorControlButtonStyle())
                             }
                             .listRowBackground(FlowTheme.surface)
                             .listRowSeparator(.hidden)
@@ -1997,7 +1997,7 @@ struct EffectsPanel: View {
                                         .foregroundStyle(isKeyframed ? FlowTheme.accent : FlowTheme.secondaryText)
                                         .frame(width: 30, height: 34)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(FlowEditorControlButtonStyle())
                                 .accessibilityLabel(isKeyframed ? "Remove parameter keyframe" : "Add parameter keyframe")
                                 Button {
                                     openBuiltInEffectGraph(effect, parameter: parameter)
@@ -2007,7 +2007,7 @@ struct EffectsPanel: View {
                                         .foregroundStyle(FlowTheme.secondaryText)
                                         .frame(width: 30, height: 34)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(FlowEditorControlButtonStyle())
                                 .accessibilityLabel("Open (parameter.title) graph editor")
                             }
                         }
@@ -2117,7 +2117,7 @@ struct EffectsPanel: View {
                                     .padding(12)
                                     .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 10))
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(FlowEditorControlButtonStyle())
                                 .accessibilityLabel("Swap Tint black and white colors")
                             }
                             if (package.manifest.typedParameters ?? []).isEmpty {
@@ -2156,7 +2156,7 @@ struct EffectsPanel: View {
                                                 .foregroundStyle(isKeyframed ? FlowTheme.accent : FlowTheme.secondaryText)
                                                 .frame(width: 30, height: 34)
                                         }
-                                        .buttonStyle(.plain)
+                                        .buttonStyle(FlowEditorControlButtonStyle())
                                         .accessibilityLabel(isKeyframed ? "Remove parameter keyframe" : "Add parameter keyframe")
                                         Button {
                                             openPackageGraphEditor(effect: effect, parameter: parameter, package: package)
@@ -2166,7 +2166,7 @@ struct EffectsPanel: View {
                                                 .foregroundStyle(FlowTheme.secondaryText)
                                                 .frame(width: 30, height: 34)
                                         }
-                                        .buttonStyle(.plain)
+                                        .buttonStyle(FlowEditorControlButtonStyle())
                                         .accessibilityLabel("Open (parameter.title) graph editor")
                                     }
                                 }
@@ -2234,7 +2234,7 @@ struct EffectsPanel: View {
                                 .foregroundStyle(FlowTheme.secondaryText)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FlowEditorControlButtonStyle())
                     if !collapsedTypedGroups.contains(group) {
                         ForEach(visible.filter { ($0.group?.isEmpty == false ? $0.group! : "General") == group }) { parameter in
                             if let value = evaluated[parameter.key] ?? parameter.defaultValue {
@@ -2398,7 +2398,7 @@ struct EffectsPanel: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(isKeyframed ? FlowTheme.accent : FlowTheme.secondaryText)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FlowEditorControlButtonStyle())
                     .accessibilityLabel(isKeyframed ? "Remove parameter keyframe" : "Add parameter keyframe")
                     if [.float, .angle, .integer, .point, .point3D, .color].contains(parameter.type) {
                         Button {
@@ -2408,7 +2408,7 @@ struct EffectsPanel: View {
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(FlowTheme.secondaryText)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(FlowEditorControlButtonStyle())
                         .accessibilityLabel("Open parameter graph editor")
                     }
                 }
@@ -2605,7 +2605,7 @@ struct EffectsPanel: View {
                         }
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FlowEditorControlButtonStyle())
                     if !collapsedTypedGroups.contains(group) {
                         let groupParameters = groups[group] ?? []
                         if groupParameters.count == 3,
@@ -2756,7 +2756,7 @@ struct EffectsPanel: View {
                             .padding(11)
                             .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 10))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FlowEditorControlButtonStyle())
                 case .float, .angle, .integer:
                     let fallback = current?.components?.first ?? Double(current?.integer ?? 0)
                     let lower = parameter.minimum ?? (fallback - 100)
@@ -2893,7 +2893,7 @@ struct EffectsPanel: View {
                         )
                         .font(.system(size: 9, weight: .semibold))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FlowEditorControlButtonStyle())
                     .tint(FlowTheme.accent)
                     if [.float, .angle, .integer, .color, .point, .point3D].contains(parameter.type) {
                         Button {
@@ -2902,7 +2902,7 @@ struct EffectsPanel: View {
                             Label("Graph", systemImage: "chart.xyaxis.line")
                                 .font(.system(size: 9, weight: .semibold))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(FlowEditorControlButtonStyle())
                         .foregroundStyle(FlowTheme.secondaryText)
                     }
                 }
@@ -3447,7 +3447,7 @@ private struct EffectLibraryPanel: View {
                                     .background(FlowTheme.surface, in: RoundedRectangle(cornerRadius: 11))
                                     .overlay(RoundedRectangle(cornerRadius: 11).stroke(FlowTheme.separator, lineWidth: 0.7))
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(FlowEditorControlButtonStyle())
                                 .accessibilityLabel("Add \(package.manifest.name)")
                             }
                         }
@@ -3494,7 +3494,7 @@ private struct EffectLibraryPanel: View {
                 .background(selected ? FlowTheme.accent : FlowTheme.surface, in: Capsule())
                 .overlay(Capsule().stroke(selected ? FlowTheme.accent : FlowTheme.separator, lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FlowEditorControlButtonStyle())
     }
 }
 

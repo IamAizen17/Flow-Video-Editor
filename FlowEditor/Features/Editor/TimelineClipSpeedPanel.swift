@@ -44,7 +44,7 @@ struct TimelineClipSpeedPanel: View {
                                 .padding(.vertical, 11)
                                 .background(abs(rate - preset) < 0.001 ? FlowTheme.accent : FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 10))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(FlowEditorControlButtonStyle())
                     }
                 }
 
