@@ -35,7 +35,7 @@ struct EditorWorkspaceSessionState: Codable, Equatable {
         self.projectID = projectID
         self.activeCompositionID = activeCompositionID
         self.selectedAssetID = selectedAssetID
-        self.selectedAssetIDs = selectedAssetIDs.map(\.uuidString).sorted().compactMap(UUID.init(uuidString:))
+        self.selectedAssetIDs = selectedAssetIDs.sorted { $0.uuidString < $1.uuidString }
         self.selectedClipID = selectedClipID
         self.currentTime = currentTime.isFinite ? max(currentTime, 0) : 0
         self.timelineCenterTime = timelineViewport.centerTime.isFinite ? max(timelineViewport.centerTime, 0) : 0
