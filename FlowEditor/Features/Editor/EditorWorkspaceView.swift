@@ -863,8 +863,8 @@ struct EditorWorkspaceView: View {
         let isCompactViewport = viewportHeight < 500
         let previewMinimumHeight: CGFloat = isCompactViewport ? 88 : 150
         let fixedChromeHeight: CGFloat = 44 + 16 + 44 + previewMinimumHeight + 8
-        let availableMaximum = max(viewportHeight - fixedChromeHeight, minimumTimelineHeight)
         let minimumTimelineHeight: CGFloat = isCompactViewport ? 104 : 128
+        let availableMaximum = max(viewportHeight - fixedChromeHeight, minimumTimelineHeight)
         let preferred: CGFloat
 
         switch timelineWorkspaceMode {
