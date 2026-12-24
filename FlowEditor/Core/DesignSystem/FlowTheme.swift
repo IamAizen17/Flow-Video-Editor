@@ -44,12 +44,24 @@ enum FlowTheme {
     }
 
     static var accent: Color {
+        let selected = UserDefaults.standard.string(forKey: "flow.customization.accent") ?? "#FF5A79"
         if theme == "Custom" {
-            return storedColor("flow.theme.accent", fallback: "#FF5A79")
+            return storedColor("flow.theme.accent", fallback: selected)
         }
-        return theme == "White Theme" || theme == "Eye Protection"
-            ? Color(hex: "#C92F55")
-            : Color(hex: "#FF5A79")
+        if theme == "White Theme" || theme == "Eye Protection" {
+            return Color(hex: selected == "#FF5A79" ? "#C92F55" : selected)
+        }
+        return Color(hex: selected)
+    }
+
+    static func interfaceFont(size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        let scale = UserDefaults.standard.object(forKey: "flow.customization.fontScale") as? Double ?? 1.0
+        let family = UserDefaults.standard.string(forKey: "flow.customization.fontFamily") ?? "System"
+        let scaledSize = size * CGFloat(min(max(scale, 0.85), 1.25))
+        if family == "System" || family.isEmpty {
+            return .system(size: scaledSize, weight: weight)
+        }
+        return .custom(family, size: scaledSize).weight(weight)
     }
 
     private static var lightSurface: Bool {
@@ -88,13 +100,16 @@ enum FlowTheme {
 
 
 enum FlowSpacing {
-    static let xxs: CGFloat = 4
-    static let xs: CGFloat = 6
-    static let small: CGFloat = 8
-    static let medium: CGFloat = 12
-    static let large: CGFloat = 16
-    static let xlarge: CGFloat = 20
-    static let xxlarge: CGFloat = 24
+    private static var scale: CGFloat {
+        UserDefaults.standard.string(forKey: "flow.customization.density") == "Compact" ? 0.85 : 1.0
+    }
+    static var xxs: CGFloat { 4 * scale }
+    static var xs: CGFloat { 6 * scale }
+    static var small: CGFloat { 8 * scale }
+    static var medium: CGFloat { 12 * scale }
+    static var large: CGFloat { 16 * scale }
+    static var xlarge: CGFloat { 20 * scale }
+    static var xxlarge: CGFloat { 24 * scale }
 }
 
 enum FlowCornerRadius {
@@ -105,9 +120,9 @@ enum FlowCornerRadius {
 }
 
 enum FlowTypography {
-    static let screenTitle = Font.system(size: 22, weight: .bold)
-    static let sectionTitle = Font.system(size: 14, weight: .semibold)
-    static let control = Font.system(size: 11, weight: .medium)
-    static let metadata = Font.system(size: 9, weight: .regular)
+    static var screenTitle: Font { FlowTheme.interfaceFont(size: 22, weight: .bold) }
+    static var sectionTitle: Font { FlowTheme.interfaceFont(size: 14, weight: .semibold) }
+    static var control: Font { FlowTheme.interfaceFont(size: 11, weight: .medium) }
+    static var metadata: Font { FlowTheme.interfaceFont(size: 9) }
     static let technical = Font.system(size: 9, weight: .semibold, design: .monospaced)
 }
