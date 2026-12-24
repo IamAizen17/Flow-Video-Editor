@@ -2,7 +2,7 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
-private enum FlowAITool: String, CaseIterable, Identifiable {
+private enum FlowAITool: String, Identifiable {
     case personCutout, objectTracking, smartReframe, textRecognition, faceTracking, poseDetection, imageAnalysis
     var id: String { rawValue }
 
@@ -84,9 +84,19 @@ private enum FlowAICategory: String, CaseIterable, Identifiable {
     }
 }
 
+private enum FlowAISheet: Identifiable {
+    case tool(FlowAITool)
+    case category(FlowAICategory)
+    var id: String {
+        switch self {
+        case .tool(let tool): return "tool-\(tool.id)"
+        case .category(let category): return "category-\(category.id)"
+        }
+    }
+}
+
 struct AIWorkspaceView: View {
-    @State private var selectedTool: FlowAITool?
-    @State private var selectedCategory: FlowAICategory?
+    @State private var activeSheet: FlowAISheet?
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -105,21 +115,19 @@ struct AIWorkspaceView: View {
             .frame(maxWidth: .infinity)
         }
         .background(FlowTheme.background)
-        .sheet(item: $selectedTool) { tool in
-            FlowAIToolSheet(tool: tool)
-                .presentationDetents(tool.isAvailable ? [.large] : [.medium])
-                .presentationDragIndicator(.visible)
-        }
-        .sheet(item: $selectedCategory) { category in
-            FlowAICategorySheet(category: category) { tool in
-                selectedCategory = nil
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                    selectedTool = tool
+        .sheet(item: $activeSheet) { destination in
+            switch destination {
+            case .tool(let tool):
+                FlowAIToolSheet(tool: tool)
+                    .presentationDetents(tool.isAvailable ? [.large] : [.medium])
+            case .category(let category):
+                FlowAICategorySheet(category: category) { tool in
+                    activeSheet = .tool(tool)
                 }
+                .presentationDetents([.medium, .large])
             }
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
         }
+        .presentationDragIndicator(.visible)
     }
 
     private var introduction: some View {
@@ -149,7 +157,7 @@ struct AIWorkspaceView: View {
     }
 
     private var featuredTool: some View {
-        Button { selectedTool = .personCutout } label: {
+        Button { activeSheet = .tool(.personCutout) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -220,7 +228,7 @@ struct AIWorkspaceView: View {
             FlowSectionLabel(title: "Quick tools", trailing: "1 AVAILABLE")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 9), GridItem(.flexible(), spacing: 9)], spacing: 9) {
                 ForEach([FlowAITool.personCutout, .objectTracking, .smartReframe, .textRecognition]) { tool in
-                    FlowAIToolCard(tool: tool) { selectedTool = tool }
+                    FlowAIToolCard(tool: tool) { activeSheet = .tool(tool) }
                 }
             }
         }
@@ -230,8 +238,8 @@ struct AIWorkspaceView: View {
         VStack(alignment: .leading, spacing: 10) {
             FlowSectionLabel(title: "Explore intelligence", trailing: "APPLE VISION")
             VStack(spacing: 0) {
-                ForEach(Array(FlowAICategory.allCases.enumerated()), id: \.element.id) { index, category in
-                    Button { selectedCategory = category } label: {
+                ForEach(FlowAICategory.allCases) { category in
+                    Button { activeSheet = .category(category) } label: {
                         HStack(spacing: 11) {
                             Image(systemName: category.symbol)
                                 .font(.system(size: 15, weight: .medium))
@@ -257,7 +265,7 @@ struct AIWorkspaceView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    if index < FlowAICategory.allCases.count - 1 {
+                    if category != FlowAICategory.allCases.last {
                         Divider().overlay(FlowTheme.separator).padding(.leading, 57)
                     }
                 }
