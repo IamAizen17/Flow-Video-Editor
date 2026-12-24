@@ -165,7 +165,7 @@ struct EditorPreviewCanvas: View {
                 }
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 28)
+            .padding(.vertical, 8)
             .background(FlowTheme.background)
         }
         .accessibilityElement(children: .contain)
