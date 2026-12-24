@@ -102,6 +102,33 @@ final class TimelineGraphEngineTests: XCTestCase {
         )
     }
 
+    func testIndependentSegmentEasingSurvivesProjectSerialization() throws {
+        var first = TimelineKeyframe(frame: 0, property: "opacity", values: [0])
+        first.easingPreset = .easeIn
+        var middle = TimelineKeyframe(frame: 10, property: "opacity", values: [50])
+        middle.easingPreset = .easeOut
+        let last = TimelineKeyframe(frame: 20, property: "opacity", values: [100])
+        let original = [first, middle, last]
+
+        let encoded = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode([TimelineKeyframe].self, from: encoded)
+
+        XCTAssertEqual(decoded[0].easingPreset, .easeIn)
+        XCTAssertEqual(decoded[1].easingPreset, .easeOut)
+        XCTAssertEqual(
+            TimelineGraphEngine.evaluate(keyframes: original, property: "opacity", at: 5, fallback: [0]),
+            TimelineGraphEngine.evaluate(keyframes: decoded, property: "opacity", at: 5, fallback: [0])
+        )
+        XCTAssertEqual(
+            TimelineGraphEngine.evaluate(keyframes: original, property: "opacity", at: 15, fallback: [0]),
+            TimelineGraphEngine.evaluate(keyframes: decoded, property: "opacity", at: 15, fallback: [0])
+        )
+        XCTAssertNotEqual(
+            TimelineGraphEngine.evaluate(keyframes: decoded, property: "opacity", at: 5, fallback: [0]),
+            TimelineGraphEngine.evaluate(keyframes: decoded, property: "opacity", at: 15, fallback: [0])
+        )
+    }
+
     func testLinearTrackEvaluatesExactEndpointsAndMidpoint() {
         let keyframes = [
             TimelineKeyframe(frame: 0, property: "opacity", values: [0], interpolation: .linear),
