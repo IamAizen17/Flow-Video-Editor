@@ -1,331 +1,703 @@
-# Flow - Video Editor
+# FLOW Editor Workspace Redesign
 
-## Product decisions
+> **Scope:** Complete redesign and implementation of the in-composition editor workspace. This checklist does not cover the Home, Projects, or global Settings redesign except where those screens launch or configure an editing session.
+>
+> **Reference contract:** Alight Motion is the primary interaction and visual reference for the mobile editor. Use the captured material in `docs/References/` and the behavioural research in `docs/ALIGHT-MOTION-PARITY-RESEARCH.md`. Reproduce observable hierarchy, geometry, control placement, density, gestures, panel transitions, menus, and feedback. Keep Flow branding and Flow's own engine. Do not copy proprietary assets or code.
+>
+> **Platform:** iPhone and iPad, iOS/iPadOS 17 minimum.  
+> **Implementation:** Swift and SwiftUI, preserving the existing native rendering, media, audio, timeline, effects, persistence, and export systems.  
+> **Appearance:** Dark and light, using the Flow semantic palette.  
+> **Status:** All tasks in this new workspace plan start unchecked. Existing code is not considered complete until it passes the acceptance criteria and reference review.
 
-- **Platform:** iPhone and iPad.
-- **Implementation language:** Swift only.
-- **UI framework:** SwiftUI.
-- **Appearance:** Dark and light.
-- **Visual identity:** Minimal, professional, restrained.
-- **Editor direction:** Alight Motion-inspired editing workflow and interaction patterns, with original Flow branding and UI.
-- **P0 scope:** Complete UI foundation across the app.
-- **P0 implementation strategy:** Rebuild the UI on top of the migrated FlowEditor/Core models, storage, media, rendering, audio, timeline, and FlowEffects systems. Preserve real engine behavior; use explicit unavailable states only where a capability is genuinely missing. Do not replace working services with mock implementations.
-- **Architecture:** Preserve the existing modular Swift/SwiftUI app and native Apple media/Metal implementation, with explicit boundaries between presentation, models, storage, media, rendering, and effects. No Kotlin, Java, JNI, or C++ in the app implementation.
+---
 
-## Product principles
+## Product and implementation contract
 
-1. Editing is the primary product experience. The editor must be compact, precise, touch-friendly, and efficient on phone and tablet.
-2. Follow proven mobile-editor workflows: layered media, timeline navigation, contextual tools, keyframes, easing, effects, masking, audio, and export.
-3. Use Alight Motion as a workflow reference, not as a source of copied branding, assets, or proprietary implementation.
-4. Build real navigation and interactions. Avoid static mock screens and dead controls.
-5. Support iPhone and iPad from the start, with layouts that use available space appropriately.
-6. Dark and light appearances must both be intentionally designed, not produced by simply inverting colors.
-7. Preserve user state when navigating between editor panels and tools.
-8. Keep UI state separate from persistence, media processing, and rendering implementations.
+1. The editor is a touch-first motion graphics and video-editing workspace, not a desktop editor compressed onto a phone.
+2. Match the Alight Motion editor's observable layout and interaction patterns before proposing Flow-specific variations. Do not invent a new dock, panel taxonomy, floating control system, or alternate timeline interaction.
+3. The editor has stable workspace anchors: **top toolbar, composition preview, transport/time controls, timeline/layer stack, and contextual editing surface**. Contextual panels may change the available space, but must not unexpectedly move, discard, or reset the underlying editor state.
+4. Preview and timeline remain the primary surfaces. Toolbars and panels must not consume more space than their reference behaviour requires.
+5. Preserve the existing Flow project model, frame scheduler, Metal preview, compositor, timeline graph, audio scheduling, effects runtime, project persistence, and export pipeline. Reuse and adapt existing services; do not replace working systems with mock engines.
+6. Every visible enabled control must perform a real operation. Unsupported features may appear only as clearly disabled entries with an accurate explanation and must not mutate the project.
+7. Every edit must use the canonical project/timeline mutation path, remain frame-accurate, participate in undo/redo, autosave, and survive closing and reopening the project.
+8. Timeline time conversion, viewport transform, snapping, playhead position, clips, markers, keyframes, cache coverage, and Graph Editor must share one authoritative coordinate model.
+9. Unknown reference behaviour must be captured from the current Alight Motion iOS app before implementation. Do not fill evidence gaps with guesses.
+10. Visual acceptance requires actual iPhone and iPad screenshots compared side by side with the reference. Source-code review alone is insufficient.
 
-## Modular architecture requirements
+## Priority definitions
 
-The app must remain Swift-only and modular. The app target is the composition root; feature modules must not reach into one another's private implementation.
+- **P0 - Workspace foundation:** Establish the complete editor shell, visual geometry, preview, transport, timeline surface, state ownership, responsive behaviour, and gesture architecture. The workspace must be usable end to end before deeper tools are expanded.
+- **P1 - Timeline and layer editing:** Complete the core editing loop: add/select/reorder/move/trim/split layers and clips, playback-follow, snapping, multi-selection, history, and layer actions.
+- **P2 - Contextual tools and animation:** Complete selected-layer property panels, transforms, effects, text/shape/audio controls, keyframes, easing, and Graph Editor integration.
+- **P3 - Advanced composition and production readiness:** Complete nested/group workflows, parenting, masks and vector workflows where supported, advanced timeline operations, unsupported-feature gating, accessibility, performance, and full regression verification.
 
-Proposed module boundaries (exact packaging can be finalized after inspecting the initial Xcode project):
+Do not move a task to a later priority merely because its UI is easier to implement. Priorities are dependency order, not estimates of effort.
 
-- **FlowApp:** App entry point, dependency composition, root navigation, app lifecycle.
-- **FlowDesignSystem:** Semantic colors, typography, spacing, icons, reusable controls, surfaces, and motion.
-- **FlowModels:** Shared value types and domain models for projects, media references, layers, tracks, and timeline time.
-- **FlowContracts:** Protocols and interface contracts for project storage, media library access, timeline operations, preview rendering, export, and settings.
-- **FlowHome:** Home screen and its presentation state.
-- **FlowProjects:** Project library, project actions, and project browsing.
-- **FlowProjectCreation:** New-project setup and validation.
-- **FlowEditor:** Editor workspace composition and editor-level state.
-- **FlowTimeline:** Timeline ruler, playhead, tracks, layer selection, gestures, and timeline presentation.
-- **FlowInspector:** Transform and property panels.
-- **FlowEffects:** Effects browser and effect-configuration UI.
-- **FlowAnimation:** Keyframe and easing UI, including the Graph Editor surface.
-- **FlowAudio:** Audio layer and audio-property UI.
-- **FlowMedia:** Media browsing and import presentation.
-- **FlowExport:** Export configuration and progress presentation.
-- **FlowSettings:** App settings and appearance preferences.
+---
 
-Rules:
-- Use Swift Package Manager local packages for modules where that creates a meaningful, testable boundary; do not create a package for every trivial view.
-- Keep shared domain types and contracts in low-level modules with no dependency on feature UI.
-- Feature modules may depend on DesignSystem, Models, and Contracts, but must not import unrelated feature modules to access implementation details.
-- FlowApp wires concrete implementations into feature entry points.
-- Use protocols and dependency injection for storage, media access, preview, timeline, and export services.
-- P0 mock implementations must conform to the same contracts intended for production implementations.
-- Avoid global mutable state and singleton service dependencies.
-- Keep UI presentation state on the UI side; do not make the future rendering engine depend on SwiftUI.
-- Add unit tests for domain types and module contracts, plus UI tests for user-visible flows.
+# P0 - Editor workspace foundation
 
-## P0 roadmap
+## P0.1 Reference capture and design lock
 
-All tasks below begin as **not started**. Update the status and evidence as work is completed. Do not mark a task complete merely because a screen exists; its acceptance criteria must pass.
+- [ ] **ED-P0-001 - Audit all existing editor references**
+  - Inventory every image and document under `docs/References/`.
+  - Map each reference to the screen, panel, state, device, and interaction it describes.
+  - Record missing states and contradictory references.
+  - **Acceptance:** A reference index exists and every P0/P1 workspace surface has a known reference or an explicitly recorded evidence gap.
 
-### P0.1 - Design system
+- [ ] **ED-P0-002 - Capture current Alight Motion editor states**
+  - Capture empty composition, one selected image/video/text/shape/audio layer, multiple layers, expanded timeline, contextual panels, and landscape/tablet states.
+  - Record device model, app version, iOS version, orientation, display zoom, and text size.
+  - **Acceptance:** Uncropped screenshots and interaction recordings are stored with reproducible action notes.
 
-- [ ] **UI-001 - Flow visual identity**
-  - Define the Flow wordmark treatment, app icon direction, and visual language.
-  - Use original Flow branding and avoid copying Alight Motion assets.
-  - Acceptance: identity is documented and applied consistently to the app shell.
-- [ ] **UI-002 - Semantic color system**
-  - Define semantic background, surface, elevated surface, text, separator, accent, selection, and status colors.
-  - Acceptance: all components use semantic tokens and work in both appearances.
-- [ ] **UI-003 - Typography**
-  - Define type roles, sizes, weights, line heights, and truncation behavior.
-  - Acceptance: hierarchy is consistent and Dynamic Type does not break primary layouts.
-- [ ] **UI-004 - Spacing and sizing**
-  - Define spacing, corner radii, control heights, hit targets, and layout constraints.
-  - Acceptance: screens use shared tokens rather than arbitrary repeated values.
-- [ ] **UI-005 - Icon system**
-  - Establish a consistent icon set and custom editor-symbol conventions.
-  - Acceptance: icons remain legible at their intended sizes and have accessible labels where needed.
-- [ ] **UI-006 - Reusable component library**
-  - Build shared buttons, icon buttons, cards, rows, menus, sheets, toolbars, sliders, fields, and panel primitives.
-  - Acceptance: components expose consistent states and are previewable/testable independently.
-- [ ] **UI-007 - Dark and light appearance**
-  - Implement intentional palettes and component treatments for both appearances.
-  - Acceptance: every P0 screen is reviewed in both themes.
-- [ ] **UI-008 - Motion and transition guidelines**
-  - Define animation duration, easing, sheet/panel transitions, and reduced-motion behavior.
-  - Acceptance: transitions are consistent and do not discard feature state.
+- [ ] **ED-P0-003 - Measure editor geometry**
+  - Record top-bar height, preview bounds, preview-to-timeline split, transport placement, ruler height, layer-row height, tool/panel bounds, safe areas, and panel transitions.
+  - Measure compact and expanded states on iPhone and iPad separately.
+  - **Acceptance:** A device-relative geometry specification exists; implementation does not rely on arbitrary fixed screen dimensions.
 
-### P0.2 - App shell and navigation
+- [ ] **ED-P0-004 - Lock editor visual tokens**
+  - Define editor-specific surface, separator, selection, playhead, clip, keyframe, waveform, disabled, and focus tokens using the Flow palette.
+  - Define compact typography, monospaced time/value typography, icon sizing, control density, and hit targets.
+  - **Acceptance:** Timeline and panel components use semantic tokens and remain legible in dark and light appearance.
 
-- [ ] **UI-009 - Navigation architecture**
-  - Establish root navigation, route ownership, deep feature entry points, and state restoration.
-  - Acceptance: navigation is testable and feature views do not own global routing.
-- [ ] **UI-010 - Home screen**
-  - Design and implement the Home screen as the first approved screen.
-  - Include Flow identity, primary create-project action, recent projects, and clear access to the project library.
-  - Acceptance: polished iPhone and iPad layouts, dark and light variants, working navigation, empty and populated states.
-- [ ] **UI-011 - Projects screen**
-  - Implement project browsing, thumbnails, sorting/filtering entry points, and project selection.
-  - Acceptance: populated, empty, loading, and failure states; project actions are reachable.
-- [ ] **UI-012 - New project workflow**
-  - Implement project creation with name, aspect ratio, frame rate, and background/canvas configuration.
-  - Acceptance: validation, defaults, cancellation, and successful creation work.
-- [ ] **UI-013 - Settings screen**
-  - Implement organized settings categories, including appearance and app preferences.
-  - Acceptance: settings controls update observable app state and persist through the settings contract.
-- [ ] **UI-014 - Navigation transitions**
-  - Implement consistent transitions between root and feature screens.
-  - Acceptance: navigation does not unexpectedly reset project or editor state.
-- [ ] **UI-015 - Shared screen states**
-  - Implement reusable empty, loading, error, disabled, and success presentation.
-  - Acceptance: all applicable screens expose understandable states and recovery actions.
+- [ ] **ED-P0-005 - Define visual and behavioural parity rules**
+  - Document what must match exactly, what may adapt for iOS safe areas/accessibility, and what is unavailable because Flow has no corresponding engine capability.
+  - **Acceptance:** No implementation decision silently changes reference hierarchy or exposes a nonexistent engine feature as functional.
 
-### P0.3 - Editor workspace
+## P0.2 Workspace composition and state
 
-- [ ] **UI-016 - Editor workspace composition**
-  - Build the complete editor screen structure and responsive layout.
-  - Acceptance: preview, timeline, tool access, and contextual panels work together without overlap.
-- [ ] **UI-017 - Preview canvas**
-  - Implement canvas presentation, aspect-ratio handling, fit/fill controls, and preview background.
-  - Acceptance: canvas proportions remain correct across iPhone and iPad sizes.
-- [ ] **UI-018 - Timeline ruler**
-  - Implement time markings, frame positions, and horizontal scale presentation.
-  - Acceptance: ruler labels remain readable at supported zoom levels.
-- [ ] **UI-019 - Playhead**
-  - Implement the centered playhead and timeline-follow behavior.
-  - Acceptance: playhead position and timeline content remain synchronized during scrubbing and playback simulation.
-- [ ] **UI-020 - Playback controls**
-  - Implement play, pause, previous/next frame, and time display.
-  - Acceptance: controls update the shared editor presentation state.
-- [ ] **UI-021 - Layer tracks**
-  - Present video, audio, image, text, shape, and group track types.
-  - Acceptance: track types are visually distinguishable and support selection.
-- [ ] **UI-022 - Layer selection**
-  - Implement selection, multi-selection affordances where applicable, and selected-layer state.
-  - Acceptance: selection drives the contextual toolbar and inspector.
-- [ ] **UI-023 - Contextual toolbar**
-  - Present tools based on selected layer type and editor context.
-  - Acceptance: unavailable tools are not shown as active and toolbar changes preserve editor state.
-- [ ] **UI-024 - Properties panels**
-  - Implement inspector layout, panel navigation, and panel state preservation.
-  - Acceptance: switching panels does not unexpectedly change the selected layer or timeline position.
-- [ ] **UI-025 - Timeline navigation gestures**
-  - Implement pinch zoom, horizontal pan, and scrubbing interactions.
-  - Acceptance: gestures have defined priority and do not conflict with layer selection or surrounding scroll views.
-- [ ] **UI-026 - iPhone and iPad workspace adaptation**
-  - Adapt preview, timeline, inspector, and tool access to available screen space.
-  - Acceptance: no clipped controls or unusable panels at supported size classes and orientations.
+- [ ] **ED-P0-006 - Establish a single editor workspace composition**
+  - Separate top bar, preview, transport, timeline, contextual tools, and modal/sheet presentation into focused SwiftUI components.
+  - Keep the current editor entry point and project lifecycle intact.
+  - **Acceptance:** The workspace is not one monolithic view, and each region can be previewed and tested independently.
 
-### P0.4 - Editing interfaces
+- [ ] **ED-P0-007 - Define canonical editor presentation state**
+  - Centralize selected composition, selected layer/clip, selected property, current frame, playback state, active tool, active panel, timeline viewport, selection set, and transient gesture state.
+  - Remove duplicated state where multiple views can disagree about the same selection or time.
+  - **Acceptance:** All editor surfaces render from one coherent state and state changes propagate predictably.
 
-- [ ] **UI-027 - Layer actions and tools**
-  - Implement add, duplicate, delete, reorder, hide, lock, and contextual layer actions.
-  - Acceptance: actions update the editor's mock document state and provide undo-friendly feedback.
-- [ ] **UI-028 - Transform panel**
-  - Implement position, scale, rotation, anchor, and related value controls.
-  - Acceptance: values are editable, validated, and reflected in selected-layer presentation state.
-- [ ] **UI-029 - Keyframe interface**
-  - Implement keyframe indicators, selection, navigation, and add/remove affordances.
-  - Acceptance: keyframe UI is synchronized with the selected property and timeline time.
-- [ ] **UI-030 - Easing and Graph Editor**
-  - Implement easing presets and a Graph Editor interface.
-  - Acceptance: selected keyframe/property context is visible and graph interactions are testable with mock data.
-- [ ] **UI-031 - Effects browser**
-  - Implement effect categories, search, effect selection, and effect configuration entry points.
-  - Acceptance: filtering and selection work; effects are clearly represented as UI state until engine integration.
-- [ ] **UI-032 - Audio interface**
-  - Implement audio tracks, waveform presentation, volume, and audio-property controls.
-  - Acceptance: audio controls work against mock state and display unavailable states clearly.
-- [ ] **UI-033 - Text editor**
-  - Implement text entry, font selection, alignment, fill, stroke, and typography controls.
-  - Acceptance: edits update the selected text layer's mock model.
-- [ ] **UI-034 - Shape editor**
-  - Implement shape selection, fill, stroke, border, and shadow controls.
-  - Acceptance: controls adapt to the selected shape and update mock properties.
-- [ ] **UI-035 - Masking interface**
-  - Implement mask type selection and mask property controls.
-  - Acceptance: mask state and selected-layer context are represented accurately.
-- [ ] **UI-036 - Color adjustment interface**
-  - Implement color adjustment controls and a consistent adjustment-panel layout.
-  - Acceptance: values are editable and represented in mock state without claiming real rendering.
+- [ ] **ED-P0-008 - Separate workspace state from project data**
+  - Keep temporary panel visibility, tool selection, viewport zoom, and presentation mode out of serialized project data unless the existing product model explicitly persists them.
+  - Keep actual edits in the existing project/timeline model and command path.
+  - **Acceptance:** Closing a panel cannot mutate project content; project edits cannot be lost because a view was recreated.
 
-### P0.5 - Supporting workflows
+- [ ] **ED-P0-009 - Preserve state across panel navigation**
+  - Preserve selected layer, selected property, current frame, timeline scroll/zoom, preview zoom/pan, and active composition while opening and closing contextual tools.
+  - **Acceptance:** Returning from a panel restores the exact prior editing context unless the user explicitly changed it.
 
-- [ ] **UI-037 - Media browser**
-  - Implement media browsing, source selection, thumbnails, and permission states.
-  - Acceptance: browsing UI handles empty libraries, denied permissions, and available media.
-- [ ] **UI-038 - Import workflow**
-  - Implement import selection, progress, cancellation, and failure presentation.
-  - Acceptance: all states are reachable through the media-service contract.
-- [ ] **UI-039 - Export configuration**
-  - Implement format, resolution, frame rate, and quality controls.
-  - Acceptance: invalid or unsupported combinations are prevented or explained.
-- [ ] **UI-040 - Export progress**
-  - Implement progress, cancellation, completion, and failure states.
-  - Acceptance: progress UI is driven by an export-service interface, not hardcoded screen timers.
-- [ ] **UI-041 - Project actions**
-  - Implement rename, duplicate, delete, and project-management menus.
-  - Acceptance: destructive actions require confirmation and update project-list state.
-- [ ] **UI-042 - Dialogs, sheets, and popovers**
-  - Standardize presentation, dismissal, focus, and accessibility behavior.
-  - Acceptance: presentation is consistent and does not lose underlying feature state.
-- [ ] **UI-043 - Onboarding**
-  - Introduce the app and essential first-use workflows.
-  - Acceptance: onboarding can be completed, skipped where appropriate, and is not repeatedly shown after completion.
-- [ ] **UI-044 - Help and tutorials**
-  - Provide discoverable help entry points and tutorial surfaces.
-  - Acceptance: help is accessible from relevant screens and has useful initial content.
+- [ ] **ED-P0-010 - Implement workspace lifecycle handling**
+  - Handle app backgrounding, foregrounding, scene changes, project switching, memory warnings, and workspace dismissal.
+  - Cancel or invalidate stale UI tasks and asynchronous preview results safely.
+  - **Acceptance:** No stale preview, lost selection, duplicated playback task, or mutation after the workspace has closed.
 
-### P0.6 - Quality and verification
+## P0.3 Main toolbar and workspace chrome
 
-- [ ] **UI-045 - Visual regression baselines**
-  - Capture and maintain screenshot baselines for primary screens and states.
-  - Acceptance: automated comparisons cover Home, Projects, project creation, editor, and export in both appearances.
-- [ ] **UI-046 - iPhone verification**
-  - Verify supported iPhone dimensions, safe areas, orientation behavior, and interaction sizes.
-  - Acceptance: no blocking clipping, overlap, or inaccessible controls.
-- [ ] **UI-047 - iPad verification**
-  - Verify iPad size classes, split layouts, orientation, and available workspace space.
-  - Acceptance: layouts use tablet space intentionally and remain usable.
-- [ ] **UI-048 - Interaction tests**
-  - Add tests for navigation, project creation, project actions, layer selection, panel navigation, and export states.
-  - Acceptance: critical user flows pass in automated tests.
-- [ ] **UI-049 - Accessibility**
-  - Add accessibility labels, identifiers, sufficient contrast, Dynamic Type support, and reduced-motion handling.
-  - Acceptance: primary workflows are usable with VoiceOver and larger text.
-- [ ] **UI-050 - Gesture conflict verification**
-  - Verify timeline pan, pinch, scrub, track selection, scrolling, and panel gestures.
-  - Acceptance: gesture ownership is predictable and regression-tested.
-- [ ] **UI-051 - Design consistency audit**
-  - Review every P0 screen for spacing, typography, iconography, control behavior, and theme consistency.
-  - Acceptance: no unfinished primary screen or major visual inconsistency remains.
+- [ ] **ED-P0-011 - Rebuild the editor top bar**
+  - Match reference placement and hierarchy for back, project/composition title, project settings, overflow, and export/share.
+  - Match compact title truncation and format metadata.
+  - **Acceptance:** Controls occupy the reference positions at supported iPhone and iPad sizes and invoke real destinations/actions.
 
-## P0 completion gate
+- [ ] **ED-P0-012 - Implement toolbar contextual states**
+  - Define toolbar behaviour for empty composition, selected layer, multi-selection, active panel, playback, and export.
+  - Match enabled, disabled, pressed, and transient states.
+  - **Acceptance:** No irrelevant action is presented as active and toolbar state always reflects the current editor context.
 
-P0 is complete only when all of the following are true:
+- [ ] **ED-P0-013 - Implement undo/redo placement and availability**
+  - Match the reference location and visual states for undo and redo.
+  - Connect availability to the existing project history/command system.
+  - **Acceptance:** Undo/redo never operates on a stale project snapshot and disabled states are accurate.
 
-- [ ] All primary screens and required supporting workflows are implemented.
-- [ ] Home, Projects, Create, Settings, and Editor navigation work.
-- [ ] Editor workspace is interactive with representative project and timeline data.
-- [ ] Timeline gestures, layer selection, contextual tools, and panel transitions work.
-- [ ] Dark and light appearances are complete across all primary screens.
-- [ ] iPhone and iPad layouts pass the supported-device verification matrix.
-- [ ] Accessibility and interaction tests pass.
-- [ ] Visual regression baselines exist for primary screens and themes.
-- [ ] Feature modules respect the documented dependency boundaries.
-- [ ] Mock services implement the same protocols intended for production services.
-- [ ] Project, media, timeline, preview, and export integration contracts are documented.
-- [ ] No primary workflow depends on a dead button or an unimplemented placeholder.
+- [ ] **ED-P0-014 - Implement project settings entry and presentation**
+  - Match the compact project-settings sheet and its expansion/dismissal behaviour.
+  - Preserve existing Format, Preview, Editing, and Import settings contracts.
+  - **Acceptance:** Settings changes update the actual project/settings model, validate input, and do not reset workspace state.
 
-## First design milestone: Home screen
+## P0.4 Composition preview
 
-Home is the first screen to design and implement. Do not start the full editor UI before the Home design direction is approved.
+- [ ] **ED-P0-015 - Rebuild the composition preview surface**
+  - Preserve the existing Metal-backed preview and frame publication path.
+  - Match composition bounds, background, framing, aspect ratio, and available workspace area.
+  - **Acceptance:** Preview output remains engine-rendered and matches the composition dimensions without distortion.
 
-Home design requirements:
-- Minimal, professional visual language with original Flow branding.
-- Dark and light variants designed intentionally.
-- Responsive iPhone and iPad compositions.
-- Clear primary action to create a project.
-- Recent projects with aspect-ratio-aware thumbnails and useful project metadata.
-- Direct access to the complete Projects library.
-- Compact, consistent navigation to the app's main areas.
-- Populated, empty, and loading/error states.
-- Clear accessibility labels and appropriate hit targets.
+- [ ] **ED-P0-016 - Implement preview fit and zoom presentation**
+  - Match fit-to-screen, zoom percentage, pan/zoom mode, and recenter controls.
+  - Keep preview viewport state separate from layer transforms.
+  - **Acceptance:** Preview navigation never changes project content or exported pixels.
 
-Home design deliverables:
-1. Screen layout and hierarchy specification.
-2. Dark-mode and light-mode designs.
-3. iPhone and iPad layout variants.
-4. Reusable component inventory.
-5. Interaction/state specification.
-6. Approved screenshot references for implementation and visual regression.
+- [ ] **ED-P0-017 - Implement selection overlays**
+  - Present selected-layer bounds, anchor point, transform handles, rotation affordance, snapping guides, and other reference overlays.
+  - Ensure overlays are not part of the rendered composition.
+  - **Acceptance:** Overlay coordinates track the actual rendered transform and remain correct across preview zoom and pan.
 
-## Working rules
+- [ ] **ED-P0-018 - Implement preview gesture routing**
+  - Match when gestures pan/zoom the canvas versus manipulate a selected layer.
+  - Support the documented two-finger pan/pinch and recenter behaviour where applicable.
+  - **Acceptance:** Gesture ownership is deterministic and preview gestures cannot accidentally modify layer data.
 
-- Inspect the existing repository and preserve all existing user work before changing files.
-- Keep this task file current as implementation proceeds.
-- Record evidence for completed tasks: relevant files, tests, screenshots, or build results.
-- Do not mark work complete without checking its acceptance criteria.
-- Implement and review one screen at a time, beginning with Home.
-- Do not start production rendering or media-engine implementation until the UI contracts and P0 design direction are established.
-- Do not create extra branches or pull requests unless explicitly requested.
+- [ ] **ED-P0-019 - Implement preview overlays and view options**
+  - Add reference-supported grid, safe-area/guide, camera-frame, and view-option controls only where the reference and engine support them.
+  - **Acceptance:** Overlay toggles are presentation-only and are excluded from render/export output.
 
+- [ ] **ED-P0-020 - Verify preview freshness and resize behaviour**
+  - Preserve composition identity, requested-frame, generation, and freshness guards.
+  - Verify preview resizing, orientation changes, fullscreen transitions, and quality changes.
+  - **Acceptance:** A late render cannot replace a newer frame or publish into a different composition.
 
-## UI refinement batch (2026-12-24)
+## P0.5 Transport and timeline shell
 
-Implementation evidence is tracked separately from final verification. The Home banner remains blocked until the intended image asset is supplied or a new Flow-branded banner is approved.
+- [ ] **ED-P0-021 - Rebuild the transport strip**
+  - Match time/frame readout, previous/next frame, play/pause, marker actions, and other reference-supported transport controls.
+  - **Acceptance:** Controls use the authoritative composition playback clock and frame rate.
 
-- [x] Update the semantic palette to match the Flow icon's coral-pink central mark and deep violet-black surfaces.
-- [x] Change the Home workspace heading to uppercase and refresh recent-project cards.
-- [x] Replace ticking recent-project timestamps with "Just now", minute-relative labels and calendar dates.
-- [x] Keep After Effects project import visible but disabled until conversion is supported.
-- [x] Rename and redesign the composition creation sheet as "New Composition".
-- [x] Replace persistent aspect-ratio buttons with a compact animated preview and Change menu.
-- [x] Move custom background selection behind a plus button after the default swatches.
-- [x] Move patch-note content into bundled JSON so releases can be updated without changing Swift code.
-- [x] Correct the timeline maximum-height calculation to avoid subtracting the editor header twice.
-- [ ] Add the 2400 × 1200 Home welcome banner asset and tune its compact display size.
-- [ ] Reorganize Settings into fewer, clearly nested groups and review the information hierarchy.
-- [ ] Run the full CI build and test workflow; inspect iPhone and iPad screenshots for layout regressions.
+- [ ] **ED-P0-022 - Rebuild the timeline header and ruler**
+  - Match ruler typography, tick density, major/minor marks, labels, separators, and playhead treatment.
+  - **Acceptance:** Ruler positions derive from the shared frame-to-x transform and remain frame-accurate at all zoom levels.
 
+- [ ] **ED-P0-023 - Rebuild the layer information column**
+  - Match layer icon, name, thumbnail, selection, visibility, lock, audio state, and overflow placement.
+  - **Acceptance:** Header rows remain aligned with their corresponding timeline lanes during scroll and resize.
 
-## Settings and app customization refinement (2026-12-24)
+- [ ] **ED-P0-024 - Rebuild timeline clip and track surfaces**
+  - Match clip shape, selected/unselected states, thumbnails, waveform, keyframe glyphs, track separators, and visual/audio grouping.
+  - **Acceptance:** Clip geometry represents actual model timing; no decorative or fabricated timeline data is shown.
 
-- [x] Add the Home banner image display code.
-- [x] Document the exact banner image path and required filename.
-- [x] Convert Settings categories into collapsible groups with clear Create, Customize, Edit, Export, Playback, Manage, System and About labels.
-- [x] Add installed font-family selection and global inherited font sizing.
-- [x] Add compact/comfortable shared spacing density.
-- [x] Add Flow Pink, Violet, Blue, Orange and Mint accent presets plus a custom accent picker.
-- [x] Add app-wide reduced-motion behavior and configurable task-feedback haptics.
-- [ ] Migrate remaining explicitly styled SwiftUI text to shared typography tokens so custom fonts apply consistently to every screen.
-- [ ] Verify font availability, contrast for custom accent colours, and layout at both compact and large text sizes on iPhone and iPad.
-- [ ] Run the full CI test workflow and fix any compile or validation failures.
-- [ ] Add the 2400 × 1200 `WelcomeBanner.png` image and its imageset manifest at the documented path.
+- [ ] **ED-P0-025 - Implement timeline viewport ownership**
+  - Use one viewport transform for ruler, clips, playhead, markers, keyframes, cache strip, and Graph Editor.
+  - **Acceptance:** Every time-based element remains aligned after zoom, pan, resize, and panel presentation.
 
-## Memory profiles and developer diagnostics (2026-12-24)
+- [ ] **ED-P0-026 - Implement compact, expanded, and immersive workspace modes**
+  - Match reference-supported timeline expansion and preview expansion behaviour.
+  - Preserve viewport and selection when switching modes.
+  - **Acceptance:** No mode transition creates an unexpected layout jump, clipped controls, or lost state.
 
-- [x] Add Dynamic, Conservative, Balanced, Performance and Maximum memory cache profiles to the memory budget policy.
-- [x] Persist the selected profile and apply its budgets through the existing memory-pressure participant system.
-- [x] Add a Developer Options sheet opened by ten taps on the FLOW brand header.
-- [x] Add live process RAM, session peak RAM, system-available memory, preview/decoded/Metal cache usage, disk cache size, memory-pressure state, memory-warning count and export peak RAM.
-- [x] Add developer cache-clearing actions for preview memory and all registered disposable caches.
-- [ ] Instrument raster cache resident bytes independently from Metal texture-pool bytes.
-- [ ] Track active pixel-buffer count and dimensions across preview pools and decoded-frame caches.
-- [ ] Track cache eviction counts from NSCache and explicit LRU trims.
-- [ ] Add tests for profile selection, Dynamic tier selection, budget propagation and diagnostics accounting.
-- [ ] Run iOS simulator build and test suite; verify the ten-tap gesture and cache purge behavior on device.
+- [ ] **ED-P0-027 - Establish responsive iPhone and iPad geometry**
+  - Match portrait, landscape, compact, regular, and wide layouts against their respective references.
+  - Use tablet space intentionally without stretching phone geometry.
+  - **Acceptance:** Preview, transport, timeline, and contextual controls remain usable with no overlap or inaccessible regions.
+
+## P0.6 Interaction architecture and foundation verification
+
+- [ ] **ED-P0-028 - Define gesture priority and arbitration**
+  - Document precedence for ruler scrub, timeline pan, pinch zoom, clip drag, trim handles, layer reorder, vertical scrolling, preview manipulation, and panel dismissal.
+  - **Acceptance:** Each gesture has a single owner in ambiguous regions and conflicts are covered by tests.
+
+- [ ] **ED-P0-029 - Add stable editor accessibility identifiers**
+  - Add identifiers and labels to toolbar, transport, preview controls, ruler, track rows, clips, and panel entry points.
+  - **Acceptance:** Core editor flows can be automated without relying on fragile coordinate-only taps.
+
+- [ ] **ED-P0-030 - Build P0 visual regression fixtures**
+  - Capture empty composition, populated timeline, selected layer, playback, compact/expanded timeline, and open contextual surface in both appearances.
+  - **Acceptance:** Baselines exist for representative iPhone and iPad sizes and are reproducible in CI/simulator.
+
+### P0 completion gate
+
+- [ ] The editor shell matches the approved reference hierarchy and proportions.
+- [ ] Preview and timeline remain visible and usable in the expected workspace modes.
+- [ ] Toolbar, transport, selection, and panel state share one authoritative editor state.
+- [ ] Preview uses the existing rendering pipeline and is protected against stale frame publication.
+- [ ] All timeline time-based elements share one viewport transform.
+- [ ] iPhone and iPad layouts are verified against references in portrait and landscape.
+- [ ] Core navigation and panel transitions preserve the current editing context.
+- [ ] No enabled control is decorative or disconnected from a real action.
+
+---
+
+# P1 - Timeline, playback, and layer editing
+
+## P1.1 Timeline navigation and playback
+
+- [ ] **ED-P1-001 - Implement frame-accurate ruler scrubbing**
+  - Convert touch position to composition frame using the shared viewport transform.
+  - Support continuous drag feedback and deterministic commit/cancel behaviour.
+  - **Acceptance:** Scrubbing lands on the correct frame at every supported zoom and frame rate.
+
+- [ ] **ED-P1-002 - Implement pinch-to-zoom around the gesture centroid**
+  - Preserve the time under the fingers while changing scale.
+  - Clamp to documented minimum/maximum zoom and retain useful precision.
+  - **Acceptance:** Zoom does not jump the playhead or drift the viewport unexpectedly.
+
+- [ ] **ED-P1-003 - Implement horizontal timeline panning**
+  - Support direct touch movement, inertial settling where reference-supported, and bounds management.
+  - **Acceptance:** Ruler, clips, markers, playhead, and cache strip move together.
+
+- [ ] **ED-P1-004 - Implement playback-follow behaviour**
+  - Keep the playhead visible and reproduce the reference's timeline-follow policy during playback.
+  - Support pause, resume, scrubbing interruption, and end-of-composition behaviour.
+  - **Acceptance:** Playback never moves the ruler independently of the authoritative playback clock.
+
+- [ ] **ED-P1-005 - Implement frame stepping and timecode editing**
+  - Support previous/next frame, frame-accurate time readout, and direct time/frame entry where shown.
+  - Validate timecode against composition duration and frame rate.
+  - **Acceptance:** Displayed time and selected frame cannot disagree.
+
+- [ ] **ED-P1-006 - Implement playhead auto-scroll and viewport bounds**
+  - Scroll when the playhead reaches the reference-defined threshold.
+  - Respect composition extent, content extent, and user-defined duration.
+  - **Acceptance:** The timeline can reach the end of all content without clipping clips or keyframes.
+
+- [ ] **ED-P1-007 - Implement loop and playback range controls**
+  - Add loop/hold-to-loop and range behaviour only where reference-supported.
+  - **Acceptance:** Loop boundaries are frame-accurate and playback state is restored after interruption.
+
+- [ ] **ED-P1-008 - Implement markers and bookmarks**
+  - Add, select, move, rename, delete, and navigate markers.
+  - Match marker glyphs and ruler alignment.
+  - **Acceptance:** Marker operations are undoable, persisted, and use the same frame-to-x mapping.
+
+## P1.2 Layer and clip selection
+
+- [ ] **ED-P1-009 - Implement layer selection and deselection**
+  - Match layer-header and clip-body selection behaviour.
+  - Keep selected layer, selected clip, and preview selection overlays synchronized.
+  - **Acceptance:** Selection is stable during scrolling, panel changes, and playback.
+
+- [ ] **ED-P1-010 - Implement multi-selection**
+  - Match modifier/gesture selection and selection range behaviour from the reference.
+  - Support mixed compatible layer selections only where operations are defined.
+  - **Acceptance:** Multi-selection state is explicit and unsupported mixed operations are disabled.
+
+- [ ] **ED-P1-011 - Implement selection focus and context transitions**
+  - Match toolbar/panel changes when selecting audio, visual, text, shape, group, null, and precomposition layers.
+  - **Acceptance:** Contextual actions always target the selected object IDs, not stale view indices.
+
+- [ ] **ED-P1-012 - Implement layer reorder**
+  - Support dedicated reorder grip and reference-supported drag affordances.
+  - Show insertion indicator and auto-scroll while dragging.
+  - Preserve stable ordering and visual/audio track-group rules.
+  - **Acceptance:** Reorder is deterministic, undoable, and consistent with compositor order.
+
+- [ ] **ED-P1-013 - Implement layer visibility, lock, solo, and mute controls**
+  - Connect each control to its existing model/engine property where available.
+  - Prevent locked layers from accidental direct manipulation.
+  - **Acceptance:** Preview and audio output reflect state changes and project reopen preserves them.
+
+- [ ] **ED-P1-014 - Implement layer rename and metadata editing**
+  - Match inline or panel-based rename behaviour and keyboard/focus handling.
+  - **Acceptance:** Names persist and timeline row layout handles long names without shifting other columns.
+
+## P1.3 Clip manipulation
+
+- [ ] **ED-P1-015 - Implement clip-body movement**
+  - Move clips horizontally in time with frame snapping and bounded start positions.
+  - Preserve source-in/source-duration semantics.
+  - **Acceptance:** A clip cannot move before frame zero and preview/export use the committed timing.
+
+- [ ] **ED-P1-016 - Implement clip trim handles**
+  - Distinguish left/right trim from clip movement and layer reordering.
+  - Respect source-media bounds, playback rate, and composition duration.
+  - **Acceptance:** Trim changes the intended source/destination interval without unintended time movement.
+
+- [ ] **ED-P1-017 - Implement split at playhead**
+  - Split media at the current frame with correct source offsets and adjacent segment timing.
+  - Preserve media references and layer relationships.
+  - **Acceptance:** Split is frame-accurate and one undo restores the pre-split state.
+
+- [ ] **ED-P1-018 - Implement duplicate, copy, and paste**
+  - Support selected layers/clips and reference-supported paste placement.
+  - Define identity regeneration, media reference reuse, and keyframe copy rules.
+  - **Acceptance:** Duplicates are independent editable objects and do not share mutable identity.
+
+- [ ] **ED-P1-019 - Implement delete and ripple-delete semantics**
+  - Distinguish ordinary delete, gap-preserving removal, and ripple removal.
+  - Match the reference's available actions and confirmation rules.
+  - **Acceptance:** Every removal mode has explicit timing semantics and a single coherent undo transaction.
+
+- [ ] **ED-P1-020 - Implement snapping engine presentation**
+  - Display snap guides and targets for playhead, clip edges, markers, and other supported anchors.
+  - Add configurable snap tolerance in frame/time units.
+  - **Acceptance:** Snapping is deterministic, frame-based, and never changes the final target after commit.
+
+- [ ] **ED-P1-021 - Implement magnetic timeline and gap handling**
+  - Connect magnetic behaviour and empty-gap removal to project editing settings.
+  - **Acceptance:** Gap behaviour matches the selected setting and is reversible.
+
+- [ ] **ED-P1-022 - Implement clip insertion and track allocation**
+  - Add imported media to the correct visual/audio track group and reuse compatible media layers where appropriate.
+  - Preserve root timeline synchronization rules.
+  - **Acceptance:** New clips receive stable track indices and survive save/reopen without order changes.
+
+## P1.4 Layer actions and edit history
+
+- [ ] **ED-P1-023 - Implement reference-matched layer action menu**
+  - Recreate action order, icons, labels, grouping, and dismissal behaviour from captured references.
+  - Include only supported actions as enabled.
+  - **Acceptance:** Every enabled action invokes the corresponding command and has an accurate disabled reason otherwise.
+
+- [ ] **ED-P1-024 - Implement group and ungroup entry points**
+  - Match group creation, group naming, selection, and hierarchy presentation.
+  - **Acceptance:** Group operations preserve layer order, child IDs, timing, and undo history.
+
+- [ ] **ED-P1-025 - Route all timeline edits through command transactions**
+  - Unify move, trim, reorder, split, duplicate, delete, group, visibility, lock, and marker mutations.
+  - Avoid direct view-level mutation of project arrays.
+  - **Acceptance:** Each user action has a defined transaction boundary and one predictable undo step.
+
+- [ ] **ED-P1-026 - Complete undo/redo coverage for timeline operations**
+  - Verify snapshots/deltas for compound gestures, interrupted gestures, multi-selection, and nested compositions.
+  - **Acceptance:** Undo/redo restores exact timing, order, source ranges, selection-relevant identity, and persisted state.
+
+- [ ] **ED-P1-027 - Implement timeline edit feedback**
+  - Match drag previews, trim feedback, snap guides, insertion indicators, invalid-drop states, and commit/cancel feedback.
+  - **Acceptance:** User can distinguish previewed gesture state from committed project state.
+
+- [ ] **ED-P1-028 - Complete audio track presentation**
+  - Match audio row styling, waveform density, mute/solo, volume indication, and selected audio states.
+  - **Acceptance:** Waveforms correspond to the actual source and update/cancel safely when media changes.
+
+- [ ] **ED-P1-029 - Verify timeline persistence and migration**
+  - Test move, trim, reorder, split, duplicate, group, delete, audio ordering, and duration changes through save/reopen and legacy migration.
+  - **Acceptance:** No edit is lost, duplicated, reordered, or silently rewritten after reopening.
+
+### P1 completion gate
+
+- [ ] Core timeline navigation and playback-follow are frame-accurate.
+- [ ] Clips can be moved, trimmed, split, duplicated, reordered, and deleted with predictable semantics.
+- [ ] Layer selection and multi-selection drive the correct contextual UI.
+- [ ] Snapping, markers, audio waveforms, and track ordering remain aligned.
+- [ ] Every timeline edit is transactional, undoable, saveable, and reopen-safe.
+- [ ] Gesture conflicts are covered by automated tests and device interaction review.
+
+---
+
+# P2 - Contextual editing, properties, effects, and animation
+
+## P2.1 Add-layer and contextual tool navigation
+
+- [ ] **ED-P2-001 - Rebuild the Add (+) entry point**
+  - Match the reference location, trigger, panel geometry, category navigation, and dismissal behaviour.
+  - **Acceptance:** Add flow opens without displacing or resetting the current composition state.
+
+- [ ] **ED-P2-002 - Implement Media browser integration**
+  - Match source tabs, browsing hierarchy, selection, multi-import, permissions, progress, duplicate handling, and errors.
+  - **Acceptance:** Imported media becomes real project assets and timeline layers through existing media services.
+
+- [ ] **ED-P2-003 - Implement Audio browser integration**
+  - Match audio category navigation and Files integration.
+  - Support audio import and supported video-audio extraction.
+  - **Acceptance:** Imported audio creates a valid audio track with correct duration and source metadata.
+
+- [ ] **ED-P2-004 - Implement Shapes picker**
+  - Match reference grid density, iconography, labels, categories, and selection feedback.
+  - Enable only model-backed shape generators.
+  - **Acceptance:** Supported shapes create editable layers; unsupported shape variants remain disabled with a clear reason.
+
+- [ ] **ED-P2-005 - Implement Text creation flow**
+  - Match text entry, initial layer creation, keyboard presentation, and transition to text properties.
+  - **Acceptance:** Text creation produces a real editable text layer and persists through reopen.
+
+- [ ] **ED-P2-006 - Implement Elements and Presets navigation**
+  - Match library layout, preview, categories, search, insertion, and selected-layer preset actions.
+  - **Acceptance:** Project elements and presets use existing package/store contracts; unavailable content is not fabricated.
+
+- [ ] **ED-P2-007 - Implement contextual tool availability matrix**
+  - Define available actions per layer type and selection state.
+  - **Acceptance:** Tools are shown, hidden, or disabled consistently with `docs/UI-ENGINE-COVERAGE.md`.
+
+## P2.2 Move & Transform and property panels
+
+- [ ] **ED-P2-008 - Rebuild Move & Transform panel**
+  - Match Move, Rotate, Scale, and Skew mode tabs, value readouts, utility rail, trackpad/direct manipulation surface, and close/confirm actions.
+  - **Acceptance:** Panel proportions and control order match the reference on iPhone and iPad.
+
+- [ ] **ED-P2-009 - Implement transform direct manipulation**
+  - Support translation, rotation, scale, skew, anchor-point editing, and Fine mode where supported.
+  - **Acceptance:** Gestures update the canonical transform model and live preview without coordinate drift.
+
+- [ ] **ED-P2-010 - Implement numeric transform entry**
+  - Support coordinate/value entry, validation, keyboard focus, units, sign, precision, and reset where shown.
+  - **Acceptance:** Numeric entry and gesture edits update the same underlying property and undo transaction.
+
+- [ ] **ED-P2-011 - Implement transform keyframe controls**
+  - Match add/remove keyframe, previous/next keyframe, and auto-keyframe affordances.
+  - **Acceptance:** Keyframe state reflects the current frame and selected transform property.
+
+- [ ] **ED-P2-012 - Rebuild Color & Fill panel**
+  - Support model-backed fill types, color picker, opacity, gradients only where implemented, and eyedropper only where available.
+  - **Acceptance:** UI never exposes a fill type that the renderer cannot evaluate.
+
+- [ ] **ED-P2-013 - Rebuild Border & Shadow panel**
+  - Match border/stroke width, color, alignment, join/cap, shadow offset, blur, spread, and opacity controls supported by the model.
+  - **Acceptance:** Values update actual layer style and preview/export output consistently.
+
+- [ ] **ED-P2-014 - Rebuild Blending & Opacity panel**
+  - Match opacity, blend-mode selection, grouping, and compositing controls.
+  - **Acceptance:** Unsupported blend modes are not offered and supported modes match preview/export.
+
+- [ ] **ED-P2-015 - Implement property panel navigation**
+  - Match panel entry, back navigation, tab ordering, close behaviour, and transitions.
+  - Preserve selected property and timeline position across panel changes.
+  - **Acceptance:** Contextual navigation is reversible and never changes the active layer unexpectedly.
+
+## P2.3 Effects workflow
+
+- [ ] **ED-P2-016 - Rebuild Effects browser**
+  - Match effect categories, search, result density, icons/thumbnails, descriptions, and add feedback.
+  - **Acceptance:** Only registered built-in or installed package effects can be added.
+
+- [ ] **ED-P2-017 - Rebuild effect stack**
+  - Match effect ordering, enable/disable, expand/collapse, duplicate, copy/paste, and removal actions.
+  - **Acceptance:** Stack state is driven by the actual layer model and effect runtime.
+
+- [ ] **ED-P2-018 - Implement effect parameter inspector**
+  - Generate controls from effect parameter definitions with correct ranges, units, defaults, grouping, and keyframe support.
+  - **Acceptance:** Parameter edits are validated, undoable, persisted, and visible in preview/export.
+
+- [ ] **ED-P2-019 - Implement effect reorder and stack limitations**
+  - Preserve the current separation between built-in and package effect arrays until the model supports one interleaved order.
+  - **Acceptance:** UI does not imply arbitrary interleaving or reorder across unsupported stack boundaries.
+
+- [ ] **ED-P2-020 - Implement effect copy/paste and presets**
+  - Match reference copy/paste semantics and selected-layer targeting.
+  - **Acceptance:** Effect copies regenerate identities safely and preserve parameter compatibility.
+
+## P2.4 Text, shape, and audio properties
+
+- [ ] **ED-P2-021 - Rebuild Text properties**
+  - Include font family, size, weight, style, alignment, line spacing, tracking, fill, stroke, and supported text layout controls.
+  - **Acceptance:** Controls map to actual text model fields and render correctly in preview/export.
+
+- [ ] **ED-P2-022 - Implement font selection and font availability**
+  - Present installed and app-supported font families with accurate previews and fallback behaviour.
+  - **Acceptance:** Missing fonts do not crash project loading or silently change saved font identity.
+
+- [ ] **ED-P2-023 - Rebuild Shape properties**
+  - Match geometry, fill, stroke, border, shadow, and supported shape-specific parameters.
+  - **Acceptance:** Panel contents adapt to the selected shape model and do not expose unsupported generators.
+
+- [ ] **ED-P2-024 - Rebuild Audio properties**
+  - Include volume, pan/balance where supported, fades, waveform, source information, and audio effects entry points.
+  - **Acceptance:** Controls affect the actual audio mix and export path, not only the displayed values.
+
+- [ ] **ED-P2-025 - Implement audio keyframe affordances**
+  - Support keyframe entry for model-backed audio properties and navigate between keys.
+  - **Acceptance:** Audio automation is frame-accurate and survives save/reopen.
+
+## P2.5 Keyframes, easing, and Graph Editor
+
+- [ ] **ED-P2-026 - Rebuild keyframe lane presentation**
+  - Match property lanes, keyframe diamonds, selected state, current-time indicator, and keyframe navigation.
+  - **Acceptance:** Keyframes align with clips and ruler through the shared viewport transform.
+
+- [ ] **ED-P2-027 - Implement keyframe selection and editing**
+  - Support add, select, multi-select, move, copy, paste, delete, and duplicate where reference-supported.
+  - **Acceptance:** Multi-key edits preserve relative frame/value offsets and cannot create invalid duplicate frames on one property.
+
+- [ ] **ED-P2-028 - Rebuild easing preset interface**
+  - Match preset categories, two-column/compact presentation where shown, selection state, overshoot, and copy/paste curve actions.
+  - **Acceptance:** Each adjacent keyframe interval retains its own easing curve.
+
+- [ ] **ED-P2-029 - Rebuild Value Graph**
+  - Plot property value over composition time with independent dimensions, keyframe points, Bezier handles, and frame-accurate selection.
+  - **Acceptance:** Graph samples use the canonical evaluator and the shared timeline viewport.
+
+- [ ] **ED-P2-030 - Rebuild Speed Graph**
+  - Plot signed scalar velocity or spatial path-speed magnitude with zero baseline and editable incoming/outgoing speed/influence handles.
+  - **Acceptance:** Speed graph represents the derivative of the same evaluated curve shown in Value Graph.
+
+- [ ] **ED-P2-031 - Rebuild Easing Curve editor**
+  - Use normalized interval time/progress with direct cubic Bezier handle editing and overshoot support.
+  - **Acceptance:** Editing a curve changes the same interpolation used by preview and export.
+
+- [ ] **ED-P2-032 - Implement graph utility rail and mode navigation**
+  - Match keyframe navigation, add/select, property/dimension selection, graph actions, and distinct Value/Speed/Easing modes.
+  - **Acceptance:** The three graph modes are visibly and behaviourally distinct.
+
+- [ ] **ED-P2-033 - Integrate Graph Editor edits with history and persistence**
+  - Route graph edits through canonical timeline transactions and the existing evaluator.
+  - **Acceptance:** Graph changes are live, undoable, saveable, and identical in preview and export after reopening.
+
+### P2 completion gate
+
+- [ ] Add-layer workflows create real model-backed layers and media assets.
+- [ ] Contextual panels match the reference and edit actual project properties.
+- [ ] Transform, style, text, shape, audio, and effects changes use canonical mutation APIs.
+- [ ] Keyframes, Value Graph, Speed Graph, and Easing Curve share one evaluator and time coordinate system.
+- [ ] Preview and export produce the same result for every supported property/effect edit.
+- [ ] Unsupported panel controls remain visibly unavailable and cannot alter project state.
+
+---
+
+# P3 - Advanced composition, parity, and production readiness
+
+## P3.1 Composition hierarchy and advanced layer operations
+
+- [ ] **ED-P3-001 - Complete group hierarchy presentation**
+  - Match nested row indentation, expand/collapse, group selection, child selection, and group actions.
+  - **Acceptance:** Hierarchy reflects the canonical parent relationships without confusing track stacking order.
+
+- [ ] **ED-P3-002 - Complete precomposition workflow**
+  - Match precompose action, options, generated composition, parent layer, navigation into nested composition, and return navigation.
+  - **Acceptance:** Timing, source identity, media references, track order, and parent offsets remain correct.
+
+- [ ] **ED-P3-003 - Implement safe un-precompose workflow**
+  - Add a targeted operation that restores nested layers, timing, media references, mattes, and history.
+  - **Acceptance:** Un-precompose is lossless for supported compositions and is one undoable transaction.
+
+- [ ] **ED-P3-004 - Complete parenting UI**
+  - Match parent assignment, hierarchy display, parent picker, clear-parent action, and chained relationships.
+  - **Acceptance:** Parenting follows the existing hierarchy model, rejects cycles/self-parenting, and does not derive parentage from track order.
+
+- [ ] **ED-P3-005 - Complete Null object workflow**
+  - Add, rename, transform, parent, hide/select, and remove null control layers.
+  - **Acceptance:** Nulls remain non-rendering control layers and affect children only through supported transform evaluation.
+
+- [ ] **ED-P3-006 - Complete nested composition timeline navigation**
+  - Match entering/exiting nested compositions and breadcrumb/back behaviour.
+  - **Acceptance:** Each composition maintains its own local frame space while parent offsets remain correct.
+
+- [ ] **ED-P3-007 - Implement advanced layer retiming UI**
+  - Provide layer speed and time-remap entry points with explicit supported interpolation choices.
+  - **Acceptance:** Time Remapping remains a layer property and uses the shared graph evaluator; optical flow is not shown as available.
+
+## P3.2 Masks, vector paths, and unavailable advanced features
+
+- [ ] **ED-P3-008 - Define general mask data and interaction contract**
+  - Specify editable mask paths, modes, inversion, feather, expansion, ordering, and target-layer relationship.
+  - **Acceptance:** Contract is documented before exposing a general mask editor.
+
+- [ ] **ED-P3-009 - Implement general mask authoring UI and engine integration**
+  - Add, select, edit, reorder, enable/disable, and remove masks where the model and compositor support them.
+  - **Acceptance:** Mask preview and export match; unsupported mask modes are disabled rather than simulated.
+
+- [ ] **ED-P3-010 - Complete editable vector path workflow**
+  - Support point selection, point insertion/deletion, tangent editing, close/open path, fill, stroke, and path transforms.
+  - **Acceptance:** Edits update the real vector path model and render deterministically.
+
+- [ ] **ED-P3-011 - Define brush/drawing capability boundary**
+  - Distinguish existing point-defined vector paths from pressure-aware freehand brushes.
+  - **Acceptance:** Brush UI remains unavailable until a stroke model, input sampling, and renderer exist.
+
+- [ ] **ED-P3-012 - Add SVG import only after parser validation**
+  - Define safe parsing, supported path/style mapping, unsupported feature reporting, and asset security.
+  - **Acceptance:** Imported SVG content maps to editable Flow objects without executing embedded content.
+
+- [ ] **ED-P3-013 - Add layered PSD import only after importer validation**
+  - Define layer extraction, visibility, blend mode, alpha, ordering, color profile, and project mapping.
+  - **Acceptance:** Imported PSD layer hierarchy and appearance are validated against a known fixture set.
+
+- [ ] **ED-P3-014 - Gate Camera, Adjustment Layer, Transitions, 3D, and Motion Sculpt**
+  - Keep these controls disabled with concise capability explanations until their models and renderers are complete.
+  - **Acceptance:** No placeholder object is inserted and no unsupported effect is presented as working.
+
+## P3.3 Media, export, and workspace continuity
+
+- [ ] **ED-P3-015 - Complete replace-media workflow**
+  - Match source replacement entry points, file selection, compatibility checks, and confirmation.
+  - **Acceptance:** Replacement preserves layer timing, transforms, effects, keyframes, and identity where compatible.
+
+- [ ] **ED-P3-016 - Complete media relink and missing-source presentation**
+  - Present missing media state, locate/relink action, and clear recovery feedback.
+  - **Acceptance:** Relinking does not silently substitute a different asset or break dependent clips.
+
+- [ ] **ED-P3-017 - Complete export entry from the editor**
+  - Match export/share entry, format/settings hierarchy, output preview, progress, cancellation, and completion.
+  - **Acceptance:** Existing MP4/H.264 export is wired end to end; unsupported output formats are not advertised as available.
+
+- [ ] **ED-P3-018 - Preserve workspace state during export**
+  - Keep project editing context stable while export runs and handle backgrounding/cancellation safely.
+  - **Acceptance:** Export does not mutate editor selection, viewport, or project data and reports failures accurately.
+
+- [ ] **ED-P3-019 - Complete project settings interactions**
+  - Validate format changes, preview settings, editing preferences, duration, and background changes on populated projects.
+  - **Acceptance:** Changes preserve layer alignment and respect existing duration/manifest migration rules.
+
+- [ ] **ED-P3-020 - Implement recovery and unsaved-edit feedback**
+  - Surface autosave, pending operations, recoverable errors, and project restoration states without disruptive modal spam.
+  - **Acceptance:** Users can identify whether edits are saved and recover safely after interruption.
+
+## P3.4 Performance, accessibility, and visual parity
+
+- [ ] **ED-P3-021 - Profile editor scrolling and gesture performance**
+  - Profile large layer counts, long compositions, dense keyframes, waveforms, and simultaneous preview rendering.
+  - **Acceptance:** No unbounded view/task growth or avoidable main-thread work is present.
+
+- [ ] **ED-P3-022 - Optimize timeline rendering**
+  - Virtualize offscreen rows, bound waveform/keyframe drawing, cache stable geometry, and avoid rebuilding unrelated panels.
+  - **Acceptance:** Timeline remains responsive with representative large projects and memory use remains bounded.
+
+- [ ] **ED-P3-023 - Optimize contextual panel presentation**
+  - Avoid layout thrash and repeated expensive model evaluation while panels open, close, or switch.
+  - **Acceptance:** Panel transitions remain smooth without preview stalls or state loss.
+
+- [ ] **ED-P3-024 - Complete VoiceOver and keyboard accessibility**
+  - Add semantic grouping, labels, values, adjustable actions, focus order, hardware keyboard shortcuts where supported, and accessible gesture alternatives.
+  - **Acceptance:** Core editing tasks can be completed with assistive technologies where the platform permits.
+
+- [ ] **ED-P3-025 - Complete Dynamic Type and contrast verification**
+  - Verify compact labels, numeric fields, menus, sheets, selection indicators, and custom accent contrast at supported text sizes.
+  - **Acceptance:** Critical controls remain readable and reachable in dark and light appearance.
+
+- [ ] **ED-P3-026 - Complete haptic and motion feedback**
+  - Match selection, snapping, keyframe, trim, reorder, and commit feedback.
+  - Respect reduced-motion and haptic preferences.
+  - **Acceptance:** Feedback confirms meaningful actions without becoming noisy or blocking interaction.
+
+- [ ] **ED-P3-027 - Build the full editor screenshot matrix**
+  - Cover iPhone and iPad, portrait and landscape, dark and light, empty/populated projects, selection states, timeline modes, and major panels.
+  - **Acceptance:** Visual regression coverage is repeatable and differences are reviewed against the correct reference capture.
+
+- [ ] **ED-P3-028 - Complete end-to-end editor regression suite**
+  - Exercise create/open, add media, add shape/text, select, transform, keyframe, effect, move/trim/split, undo/redo, save/reopen, nested composition, and export.
+  - **Acceptance:** All supported operations produce deterministic project state and matching preview/export output.
+
+- [ ] **ED-P3-029 - Audit all visible editor controls**
+  - Inspect every button, menu item, gesture affordance, disabled entry, numeric field, and panel action.
+  - **Acceptance:** No dead controls, misleading labels, unexplained disabled states, or accidental project mutations remain.
+
+- [ ] **ED-P3-030 - Final reference parity review**
+  - Compare the completed workspace against the required Alight Motion captures on matching device classes.
+  - Record remaining differences with screenshots, severity, and rationale.
+  - **Acceptance:** All critical geometry and interaction mismatches are resolved; unavoidable platform differences are documented.
+
+### P3 completion gate
+
+- [ ] Supported advanced composition workflows are complete and lossless.
+- [ ] Unsupported capabilities are clearly gated and never represented as functional.
+- [ ] Media replacement, recovery, project settings, and export work from the editor.
+- [ ] Large projects remain responsive and memory use is bounded.
+- [ ] Accessibility and visual regression checks pass across supported iPhone/iPad layouts.
+- [ ] End-to-end editing, persistence, undo/redo, preview, and export regressions pass.
+- [ ] A final reference parity report records verified results and any explicitly accepted differences.
+
+---
+
+## Cross-priority engineering rules
+
+- [ ] Keep all project mutations inside the existing domain/command/history boundary. SwiftUI views must not directly mutate serialized project arrays.
+- [ ] Keep one authoritative frame/time conversion and one timeline viewport transform. Do not create separate coordinate math in clip, ruler, marker, keyframe, and graph views.
+- [ ] Preserve composition identity and generation guards for every asynchronous preview, waveform, import, and export result.
+- [ ] Keep preview and export evaluation deterministic and use the same property/effect semantics.
+- [ ] Preserve project-format compatibility and migration behaviour documented in `docs/TIMELINE-MODEL.md`.
+- [ ] Keep UI capability states synchronized with `docs/UI-ENGINE-COVERAGE.md`; update that document when an engine capability genuinely changes.
+- [ ] Avoid adding a new dependency unless the existing SwiftUI, UIKit, AVFoundation, Core Animation, Core Image, Metal, or local package stack cannot meet the requirement.
+- [ ] Do not create duplicate service singletons or a second project/history authority.
+- [ ] Keep new editor code modular by responsibility; do not split every small view into its own package.
+- [ ] Add unit tests for coordinate conversion, gesture mapping, command transactions, and model invariants; add UI tests for user-visible workflows.
+- [ ] Record evidence for completed tasks: source files, test names/results, simulator screenshots, and device recordings where required.
+- [ ] A task is complete only when its acceptance criteria pass. A compiling view or visible button is not completion.
+
+## Working sequence
+
+1. Complete P0 reference audit and workspace shell before redesigning secondary tools.
+2. Finish P1 timeline and layer manipulation as one cohesive editing loop.
+3. Integrate P2 contextual editing and animation against the real model and evaluator.
+4. Finish P3 advanced composition, capability gating, accessibility, performance, and end-to-end verification.
+5. Keep this file current. Mark tasks only after evidence exists; record blockers and engine dependencies beside the affected task.
+
+## Authoritative supporting documents
+
+- `docs/design.md` - Flow visual system, platform constraints, and screen-level design direction.
+- `docs/ALIGHT-MOTION-PARITY-RESEARCH.md` - Reference behaviour, evidence quality, and required capture set.
+- `docs/References/` - Supplied editor, timeline, panel, and export visual references.
+- `docs/timeline-design.md` - Workspace hierarchy, playback/cache behaviour, timeline and Graph Editor requirements.
+- `docs/TIMELINE-MODEL.md` - Timeline ownership, timing, nesting, persistence, and migration rules.
+- `docs/UI-ENGINE-COVERAGE.md` - Supported engine features and unavailable capabilities.
+- `docs/animation-graph-parity.md` - Graph Editor behaviour and evaluator contract.
+- `docs/ENGINE-DESIGN.md` and `docs/architecture.md` - Existing engine and application architecture.
+
+## Out of scope for this checklist
+
+- Home, Projects, global Settings, onboarding, and app-wide navigation redesign.
+- Replacing or rewriting the rendering engine, audio engine, media pipeline, project format, or export engine without a separately justified technical task.
+- Implementing unsupported features solely to make a menu look complete.
+- Copying Alight Motion branding, proprietary assets, source code, or private implementation details.
