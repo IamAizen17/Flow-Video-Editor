@@ -529,6 +529,7 @@ struct TimelinePanel: View {
         }
         .frame(height: 25)
         .background(FlowTheme.surface)
+        .accessibilityIdentifier("editor.timeline.ruler")
     }
 
     private var audioSectionHeader: some View {
