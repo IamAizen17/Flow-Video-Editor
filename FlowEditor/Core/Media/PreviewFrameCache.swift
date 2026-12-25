@@ -641,7 +641,6 @@ final class PreviewFrameCache: ObservableObject {
             }
             return framesByVariant
         }.value
-        variants.formUnion(discovered.keys)
 
         for (oldKey, metadata) in oldMetadata {
             let frame = metadata.frame
