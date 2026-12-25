@@ -567,6 +567,174 @@ final class PreviewFrameCache: ObservableObject {
         return frames[lower - 1]
     }
 
+    func advancePrecompositionRevision(
+        projectID: UUID,
+        compositionID: UUID,
+        fromRevision: Int,
+        toRevision: Int,
+        dirtyRanges: [Range<Int>]
+    ) async {
+        guard fromRevision != toRevision else { return }
+        let isDirty: (Int) -> Bool = { frame in
+            dirtyRanges.contains { $0.contains(frame) }
+        }
+        let oldIndexKeys = precompositionFrameIndex.keys.filter {
+            $0.projectID == projectID &&
+            $0.compositionID == compositionID &&
+            $0.revision == fromRevision
+        }
+        let oldMetadata = precompositionFrameKeys.filter { _, metadata in
+            metadata.projectID == projectID &&
+            metadata.compositionID == compositionID &&
+            metadata.revision == fromRevision
+        }
+        let pendingWrites = oldMetadata.compactMap { diskWriteTasks[$0.key] }
+        for operation in pendingWrites { await operation.completionTask.value }
+
+        var variants = Set(oldIndexKeys.map(\.cacheVariant))
+        variants.formUnion(oldMetadata.map { $0.value.cacheVariant })
+        let oldVersionRoot = cacheRoot(projectID: projectID)?
+            .appendingPathComponent("Precomps/\(compositionID.uuidString)/v\(fromRevision)", isDirectory: true)
+        let discovered = await Task.detached(priority: .utility) {
+            var framesByVariant: [String: Set<Int>] = [:]
+            if let oldVersionRoot,
+               let directories = try? FileManager.default.contentsOfDirectory(
+                    at: oldVersionRoot,
+                    includingPropertiesForKeys: nil,
+                    options: [.skipsHiddenFiles]
+               ) {
+                for directory in directories {
+                    let variant = directory.lastPathComponent
+                    let files = (try? FileManager.default.contentsOfDirectory(
+                        at: directory,
+                        includingPropertiesForKeys: nil,
+                        options: [.skipsHiddenFiles]
+                    )) ?? []
+                    framesByVariant[variant] = Set(files.compactMap { file in
+                        guard file.pathExtension.lowercased() == "jpg" else { return nil }
+                        return Int(file.deletingPathExtension().lastPathComponent)
+                    })
+                }
+            }
+            return framesByVariant
+        }.value
+        variants.formUnion(discovered.keys)
+
+        for (oldKey, metadata) in oldMetadata {
+            let frame = metadata.frame
+            let newKey = precompositionKey(
+                projectID,
+                compositionID,
+                toRevision,
+                frame,
+                variant: metadata.cacheVariant
+            )
+            if isDirty(frame) {
+                removeMemoryObject(forKey: oldKey)
+                precompositionFrameKeys.removeValue(forKey: oldKey)
+                continue
+            }
+
+            let image = memory.removeValue(forKey: oldKey)
+            let imageCost = memoryCosts.removeValue(forKey: oldKey)
+            let pixelBuffer = pixelBuffers.removeValue(forKey: oldKey)
+            let pixelBufferCost = pixelBufferCosts.removeValue(forKey: oldKey)
+            memoryAccessOrder.remove(oldKey)
+            if memory[newKey] == nil, pixelBuffers[newKey] == nil {
+                if let image, let imageCost {
+                    memory[newKey] = image
+                    memoryCosts[newKey] = imageCost
+                    memoryAccessOrder.touch(newKey)
+                } else if let pixelBuffer, let pixelBufferCost {
+                    pixelBuffers[newKey] = pixelBuffer
+                    pixelBufferCosts[newKey] = pixelBufferCost
+                    memoryAccessOrder.touch(newKey)
+                }
+            }
+            precompositionFrameKeys.removeValue(forKey: oldKey)
+            precompositionFrameKeys[newKey] = (
+                projectID,
+                compositionID,
+                toRevision,
+                frame,
+                metadata.cacheVariant
+            )
+        }
+
+        for oldIndexKey in oldIndexKeys {
+            let newIndexKey = PrecompositionIndexKey(
+                projectID: projectID,
+                compositionID: compositionID,
+                revision: toRevision,
+                cacheVariant: oldIndexKey.cacheVariant
+            )
+            let retainedMemoryFrames = Set(
+                (precompositionMemoryFrameIndex[oldIndexKey] ?? []).filter { !isDirty($0) }
+            )
+            precompositionMemoryFrameIndex.removeValue(forKey: oldIndexKey)
+            if !retainedMemoryFrames.isEmpty {
+                precompositionMemoryFrameIndex[newIndexKey, default: []].formUnion(retainedMemoryFrames)
+            }
+            precompositionFrameIndex.removeValue(forKey: oldIndexKey)
+            precompositionFrameIndex[newIndexKey] = Array(
+                precompositionMemoryFrameIndex[newIndexKey] ?? []
+            ).sorted()
+            precompositionDiskFrameIndex.removeValue(forKey: oldIndexKey)
+            diskIndexedPrecompositionKeys.remove(oldIndexKey)
+            diskIndexedPrecompositionKeys.remove(newIndexKey)
+        }
+
+        for (variant, discoveredFrames) in discovered {
+            let newIndexKey = PrecompositionIndexKey(
+                projectID: projectID,
+                compositionID: compositionID,
+                revision: toRevision,
+                cacheVariant: variant
+            )
+            let retainedFrames = discoveredFrames.filter { !isDirty($0) }
+            let oldDirectory = precompositionDirectory(
+                projectID: projectID,
+                compositionID: compositionID,
+                revision: fromRevision,
+                cacheVariant: variant
+            )
+            let newDirectory = precompositionDirectory(
+                projectID: projectID,
+                compositionID: compositionID,
+                revision: toRevision,
+                cacheVariant: variant
+            )
+            if let oldDirectory, let newDirectory {
+                await Task.detached(priority: .utility) {
+                    try? FileManager.default.createDirectory(
+                        at: newDirectory,
+                        withIntermediateDirectories: true
+                    )
+                    let files = (try? FileManager.default.contentsOfDirectory(
+                        at: oldDirectory,
+                        includingPropertiesForKeys: nil,
+                        options: [.skipsHiddenFiles]
+                    )) ?? []
+                    for file in files where file.pathExtension.lowercased() == "jpg" {
+                        guard let frame = Int(file.deletingPathExtension().lastPathComponent),
+                              !isDirty(frame) else { continue }
+                        let destination = newDirectory.appendingPathComponent(file.lastPathComponent)
+                        if !FileManager.default.fileExists(atPath: destination.path) {
+                            try? FileManager.default.copyItem(at: file, to: destination)
+                        }
+                    }
+                    try? FileManager.default.removeItem(at: oldDirectory)
+                }.value
+            }
+            precompositionDiskFrameIndex.removeValue(forKey: newIndexKey)
+            precompositionFrameIndex[newIndexKey] = Array(
+                Set((precompositionFrameIndex[newIndexKey] ?? []) + Array(retainedFrames))
+                    .union(precompositionMemoryFrameIndex[newIndexKey] ?? [])
+            ).sorted()
+        }
+        trimMemory(to: memoryBudgetBytes)
+    }
+
     func invalidatePrecompositionFrames(
         projectID: UUID,
         compositionID: UUID,
