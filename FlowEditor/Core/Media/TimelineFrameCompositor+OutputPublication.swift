@@ -50,79 +50,8 @@ extension TimelineFrameCompositor {
         )
         defer { requestCoordinator.finish(requestID) }
         let cacheVariant = cacheVariantWithContracts(for: composition, project: project, renderScaleOverride: scale, soloLayerID: soloLayerID, hiddenLayerID: hiddenLayerID)
-        let (retainedEndCandidate, retainedEndOverflow) = end.addingReportingOverflow(6)
-        let retainedEnd = min(retainedEndOverflow ? Int.max : retainedEndCandidate, maximumFrame)
-        await cache.retainPrecompositionFrames(
-            projectID: project.id,
-            compositionID: composition.id,
-            revision: composition.revision,
-            keeping: max(start - 6, 0)...retainedEnd,
-            cacheVariant: cacheVariant,
-            pruneDisk: !isRealTimePlayback
-        )
-        for layer in composition.layers where layer.source == .media {
-            guard let mediaID = layer.sourceMediaID,
-                  let asset = project.media.first(where: { $0.id == mediaID }),
-                  asset.kind == .video else { continue }
-            if let remapKeyframes = layer.timeRemapKeyframes, !remapKeyframes.isEmpty {
-                let remapEvaluator = TimelineGraphEngine.compiledEvaluator(
-                    compositionID: composition.id,
-                    compositionRevision: composition.revision,
-                    layerID: layer.id,
-                    property: "timeRemap",
-                    keyframes: remapKeyframes,
-                    fallback: [0]
-                )
-                let remappedFrames = (start...end).compactMap {
-                    TimelineFrameScheduler.sourceFrameSample(
-                        for: layer,
-                        at: $0,
-                        compiledTimeRemapEvaluator: remapEvaluator
-                    )
-                }
-                guard let minimumSource = remappedFrames.map(\.lowerFrame).min(),
-                      let maximumSource = remappedFrames.map(\.upperFrame).max() else { continue }
-                let lower = max(minimumSource - 3, 0)
-                let upper = maximumSource > Int.max - 3 ? Int.max : maximumSource + 3
-                await cache.retainMediaFrames(
-                    projectID: project.id,
-                    mediaID: mediaID,
-                    keeping: lower...upper,
-                    pruneDisk: !isRealTimePlayback
-                )
-                continue
-            }
-            guard let sourceFrame = TimelineFrameScheduler.sourceFrame(for: layer, at: start) else { continue }
-            let activeClip = layer.clips.first { start >= $0.startFrame && start < $0.endFrame }
-            let playbackRate = activeClip?.playbackRate ?? 1
-            let destinationEnd = min(end, activeClip?.endFrame ?? end)
-            let sourceDeltaValue = activeClip?.holdsSourceFrame == true
-                ? 0
-                : (Double(max(destinationEnd - start, 0)) * playbackRate).rounded()
-            let sourceDelta = sourceDeltaValue.isFinite && sourceDeltaValue < Double(Int.max)
-                ? Int(max(sourceDeltaValue, 0))
-                : Int.max
-            let sourceEnd: Int
-            if activeClip?.reversesPlayback == true {
-                let (candidate, overflow) = sourceFrame.subtractingReportingOverflow(sourceDelta)
-                sourceEnd = overflow ? 0 : max(candidate, 0)
-            } else {
-                let (candidate, overflow) = sourceFrame.addingReportingOverflow(sourceDelta)
-                let sourceDuration = max(activeClip?.sourceDurationFrames ?? Int.max, 1)
-                let upperSourceBound = sourceDuration - 1
-                sourceEnd = overflow ? upperSourceBound : min(candidate, upperSourceBound)
-            }
-            let lowerBound = min(sourceFrame, sourceEnd)
-            let upperBound = max(sourceFrame, sourceEnd)
-            let lowerWithMargin = max(lowerBound - 3, 0)
-            let upperWithMargin = upperBound > Int.max - 3 ? Int.max : upperBound + 3
-            await cache.retainMediaFrames(
-                projectID: project.id,
-                mediaID: mediaID,
-                keeping: lowerWithMargin...upperWithMargin,
-                pruneDisk: !isRealTimePlayback
-            )
-        }
+        // Cache retention is budget-driven. Moving the pre-render window must not
+        // invalidate already-rendered frames or delete reusable source frames.
 
         for frame in start..<end {
             guard !Task.isCancelled, requestCoordinator.isCurrent(requestID) else { return }
