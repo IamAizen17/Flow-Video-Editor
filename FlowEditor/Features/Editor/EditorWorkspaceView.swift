@@ -3904,6 +3904,7 @@ struct EditorWorkspaceView: View {
             }
             guard project.id == projectID,
                   compositionPrefetchGeneration == generation else { return }
+            previewRevisionAdvanceTask = nil
             schedulePrecompositionPrefetch(idle: idle)
         }
     }
@@ -3970,6 +3971,15 @@ struct EditorWorkspaceView: View {
     }
 
     private func schedulePrecompositionPrefetch(idle: Bool = true) {
+        if let revisionTask = previewRevisionAdvanceTask {
+            let generation = compositionPrefetchGeneration
+            Task { @MainActor in
+                await revisionTask.value
+                guard compositionPrefetchGeneration == generation else { return }
+                schedulePrecompositionPrefetch(idle: idle)
+            }
+            return
+        }
         guard let active = activeComposition else { return }
         guard compositionPrefetchTask == nil else {
             pendingCompositionPrefetchFrame = currentFrame
