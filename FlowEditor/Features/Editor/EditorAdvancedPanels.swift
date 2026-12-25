@@ -144,18 +144,7 @@ struct AudioLayerSettingsPanel: View {
                                 if effect.isEnabled {
                                     switch effect.kind {
                                     case .parametricEQ:
-                                        ForEach(1...3, id: \.self) { band in
-                                            VStack(alignment: .leading, spacing: 7) {
-                                                Toggle("Band \(band)", isOn: parameterBoolBinding(effect.id, key: "band\(band)Enabled"))
-                                                    .font(.system(size: 10, weight: .semibold))
-                                                    .toggleStyle(FlowEffectToggleStyle())
-                                                if effect.parameters["band\(band)Enabled", default: 1] >= 0.5 {
-                                                    FlowRulerSlider(title: "Frequency", value: parameterBinding(effect.id, key: "band\(band)Frequency", fallback: [120, 1_000, 8_000][band - 1]), range: 20...24_000, step: 1, suffix: " Hz")
-                                                    FlowRulerSlider(title: "Bandwidth", value: parameterBinding(effect.id, key: "band\(band)Bandwidth", fallback: 1), range: 0.05...5, step: 0.05, suffix: " oct")
-                                                    FlowRulerSlider(title: "Boost / Cut", value: parameterBinding(effect.id, key: "band\(band)BoostCut", fallback: 0), range: -96...24, step: 0.5, suffix: " dB")
-                                                }
-                                            }
-                                        }
+                                        parametricEQControls(for: effect)
                                     case .reverb:
                                         Picker("Room", selection: presetBinding(effect.id)) {
                                             Text("Small Room").tag(0.0)
@@ -241,6 +230,50 @@ struct AudioLayerSettingsPanel: View {
             )
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
+        }
+    }
+
+    @ViewBuilder
+    private func parametricEQControls(for effect: AudioEffectPackage) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            ForEach(1...3, id: \.self) { band in
+                parametricEQBandControls(for: effect, band: band)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func parametricEQBandControls(for effect: AudioEffectPackage, band: Int) -> some View {
+        let prefix = "band\(band)"
+        let fallbackFrequencies = [120.0, 1_000.0, 8_000.0]
+        let frequencyFallback = fallbackFrequencies[min(max(band - 1, 0), 2)]
+        let isEnabled = effect.parameters["\(prefix)Enabled", default: 1] >= 0.5
+        let enabled = parameterBoolBinding(effect.id, key: "\(prefix)Enabled")
+        let frequency = parameterBinding(effect.id, key: "\(prefix)Frequency", fallback: frequencyFallback)
+        let bandwidth = parameterBinding(effect.id, key: "\(prefix)Bandwidth", fallback: 1)
+        let boostCut = parameterBinding(effect.id, key: "\(prefix)BoostCut", fallback: 0)
+        VStack(alignment: .leading, spacing: 7) {
+            Toggle("Band \(band)", isOn: enabled)
+                .font(.system(size: 10, weight: .semibold))
+                .toggleStyle(FlowEffectToggleStyle())
+            if isEnabled {
+                FlowRulerSlider(title: "Frequency", value: frequency, range: 20...24_000, step: 1, suffix: " Hz")
+                FlowRulerSlider(title: "Bandwidth", value: bandwidth, range: 0.05...5, step: 0.05, suffix: " oct")
+                FlowRulerSlider(title: "Boost / Cut", value: boostCut, range: -96...24, step: 0.5, suffix: " dB")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func delayEffectControls(for effect: AudioEffectPackage) -> some View {
+        let delayTime = parameterBinding(effect.id, key: "delayTime", fallback: 0.35)
+        let lowPassCutoff = parameterBinding(effect.id, key: "lowPassCutoff", fallback: 15_000)
+        let wetDryMix = parameterBinding(effect.id, key: "wetDryMix", fallback: 25)
+        VStack(alignment: .leading, spacing: 10) {
+            FlowRulerSlider(title: "Delay Time", value: delayTime, range: 0...2, step: 0.01, suffix: " s")
+            delayFeedbackField(effectID: effect.id)
+            FlowRulerSlider(title: "Low-pass Cutoff", value: lowPassCutoff, range: 10...24_000, step: 10, suffix: " Hz")
+            FlowRulerSlider(title: "Wet / Dry", value: wetDryMix, range: 0...100, step: 1, suffix: "%")
         }
     }
 
@@ -1700,30 +1733,6 @@ struct EffectsPanel: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(selectedEffect?.kind.category ?? "Effect")
-        }
-    }
-
-    @ViewBuilder
-    private func delayEffectControls(for effect: TimelineEffect) -> some View {
-        let delayTime = parameterBinding(effect.id, key: "delayTime", fallback: 0.35)
-        let feedback = parameterBinding(effect.id, key: "feedback", fallback: 20)
-        let lowPassCutoff = parameterBinding(effect.id, key: "lowPassCutoff", fallback: 15_000)
-        let wetDryMix = parameterBinding(effect.id, key: "wetDryMix", fallback: 25)
-        VStack(alignment: .leading, spacing: 10) {
-            FlowRulerSlider(title: "Delay Time", value: delayTime, range: 0...2, step: 0.01, suffix: " s")
-            HStack {
-                Text("Feedback")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(FlowTheme.secondaryText)
-                Spacer()
-                TextField("Feedback", value: feedback, format: .number)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(width: 96)
-            }
-            FlowRulerSlider(title: "Low-pass Cutoff", value: lowPassCutoff, range: 10...24_000, step: 10, suffix: " Hz")
-            FlowRulerSlider(title: "Wet / Dry", value: wetDryMix, range: 0...100, step: 1, suffix: "%")
         }
     }
 
