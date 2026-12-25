@@ -18,7 +18,8 @@ final class PreviewPlaybackProducer {
         revision: Int,
         playheadFrame: Int,
         durationFrames: Int,
-        maximumFrameCount: Int
+        maximumFrameCount: Int,
+        loopEnabled: Bool
     ) -> Range<Int>? {
         guard durationFrames > 0 else {
             reset()
@@ -37,6 +38,7 @@ final class PreviewPlaybackProducer {
             start = playhead
         }
         if start >= durationFrames {
+            guard loopEnabled else { return nil }
             start = 0
         }
         let end = min(start + maximumCount, durationFrames)
