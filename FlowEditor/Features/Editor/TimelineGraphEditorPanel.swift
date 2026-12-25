@@ -86,7 +86,10 @@ struct TimelineGraphEditorPanel: View {
                 compositionFrame: viewport.wrappedValue.playheadFrame,
                 layerStartFrame: max(layerStartFrame, 0)
             )
-            : max(currentFrame - max(layerStartFrame, 0), 0)
+            : TimelineKeyframeEditing.localFrame(
+                compositionFrame: currentFrame,
+                layerStartFrame: max(layerStartFrame, 0)
+            )
         let containingIndex = points.lastIndex(where: { $0.frame <= localFrame }) ?? 0
         let currentSegmentIndex = min(containingIndex, max(points.count - 2, 0))
         let currentSegmentID = points.indices.contains(currentSegmentIndex) ? points[currentSegmentIndex].id : nil
@@ -122,7 +125,10 @@ struct TimelineGraphEditorPanel: View {
     private var currentLocalFrame: Int {
         viewport.isConfigured
             ? TimelineKeyframeEditing.localFrame(compositionFrame: viewport.playheadFrame, layerStartFrame: layerStartFrame)
-            : max(currentFrame - layerStartFrame, 0)
+            : TimelineKeyframeEditing.localFrame(
+                compositionFrame: currentFrame,
+                layerStartFrame: layerStartFrame
+            )
     }
 
     private var propertyNames: [String] {
