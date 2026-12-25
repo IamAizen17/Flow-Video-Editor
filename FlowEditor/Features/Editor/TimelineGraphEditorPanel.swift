@@ -229,7 +229,7 @@ struct TimelineGraphEditorPanel: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
-            Button(action: closePanel) label: {
+            Button(action: closePanel) {
                 Text("Done")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(FlowTheme.background)
