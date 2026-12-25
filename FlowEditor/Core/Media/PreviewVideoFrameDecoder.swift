@@ -122,10 +122,10 @@ actor PreviewVideoFrameDecoder {
 
     init() {
         let lowMemoryDevice = ProcessInfo.processInfo.physicalMemory <= 4 * 1_024 * 1_024 * 1_024
-        maximumSessionCount = lowMemoryDevice ? 1 : 2
-        maximumConcurrentDecodeCount = lowMemoryDevice ? 1 : 2
-        maximumDecodedFrameCount = lowMemoryDevice ? 8 : 16
-        maximumDecodedFrameBytes = lowMemoryDevice ? 24 * 1_024 * 1_024 : 48 * 1_024 * 1_024
+        maximumSessionCount = lowMemoryDevice ? 3 : 4
+        maximumConcurrentDecodeCount = lowMemoryDevice ? 2 : 3
+        maximumDecodedFrameCount = lowMemoryDevice ? 24 : 48
+        maximumDecodedFrameBytes = lowMemoryDevice ? 64 * 1_024 * 1_024 : 128 * 1_024 * 1_024
         decodedFrameRing = PreviewDecodedFrameRing(
             maximumFrameCount: maximumDecodedFrameCount,
             maximumByteCount: maximumDecodedFrameBytes
