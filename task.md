@@ -190,7 +190,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 # P3 - Easing Curve Editor
 
-> **P3 implementation status:** The previous 2,034-line multi-mode Graph Editor was replaced with a dedicated Easing Curve editor. Easing Curve is the only graph surface in this phase; value and speed graphs are intentionally excluded. The new editor is hosted inside the existing Move & Transform panel rather than presented as a full-screen sheet, so it inherits the same workspace footprint. It edits the selected property segment's actual keyframes, supports scalar/vector dimensions and shared spatial-path progress, constrained Bézier handles, engine-defined easing presets, curve clipboard operations, segment navigation, overshoot-aware handle bounds, pan/pinch/fit controls, and preview/history callbacks. Verification and tests are intentionally deferred until the implementation pass is complete, as requested. Elastic Steps is not exposed because the current engine has no Elastic Steps evaluator.
+> **P3 implementation status:** The previous 2,034-line multi-mode Graph Editor was replaced with a dedicated Easing Curve editor. Easing Curve is the only graph surface in this phase; value and speed graphs are intentionally excluded. The new editor is hosted inside the existing Move & Transform panel rather than presented as a full-screen sheet, so it inherits the same workspace footprint. It edits the selected property segment's actual keyframes, supports scalar/vector dimensions and shared spatial-path progress, constrained Bézier handles, engine-defined easing presets, curve clipboard operations, segment navigation, overshoot-aware handle bounds, pan/pinch/fit controls, and preview/history callbacks. Implementation is complete and targeted unit/UI regression coverage has been added; execution and simulator verification are pending. Elastic Steps is not exposed because the current engine has no Elastic Steps evaluator.
 
 - [~] **FLOW-P3-001** Replace the legacy graph surface with a dedicated Easing Curve editor tied to the selected property channel.
 - [~] **FLOW-P3-002** Make Easing Curve the only graph mode in this phase; value and speed graphs are intentionally deferred.
@@ -201,7 +201,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - [~] **FLOW-P3-007** Implement segment-level copy, paste, and paste-to-all while preserving outgoing and incoming tangent data.
 - [~] **FLOW-P3-008** Implement curve pan, pinch zoom, fit/reset, segment navigation, and isolated handle dragging.
 - [~] **FLOW-P3-009** Preserve property/segment selection and viewport state while switching between Move & Transform and Easing Curve within the same panel.
-- [ ] **FLOW-P3-010** Add deterministic curve evaluation, serialization, gesture arbitration, and UI interaction tests during the post-implementation verification pass.
+- [~] **FLOW-P3-010** Add deterministic curve evaluation, serialization, gesture arbitration, and UI interaction tests; execution and simulator verification are pending.
 
 ### P3 completion gate
 
@@ -321,7 +321,14 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Added segment selection/navigation, scalar/vector channel selection, constrained outgoing/incoming Bézier handles, spatial progress editing, engine-backed presets, overshoot-aware editing bounds, curve copy/paste/paste-all, and curve pan/pinch/fit controls.
 - Connected live preview, semantic history transaction callbacks, property selection, and apply/close behavior to the existing Move & Transform mutation path.
 - Kept Elastic Steps unavailable because no evaluator exists in the current engine. No unsupported interpolation behavior was invented.
-- Per user instruction, test authoring and execution are deferred until the P3 implementation pass is complete. P3 tasks remain implementation-pending-verification; the completion gate is not closed.
+- Per user instruction, all P3 implementation work was completed before beginning the test pass. Targeted deterministic-evaluation, serialization, gesture-ownership, rollback, and compact-panel UI tests are now authored. CI execution and simulator visual verification remain pending; the completion gate is not closed.
+
+### 2026-12-25 - P3 implementation pass complete; verification queued
+
+- Added deterministic preset sampling, custom scalar Bézier serialization/evaluation, spatial progress serialization/evaluation, gesture ownership, and gesture-cancellation rollback regression tests.
+- Extended the editor workspace UI test to open Easing Curve, add a second keyframe, apply an engine-backed preset, return to Move & Transform, and assert the graph panel uses the exact same dimensions rather than a full-screen sheet.
+- Added stable accessibility identifiers for the Graph entry point and the empty-state Add Keyframe action.
+- The implementation pass is complete. The post-implementation test and simulator verification pass is now authorized; no P3 completion claim is made until it passes.
 
 ## Execution log
 
