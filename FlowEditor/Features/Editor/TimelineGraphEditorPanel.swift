@@ -7,7 +7,7 @@ struct TimelineGraphEditorPanel: View {
         var id: UUID { start.id }
     }
 
-    private enum Handle {
+    private enum Handle: Equatable {
         case outgoing
         case incoming
     }
@@ -21,7 +21,7 @@ struct TimelineGraphEditorPanel: View {
     private let currentFrame: Int
     private let layerStartFrame: Int
 
-    @State private var keyframes: [TimelineKeyframe]
+    @Binding private var keyframes: [TimelineKeyframe]
     @State private var selectedProperty: String
     @State private var selectedDimension = 0
     @State private var selectedSegmentID: UUID?
@@ -37,7 +37,7 @@ struct TimelineGraphEditorPanel: View {
     @State private var isPinching = false
 
     init(
-        keyframes: [TimelineKeyframe],
+        keyframes: Binding<[TimelineKeyframe]>,
         currentFrame: Int = 0,
         frameRate: Int = 30,
         compositionDurationFrames: Int = 0,
@@ -52,7 +52,7 @@ struct TimelineGraphEditorPanel: View {
         onHistoryTransactionChanged: @escaping (Bool) -> Void = { _ in },
         onApply: @escaping ([TimelineKeyframe]) -> Void
     ) {
-        let sorted = TimelineKeyframeEditing.canonicalized(keyframes)
+        let sorted = TimelineKeyframeEditing.canonicalized(keyframes.wrappedValue)
         let property = initialProperty.flatMap { requested in
             sorted.contains(where: { $0.property == requested }) ? requested : nil
         } ?? sorted.first?.property ?? ""
@@ -64,7 +64,7 @@ struct TimelineGraphEditorPanel: View {
         self.onSeekFrame = onSeekFrame
         self.currentFrame = max(currentFrame, 0)
         self.layerStartFrame = max(layerStartFrame, 0)
-        self._keyframes = State(initialValue: sorted)
+        self._keyframes = keyframes
         self._selectedProperty = State(initialValue: property)
         let points = sorted.filter { $0.property == property }
         let selectedKey = points.first(where: { initialSelectedKeyframeIDs.contains($0.id) })
