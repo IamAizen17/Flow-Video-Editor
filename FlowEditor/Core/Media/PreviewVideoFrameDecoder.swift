@@ -397,7 +397,7 @@ actor PreviewVideoFrameDecoder {
         let extent = oriented.extent.standardized
         guard extent.width.isFinite, extent.height.isFinite, extent.width > 0, extent.height > 0 else { return nil }
         let normalized = oriented.transformed(by: CGAffineTransform(translationX: -extent.minX, y: -extent.minY))
-        let scale = min(1, maximumSize.width / extent.width, maximumSize.height / extent.height)
+        let scale = min(1, min(maximumSize.width / extent.width, maximumSize.height / extent.height))
         let size = CGSize(
             width: max((extent.width * scale).rounded(.up), 1),
             height: max((extent.height * scale).rounded(.up), 1)
