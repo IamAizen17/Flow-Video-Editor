@@ -1112,6 +1112,7 @@ final class PreviewFrameCache: ObservableObject {
         memoryAccessOrder.removeAll()
         precompositionMemoryFrameIndex.removeAll()
         pruneMediaFrameMetadataWithoutDiskFiles()
+        prunePrecompositionMetadataWithoutDiskFiles()
         PreviewPerformanceMetrics.shared.updateCacheBytes(0)
     }
 
@@ -1129,6 +1130,19 @@ final class PreviewFrameCache: ObservableObject {
                 ?? pixelBufferCosts.removeValue(forKey: oldestKey)
                 ?? 0
             removePrecompositionMemoryIndex(forKey: oldestKey)
+            if diskWriteTasks[oldestKey] == nil,
+               let metadata = precompositionFrameKeys[oldestKey],
+               !hasDiskPrecompositionFrame(metadata) {
+                let indexKey = PrecompositionIndexKey(
+                    projectID: metadata.projectID,
+                    compositionID: metadata.compositionID,
+                    revision: metadata.revision,
+                    cacheVariant: metadata.cacheVariant
+                )
+                precompositionFrameIndex[indexKey]?.removeAll { $0 == metadata.frame }
+                precompositionDiskFrameIndex[indexKey]?.remove(metadata.frame)
+                removePrecompositionMetadata(forKey: oldestKey)
+            }
             memory.removeValue(forKey: oldestKey)
             pixelBuffers.removeValue(forKey: oldestKey)
             pixelBufferTransforms.removeValue(forKey: oldestKey)
@@ -1232,6 +1246,46 @@ final class PreviewFrameCache: ObservableObject {
         )
         return currentURL.map { fileManager.fileExists(atPath: $0.path) } == true ||
             legacyURL.map { fileManager.fileExists(atPath: $0.path) } == true
+    }
+
+    private func prunePrecompositionMetadataWithoutDiskFiles() {
+        let candidates = precompositionFrameKeys.compactMap { key, metadata -> (String, URL?)? in
+            guard memory[key] == nil,
+                  pixelBuffers[key] == nil,
+                  diskWriteTasks[key] == nil else { return nil }
+            let directory = precompositionDirectory(
+                projectID: metadata.projectID,
+                compositionID: metadata.compositionID,
+                revision: metadata.revision,
+                cacheVariant: metadata.cacheVariant
+            )
+            return (key, directory?.appendingPathComponent("\(metadata.frame).jpg"))
+        }
+        Task { @MainActor [weak self] in
+            let staleKeys = await Task.detached(priority: .utility) {
+                candidates.compactMap { key, url -> String? in
+                    guard let url, FileManager.default.fileExists(atPath: url.path) else { return key }
+                    return nil
+                }
+            }.value
+            guard let self else { return }
+            for key in staleKeys {
+                guard let metadata = self.precompositionFrameKeys[key],
+                      self.memory[key] == nil,
+                      self.pixelBuffers[key] == nil,
+                      self.diskWriteTasks[key] == nil,
+                      !self.hasDiskPrecompositionFrame(metadata) else { continue }
+                let indexKey = PrecompositionIndexKey(
+                    projectID: metadata.projectID,
+                    compositionID: metadata.compositionID,
+                    revision: metadata.revision,
+                    cacheVariant: metadata.cacheVariant
+                )
+                self.precompositionFrameIndex[indexKey]?.removeAll { $0 == metadata.frame }
+                self.precompositionDiskFrameIndex[indexKey]?.remove(metadata.frame)
+                self.removePrecompositionMetadata(forKey: key)
+            }
+        }
     }
 
     private func pruneMediaFrameMetadataWithoutDiskFiles() {
