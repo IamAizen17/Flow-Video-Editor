@@ -185,10 +185,7 @@ struct TimelineGraphEditorPanel: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
-            Button {
-                onApply(keyframes)
-                closePanel()
-            } label: {
+            Button(action: closePanel) label: {
                 Text("Done")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(FlowTheme.background)
@@ -816,6 +813,8 @@ struct TimelineGraphEditorPanel: View {
     }
 
     private func closePanel() {
+        cancelActiveDrag()
+        onApply(keyframes)
         if let onClose { onClose() }
     }
 
