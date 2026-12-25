@@ -114,7 +114,7 @@ enum AlightMotionXMLImporter {
         project.media = context.mediaAssets
         project.markers = root.children("bookmark").compactMap { node in
             guard let time = Double(node.value("t")), time.isFinite else { return nil }
-            return TimelineMarker(frame: frame(milliseconds: time, fps: fps), title: "Bookmark")
+            return TimelineMarker(frame: AlightMotionXMLImporter.frame(milliseconds: time, fps: fps), title: "Bookmark")
         }
         project.compositions = [rootComposition] + context.nestedCompositions
         project.rootCompositionID = rootCompositionID
@@ -148,8 +148,8 @@ enum AlightMotionXMLImporter {
             if node.name == "media" {
                 let uri = node.value("uri")
                 if !uri.isEmpty, mediaByURI[uri] == nil {
-                    let filename = safeFilename(node.value("filename", node.value("title", URL(string: uri)?.lastPathComponent ?? "Missing media")))
-                    let kind = mediaKind(node.value("type"))
+                    let filename = AlightMotionXMLImporter.safeFilename(node.value("filename", node.value("title", URL(string: uri)?.lastPathComponent ?? "Missing media")))
+                    let kind = AlightMotionXMLImporter.mediaKind(node.value("type"))
                     let id = UUID()
                     mediaByURI[uri] = id
                     mediaAssets.append(MediaAsset(
@@ -166,10 +166,10 @@ enum AlightMotionXMLImporter {
         }
 
         func makeComposition(from scene: Node, id: UUID, name: String) throws -> TimelineComposition {
-            let sceneWidth = integer(scene.value("width"), fallback: width, range: 1...3840)
-            let sceneHeight = integer(scene.value("height"), fallback: height, range: 1...3840)
-            let sceneFPS = integer(scene.value("fps"), fallback: frameRate, range: 1...120)
-            let duration = max(frame(milliseconds: number(scene.value("totalTime"), fallback: 1_000), fps: sceneFPS), 1)
+            let sceneWidth = AlightMotionXMLImporter.integer(scene.value("width"), fallback: width, range: 1...3840)
+            let sceneHeight = AlightMotionXMLImporter.integer(scene.value("height"), fallback: height, range: 1...3840)
+            let sceneFPS = AlightMotionXMLImporter.integer(scene.value("fps"), fallback: frameRate, range: 1...120)
+            let duration = max(AlightMotionXMLImporter.frame(milliseconds: AlightMotionXMLImporter.number(scene.value("totalTime"), fallback: 1_000), fps: sceneFPS), 1)
             let candidates = scene.children.filter { ["shape", "text", "audio", "nullobj", "embedScene"].contains($0.name) }
             var layerIDs: [String: UUID] = [:]
             for node in candidates {
@@ -187,8 +187,8 @@ enum AlightMotionXMLImporter {
             for (track, node) in candidates.enumerated() {
                 let sourceID = node.value("id")
                 let layerID = layerIDs[sourceID] ?? UUID()
-                let start = frame(milliseconds: number(node.value("startTime"), fallback: 0), fps: sceneFPS)
-                let end = frame(milliseconds: number(node.value("endTime"), fallback: Double(start) * 1_000 / Double(sceneFPS)), fps: sceneFPS)
+                let start = AlightMotionXMLImporter.frame(milliseconds: AlightMotionXMLImporter.number(node.value("startTime"), fallback: 0), fps: sceneFPS)
+                let end = AlightMotionXMLImporter.frame(milliseconds: AlightMotionXMLImporter.number(node.value("endTime"), fallback: Double(start) * 1_000 / Double(sceneFPS)), fps: sceneFPS)
                 let durationFrames = max(end - start, 1)
                 let label = node.value("label", node.value("name", node.name.capitalized))
                 let parentID = layerIDs[node.value("parent")]
@@ -204,42 +204,42 @@ enum AlightMotionXMLImporter {
                         continue
                     }
                     let clip = TimelineClip(mediaID: mediaID, trackIndex: track, startFrame: start,
-                        sourceStartFrame: frame(milliseconds: number(node.value("inTime"), fallback: 0), fps: sceneFPS),
+                        sourceStartFrame: AlightMotionXMLImporter.frame(milliseconds: AlightMotionXMLImporter.number(node.value("inTime"), fallback: 0), fps: sceneFPS),
                         durationFrames: durationFrames)
                     layer = TimelineLayer(id: layerID, name: label, trackIndex: track, source: .media,
                         sourceMediaID: mediaID, clips: [clip], transform: transform, startFrame: start,
                         durationFrames: durationFrames, effects: effects,
-                        audioSettings: TimelineAudioSettings(volume: number(node.value("volume"), fallback: 1)))
+                        audioSettings: TimelineAudioSettings(volume: AlightMotionXMLImporter.number(node.value("volume"), fallback: 1)))
                 case "shape":
                     let uri = node.value("fillVideo")
                     if node.value("fillType") == "media", let mediaID = mediaByURI[uri] {
-                        let sourceStart = frame(milliseconds: number(node.value("inTime"), fallback: 0), fps: sceneFPS)
-                        let rate = max(number(node.value("speed"), fallback: 1), 0.05)
+                        let sourceStart = AlightMotionXMLImporter.frame(milliseconds: AlightMotionXMLImporter.number(node.value("inTime"), fallback: 0), fps: sceneFPS)
+                        let rate = max(AlightMotionXMLImporter.number(node.value("speed"), fallback: 1), 0.05)
                         let clip = TimelineClip(mediaID: mediaID, trackIndex: track, startFrame: start,
                             sourceStartFrame: sourceStart, durationFrames: durationFrames, playbackRate: rate)
                         layer = TimelineLayer(id: layerID, name: label, trackIndex: track, source: .media,
                             sourceMediaID: mediaID, clips: [clip], transform: transform, startFrame: start,
-                            durationFrames: durationFrames, effects: effects, blendMode: blendMode(node.value("blending")))
+                            durationFrames: durationFrames, effects: effects, blendMode: AlightMotionXMLImporter.blendMode(node.value("blending")))
                     } else {
-                        let fill = color(node.child("fillColor")?.value("value") ?? "#FFFFFFFF", fallback: "#FFFFFF")
-                        let shapeKind = shapeKindForAM(node.value("s"))
-                        let size = vector(node.children.first(where: { $0.name == "property" && $0.value("name") == "size" })?.value("value")) ?? [400, 400]
+                        let fill = AlightMotionXMLImporter.color(node.child("fillColor")?.value("value") ?? "#FFFFFFFF", fallback: "#FFFFFF")
+                        let shapeKind = AlightMotionXMLImporter.shapeKindForAM(node.value("s"))
+                        let size = AlightMotionXMLImporter.vector(node.children.first(where: { $0.name == "property" && $0.value("name") == "size" })?.value("value")) ?? [400, 400]
                         let shape = TimelineShape(kind: shapeKind, width: size[0], height: size[1], fillHex: fill)
                         layer = TimelineLayer(id: layerID, name: label, trackIndex: track, source: .shape,
                             shape: shape, transform: transform, startFrame: start, durationFrames: durationFrames,
-                            effects: effects, blendMode: blendMode(node.value("blending")))
+                            effects: effects, blendMode: AlightMotionXMLImporter.blendMode(node.value("blending")))
                     }
                 case "text":
                     let text = node.child("content")?.text.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                     let font = node.value("font")
                     let fontName = URLComponents(string: font)?.queryItems?.first(where: { $0.name == "name" })?.value
                     let style = TimelineTextStyle(
-                        fontSize: number(node.value("size"), fallback: 72),
+                        fontSize: AlightMotionXMLImporter.number(node.value("size"), fallback: 72),
                         fontFamilyName: fontName ?? (font.isEmpty ? nil : font),
-                        colorHex: color(node.child("fillColor")?.value("value") ?? "#FFFFFFFF", fallback: "#FFFFFF"),
+                        colorHex: AlightMotionXMLImporter.color(node.child("fillColor")?.value("value") ?? "#FFFFFFFF", fallback: "#FFFFFF"),
                         isBold: font.localizedCaseInsensitiveContains("bold"),
                         isItalic: font.localizedCaseInsensitiveContains("italic"),
-                        alignment: textAlignment(node.value("align"))
+                        alignment: AlightMotionXMLImporter.textAlignment(node.value("align"))
                     )
                     layer = TimelineLayer(id: layerID, name: label.isEmpty ? String(text.prefix(40)) : label,
                         trackIndex: track, source: .text, text: text, transform: transform,
@@ -261,7 +261,7 @@ enum AlightMotionXMLImporter {
             }
             let composition = TimelineComposition(id: id, name: name, width: sceneWidth, height: sceneHeight,
                 frameRate: sceneFPS, durationFrames: duration, layers: layers)
-            if id != compositionIDsBySourceID.values.first(where: { $0 == id }) {
+            if compositionIDsBySourceID.values.contains(id) {
                 nestedCompositions.append(composition)
             }
             return composition
@@ -346,7 +346,7 @@ enum AlightMotionXMLImporter {
         }
     }
 
-    private static func frame(milliseconds: Double, fps: Int) -> Int {
+    private static func AlightMotionXMLImporter.frame(milliseconds: Double, fps: Int) -> Int {
         let value = milliseconds / 1_000 * Double(fps)
         guard value.isFinite, value >= 0, value < Double(Int.max) else { return 0 }
         return Int(value.rounded())
