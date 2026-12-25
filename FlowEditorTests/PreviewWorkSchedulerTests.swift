@@ -1,0 +1,114 @@
+import XCTest
+@testable import FlowEditor
+
+@MainActor
+final class PreviewWorkSchedulerTests: XCTestCase {
+    func testPlaybackProducerProducesSequentialRanges() throws {
+        let producer = PreviewPlaybackProducer()
+        let id = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+        let first = try XCTUnwrap(producer.nextRange(
+            compositionID: id,
+            revision: 2,
+            playheadFrame: 100,
+            durationFrames: 1_000,
+            maximumFrameCount: 24,
+            loopEnabled: true
+        ))
+        XCTAssertEqual(first, 100..<124)
+    }
+
+    func testPlaybackProducerResynchronizesWhenPlayheadMovesPastProducer() throws {
+        let id = UUID()
+        let producer = PreviewPlaybackProducer()
+        _ = producer.nextRange(
+            compositionID: id,
+            revision: 1,
+            playheadFrame: 0,
+            durationFrames: 1_000,
+            maximumFrameCount: 20,
+            loopEnabled: true
+        )
+        let next = try XCTUnwrap(producer.nextRange(
+            compositionID: id,
+            revision: 1,
+            playheadFrame: 80,
+            durationFrames: 1_000,
+            maximumFrameCount: 20,
+            loopEnabled: true
+        ))
+        XCTAssertEqual(next, 80..<100)
+    }
+
+    func testPlaybackProducerWrapsOnlyWhenLoopEnabled() throws {
+        let id = UUID()
+        let producer = PreviewPlaybackProducer()
+        _ = producer.nextRange(
+            compositionID: id,
+            revision: 1,
+            playheadFrame: 90,
+            durationFrames: 100,
+            maximumFrameCount: 20,
+            loopEnabled: true
+        )
+        let wrapped = try XCTUnwrap(producer.nextRange(
+            compositionID: id,
+            revision: 1,
+            playheadFrame: 95,
+            durationFrames: 100,
+            maximumFrameCount: 20,
+            loopEnabled: true
+        ))
+        XCTAssertEqual(wrapped, 0..<20)
+
+        producer.reset()
+        _ = producer.nextRange(
+            compositionID: id,
+            revision: 1,
+            playheadFrame: 90,
+            durationFrames: 100,
+            maximumFrameCount: 20,
+            loopEnabled: false
+        )
+        XCTAssertNil(producer.nextRange(
+            compositionID: id,
+            revision: 1,
+            playheadFrame: 95,
+            durationFrames: 100,
+            maximumFrameCount: 20,
+            loopEnabled: false
+        ))
+    }
+
+    func testIdleFillerStartsAtPlayheadThenWraps() {
+        let filler = PreviewIdleCacheFiller()
+        XCTAssertEqual(
+            filler.ranges(startingAt: 75, durationFrames: 100, chunkSize: 10),
+            [75..<85, 85..<95, 95..<100, 0..<10, 10..<20, 20..<30, 30..<40, 40..<50, 50..<60, 60..<70, 70..<75]
+        )
+    }
+
+    func testIdleFillerPausesForThermalAndLowPowerConditions() {
+        let filler = PreviewIdleCacheFiller()
+        XCTAssertFalse(filler.canFill(
+            isPlaying: false,
+            isExporting: false,
+            sceneIsActive: true,
+            thermalState: .serious,
+            isLowPowerModeEnabled: false
+        ))
+        XCTAssertFalse(filler.canFill(
+            isPlaying: false,
+            isExporting: false,
+            sceneIsActive: true,
+            thermalState: .nominal,
+            isLowPowerModeEnabled: true
+        ))
+        XCTAssertTrue(filler.canFill(
+            isPlaying: false,
+            isExporting: false,
+            sceneIsActive: true,
+            thermalState: .nominal,
+            isLowPowerModeEnabled: false
+        ))
+    }
+}
