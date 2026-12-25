@@ -365,14 +365,20 @@ final class PreviewFrameCache: ObservableObject {
         let normalizedFrame = max(frame, 0)
         let variant = normalizedCacheVariant(cacheVariant)
         let key = precompositionKey(projectID, compositionID, revision, normalizedFrame, variant: variant)
-        if memory[key] != nil || pixelBuffers[key] != nil { return true }
+        if memory[key] != nil || pixelBuffers[key] != nil {
+            PreviewPerformanceMetrics.shared.recordCacheHit()
+            return true
+        }
         guard isDiskCacheEnabled,
               let directory = precompositionDirectory(
                 projectID: projectID,
                 compositionID: compositionID,
                 revision: revision,
                 cacheVariant: variant
-              ) else { return false }
+              ) else {
+            PreviewPerformanceMetrics.shared.recordCacheMiss()
+            return false
+        }
         let indexKey = PrecompositionIndexKey(
             projectID: projectID,
             compositionID: compositionID,
@@ -398,6 +404,7 @@ final class PreviewFrameCache: ObservableObject {
             diskIndexedPrecompositionKeys.insert(indexKey)
         }
         guard precompositionDiskFrameIndex[indexKey]?.contains(normalizedFrame) == true else {
+            PreviewPerformanceMetrics.shared.recordCacheMiss()
             return false
         }
         let url = directory.appendingPathComponent("\(normalizedFrame).jpg")
@@ -406,8 +413,10 @@ final class PreviewFrameCache: ObservableObject {
             if memory[key] == nil && pixelBuffers[key] == nil {
                 precompositionFrameIndex[indexKey]?.removeAll { $0 == normalizedFrame }
             }
+            PreviewPerformanceMetrics.shared.recordCacheMiss()
             return false
         }
+        PreviewPerformanceMetrics.shared.recordCacheHit(disk: true)
         return true
     }
 
