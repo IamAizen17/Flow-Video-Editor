@@ -10,6 +10,7 @@ struct TimelineKeyframeLaneView: View {
     @Binding var selectedKeyframeProperty: String
     let onSeek: (Double) -> Void
     let onSelect: (TimelineKeyframe) -> Void
+    let onOpenGraphEditor: (String, Set<UUID>) -> Void
 
     private var orderedProperties: [String] {
         TimelineKeyframeLaneLayout.orderedProperties(in: keyframes)
@@ -80,6 +81,21 @@ struct TimelineKeyframeLaneView: View {
             }
             .buttonStyle(FlowEditorControlButtonStyle())
             .accessibilityLabel("\(property) property lane")
+
+            Button {
+                selectedKeyframeProperty = property
+                selectedKeyframeIDs = Set(propertyKeyframes.map(\.id))
+                onOpenGraphEditor(property, Set(propertyKeyframes.map(\.id)))
+            } label: {
+                Image(systemName: "chart.xyaxis.line")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(isCurrentProperty ? FlowTheme.accent : FlowTheme.secondaryText)
+                    .frame(width: 24, height: 22)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(FlowEditorControlButtonStyle())
+            .accessibilityLabel("Open Easing Curve for \(property)")
+            .accessibilityIdentifier("editor.timeline.graph.\(property)")
 
             ZStack(alignment: .leading) {
                 Rectangle()
