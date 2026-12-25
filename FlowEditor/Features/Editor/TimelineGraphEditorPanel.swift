@@ -34,6 +34,7 @@ struct TimelineGraphEditorPanel: View {
     @State private var activeHandle: Handle?
     @State private var curveZoom = 1.0
     @State private var curvePan = 0.0
+    @State private var curvePanY = 0.0
     @State private var pinchStartZoom = 1.0
     @State private var isPinching = false
 
@@ -333,10 +334,17 @@ struct TimelineGraphEditorPanel: View {
                 DragGesture(minimumDistance: 12)
                     .onChanged { value in
                         guard activeHandle == nil else { return }
-                        curvePan = min(max(curvePan + Double(value.translation.width - (dragTranslationX ?? value.translation.width)) / max(Double(plot.width), 1), -0.8), 0.8)
+                        let deltaX = value.translation.width - (dragTranslationX ?? value.translation.width)
+                        let deltaY = value.translation.height - (dragTranslationY ?? value.translation.height)
+                        curvePan = min(max(curvePan + Double(deltaX) / max(Double(plot.width), 1), -0.8), 0.8)
+                        curvePanY = min(max(curvePanY - Double(deltaY) / max(Double(plot.height), 1), -0.8), 0.8)
                         dragTranslationX = value.translation.width
+                        dragTranslationY = value.translation.height
                     }
-                    .onEnded { _ in dragTranslationX = nil }
+                    .onEnded { _ in
+                        dragTranslationX = nil
+                        dragTranslationY = nil
+                    }
             )
             .simultaneousGesture(
                 MagnificationGesture()
@@ -360,6 +368,7 @@ struct TimelineGraphEditorPanel: View {
     }
 
     @State private var dragTranslationX: CGFloat?
+    @State private var dragTranslationY: CGFloat?
 
     private var presetBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -411,6 +420,7 @@ struct TimelineGraphEditorPanel: View {
             Button {
                 curveZoom = 1
                 curvePan = 0
+                curvePanY = 0
             } label: {
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
                     .font(.system(size: 11, weight: .semibold))
@@ -486,18 +496,22 @@ struct TimelineGraphEditorPanel: View {
         let displayX = (x - 0.5) * zoom + 0.5 + curvePan
         let lowY = allowOvershoot ? -0.5 : 0.0
         let highY = allowOvershoot ? 1.5 : 1.0
+        let normalizedY = (y - lowY) / (highY - lowY)
+        let displayY = (normalizedY - 0.5) * zoom + 0.5 + curvePanY
         return CGPoint(
             x: rect.minX + CGFloat(displayX) * rect.width,
-            y: rect.maxY - CGFloat((y - lowY) / (highY - lowY)) * rect.height
+            y: rect.maxY - CGFloat(displayY) * rect.height
         )
     }
 
     private func curveCoordinates(_ point: CGPoint, in rect: CGRect) -> (x: Double, y: Double) {
         let displayX = Double((point.x - rect.minX) / max(rect.width, 1))
         let x = (displayX - 0.5 - curvePan) / curveZoom + 0.5
+        let displayY = 1 - Double((point.y - rect.minY) / max(rect.height, 1))
+        let normalizedY = (displayY - 0.5 - curvePanY) / curveZoom + 0.5
         let lowY = allowOvershoot ? -0.5 : 0.0
         let highY = allowOvershoot ? 1.5 : 1.0
-        let y = highY - Double((point.y - rect.minY) / max(rect.height, 1)) * (highY - lowY)
+        let y = lowY + normalizedY * (highY - lowY)
         return (
             min(max(x, 0.001), 0.999),
             min(max(y, lowY), highY)
