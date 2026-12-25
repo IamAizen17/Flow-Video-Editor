@@ -29,6 +29,7 @@ struct TimelineGraphEditorPanel: View {
     @State private var copiedCurve: (start: TimelineKeyframe, end: TimelineKeyframe)?
     @State private var dragSnapshot: [TimelineKeyframe]?
     @State private var activeHandle: Handle?
+    @State private var gestureArbiter = TimelineInteractionController()
     @State private var curveZoom = 1.0
     @State private var curvePan = 0.0
     @State private var curvePanY = 0.0
@@ -327,7 +328,10 @@ struct TimelineGraphEditorPanel: View {
             .gesture(
                 DragGesture(minimumDistance: 12)
                     .onChanged { value in
-                        guard activeHandle == nil else { return }
+                        if gestureArbiter.owner == nil {
+                            _ = gestureArbiter.begin(.viewportPan)
+                        }
+                        guard gestureArbiter.owner == .viewportPan else { return }
                         let deltaX = value.translation.width - (dragTranslationX ?? value.translation.width)
                         let deltaY = value.translation.height - (dragTranslationY ?? value.translation.height)
                         curvePan = min(max(curvePan + Double(deltaX) / max(Double(plot.width), 1), -0.8), 0.8)
@@ -336,6 +340,7 @@ struct TimelineGraphEditorPanel: View {
                         dragTranslationY = value.translation.height
                     }
                     .onEnded { _ in
+                        _ = gestureArbiter.commit(.viewportPan)
                         dragTranslationX = nil
                         dragTranslationY = nil
                     }
@@ -343,6 +348,10 @@ struct TimelineGraphEditorPanel: View {
             .simultaneousGesture(
                 MagnificationGesture()
                     .onChanged { value in
+                        if gestureArbiter.owner == nil {
+                            _ = gestureArbiter.begin(.pinchZoom)
+                        }
+                        guard gestureArbiter.owner == .pinchZoom else { return }
                         if !isPinching {
                             pinchStartZoom = curveZoom
                             isPinching = true
@@ -350,6 +359,9 @@ struct TimelineGraphEditorPanel: View {
                         curveZoom = min(max(pinchStartZoom * value, 1), 3.5)
                     }
                     .onEnded { _ in
+                        if gestureArbiter.owner == .pinchZoom {
+                            _ = gestureArbiter.commit(.pinchZoom)
+                        }
                         isPinching = false
                         curvePan = min(max(curvePan, -0.5), 0.5)
                     }
@@ -568,6 +580,7 @@ struct TimelineGraphEditorPanel: View {
                 DragGesture(minimumDistance: 0, coordinateSpace: .named("easingCurve"))
                     .onChanged { value in
                         if activeHandle == nil { beginHandleDrag(label == "OUT" ? .outgoing : .incoming) }
+                        guard activeHandle != nil else { return }
                         onChange(value.location)
                     }
                     .onEnded { _ in finishHandleDrag() }
@@ -672,14 +685,14 @@ struct TimelineGraphEditorPanel: View {
     }
 
     private func beginHandleDrag(_ handle: Handle) {
-        guard activeHandle == nil else { return }
+        guard activeHandle == nil, gestureArbiter.begin(.keyframeMove) else { return }
         activeHandle = handle
         dragSnapshot = keyframes
         onHistoryTransactionChanged(true)
     }
 
     private func finishHandleDrag() {
-        guard activeHandle != nil else { return }
+        guard activeHandle != nil, gestureArbiter.commit(.keyframeMove) else { return }
         activeHandle = nil
         dragSnapshot = nil
         onHistoryTransactionChanged(false)
@@ -694,6 +707,7 @@ struct TimelineGraphEditorPanel: View {
         }
         activeHandle = nil
         dragSnapshot = nil
+        _ = gestureArbiter.cancel(.keyframeMove)
         onHistoryTransactionChanged(false)
     }
 
