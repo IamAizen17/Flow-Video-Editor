@@ -3829,7 +3829,6 @@ struct EditorWorkspaceView: View {
         }
         commitExplicitTimelineTransaction(from: historySnapshot)
         store.save(project)
-        let newRevision = project.compositions.first(where: { $0.id == compositionID })?.revision ?? 0
         let parentID = activeCompositionID ?? project.rootCompositionID
         selectedAssetIDs = Set(project.compositions.first(where: { $0.id == parentID })?.layers.filter { $0.precompositionID == compositionID }.map(\.id) ?? [])
         selectedAssetID = primarySelectedAssetID
