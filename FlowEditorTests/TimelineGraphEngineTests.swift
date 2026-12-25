@@ -1077,4 +1077,11 @@ final class TimelineGraphEngineTests: XCTestCase {
         }
     }
 
+
+    func testOvershootPresetsRetainTheirEngineDefinedOutput() {
+        XCTAssertGreaterThan(TimelineGraphEngine.easingValue(.back, progress: 0.7), 1)
+        XCTAssertGreaterThan(TimelineGraphEngine.easingValue(.elastic, progress: 0.2), 1)
+        XCTAssertGreaterThan(TimelineGraphEngine.easingValue(.spring, progress: 0.3), 1)
+    }
+
 }
