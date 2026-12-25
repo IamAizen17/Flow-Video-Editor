@@ -125,7 +125,8 @@ struct TimelineGraphEditorPanel: View {
     }
 
     private var selectedSegmentIndex: Int {
-        segments.firstIndex(where: { $0.id == selectedSegment?.id }) ?? 0
+        guard let selectedSegment else { return 0 }
+        return segments.firstIndex(where: { $0.id == selectedSegment.id }) ?? 0
     }
 
     private func segmentStartID(for property: String) -> UUID? {
