@@ -2,13 +2,13 @@
 
 ## Current scope
 
-The editor currently exposes one graph surface: **Easing Curve**. Value Graph and Speed Graph are intentionally deferred. The graph editor is a contextual mode inside the existing Move & Transform panel. It is not a modal sheet and must not take over the screen. Its width and height are inherited from the Move & Transform panel host.
+The editor currently exposes one graph surface: **Easing Curve**. Value Graph and Speed Graph are intentionally deferred. The graph editor is a contextual mode inside the existing Move & Transform panel, and the standalone workspace Graph Editor uses the same panel dimensions. Neither entry point is a modal sheet or may take over the screen. Both inherit the Move & Transform panel width and height.
 
 The graph is tied to the active property track and one adjacent keyframe interval. The plot uses normalized interval time on X and normalized interpolation progress on Y. Selecting another segment changes the interval being edited without changing the layer's keyframe data model.
 
 ## Interaction model
 
-- The header identifies the Easing Curve surface and active property. Back and Done return to Move & Transform; both commit stable curve edits first.
+- The header identifies the Easing Curve surface and active property. Back and Done return to the host (Move & Transform or the editor workspace); both commit stable curve edits first.
 - Property selection is available when the layer contains multiple animated properties.
 - Vector properties expose per-dimension curves unless the property uses a shared spatial path. Spatial position paths use one shared progress curve for the full vector.
 - Previous/next segment controls navigate adjacent keyframe intervals and seek the composition playhead to the selected interval.
@@ -44,6 +44,6 @@ Copy stores the source interval's start and end keyframe easing metadata. Paste 
 
 ## Verification
 
-Unit coverage checks deterministic preset samples, custom scalar tangent serialization and evaluation, shared spatial progress serialization and evaluation, curve clipboard mutation, gesture ownership and cancellation rollback. The editor workspace UI test opens Easing Curve from Move & Transform, adds a second keyframe, applies an engine preset, returns to Move & Transform, and checks that the graph surface has the same dimensions as the parent panel rather than full-screen dimensions.
+Unit coverage checks deterministic preset samples, custom scalar tangent serialization and evaluation, shared spatial progress serialization and evaluation, curve clipboard mutation, gesture ownership and cancellation rollback. The editor workspace UI test opens Easing Curve from Move & Transform, adds a second keyframe, applies an engine preset, returns to Move & Transform, and checks that both graph entry points have the same dimensions as the Move & Transform panel rather than full-screen dimensions.
 
 The final acceptance gate requires a successful iOS Simulator build/test run and visual inspection of the compact-panel screenshot on the supported phone simulator.
