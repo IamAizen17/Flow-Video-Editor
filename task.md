@@ -42,6 +42,65 @@
 
 A priority closes only when its completion gate is satisfied. A passing compile alone does not close a UI or interaction task.
 
+## Preview pipeline stabilization gate (blocks P4)
+
+> **Status:** Audit completed against `efe95ac12529f7cfbbc13cbf89a5af691cf48190`. Implementation and verification have not started. P4 must remain blocked until this gate is closed. Findings disproved by source inspection must not be implemented as assumed defects: the rotated-reader path already applies `preferredTransform`, and effect package passes already batch into one command buffer with one wait per chain.
+
+### PP.1 Instrumentation and baseline
+
+- [ ] **FLOW-PP-001** Add cache-tier hit/miss, producer lead, render duration, dropped-frame, cache-byte, budget, thermal, process-memory, and decoder-session metrics.
+- [ ] **FLOW-PP-002** Add signposts for cache lookup, decode, produce, composite, present, and idle fill with composition/frame identity.
+- [ ] **FLOW-PP-003** Add cache-removal reason counters and a debug HUD toggle.
+- [ ] **FLOW-PP-004** Capture cold-cache, warm-cache, playback, idle-fill, scrub, export, and memory-pressure baselines.
+
+### PP.2 Cache and memory budget
+
+- [ ] **FLOW-PP-005** Replace count-limited decoded-image storage with typed `FrameKey` identity and explicit byte accounting.
+- [ ] **FLOW-PP-006** Remove retention-window pruning from ordinary pre-render and scrub paths; retain frames until budget or explicit dirty-range eviction.
+- [ ] **FLOW-PP-007** Introduce one `PreviewMemoryBudget` owner based on physical RAM/device class, with emergency headroom and timed recovery.
+- [ ] **FLOW-PP-008** Replace memory-warning full clears with ordered tier eviction; preserve disk-backed and unaffected entries.
+- [ ] **FLOW-PP-009** Add metadata-only `contains`, O(1) coverage snapshots, bounded disk storage, and LRU segment eviction.
+- [ ] **FLOW-PP-010** Make export park/release cache memory and restore the cache budget without losing reusable disk-backed frames.
+- [ ] **FLOW-PP-011** Remove hot-path regex/string-key construction and stale NSCache accounting/index entries.
+
+### PP.3 Decoder and playback producer
+
+- [ ] **FLOW-PP-012** Keep sequential decoding for rotated media and add regression tests proving transform correctness; do not add a generator fallback for orientation alone.
+- [ ] **FLOW-PP-013** Move source-time mapping to presentation timestamps and rational timebase handling, including 29.97 fps and VFR.
+- [ ] **FLOW-PP-014** Add one strictly sequential look-ahead playback producer and make display a passive cache consumer.
+- [ ] **FLOW-PP-015** Cache foreground frames rendered during playback in the hot tier; persist to warm/disk tiers only under the defined policy.
+- [ ] **FLOW-PP-016** Add pre-roll, producer resynchronization, loop reuse, frame dropping and adaptive quality independent of cache identity.
+- [ ] **FLOW-PP-017** Add `PreviewIdleCacheFiller` with a 350 ms idle delay, playhead-to-end then wrap ordering, cancellation/pause conditions, and no scrub pruning.
+- [ ] **FLOW-PP-018** Verify decoder-session arbitration under concurrent scrub, playback and idle-fill workloads; serialize access to each sequential reader.
+
+### PP.4 Compositor and render path
+
+- [ ] **FLOW-PP-019** Return and cache IOSurface-backed pixel buffers through preview composition; remove UIImage/CGImage round trips from the preview hot path.
+- [ ] **FLOW-PP-020** Fetch independent layer source frames concurrently, then composite in deterministic layer order.
+- [ ] **FLOW-PP-021** Move shape/text rasterization off the main actor, use content fingerprints, and rasterize tight bounds where visual semantics allow.
+- [ ] **FLOW-PP-022** Audit effect-chain command-buffer boundaries and color-space handling with GPU captures; preserve the existing one-wait-per-package-chain batching unless measurements identify a real boundary cost.
+- [ ] **FLOW-PP-023** Share CIContext and decoder ownership where safe; account decoder, raster and Metal allocations in the single budget.
+
+### PP.5 Dirty-range invalidation and acceptance
+
+- [ ] **FLOW-PP-024** Add per-layer content fingerprints and dirty intervals, including affected higher compositing layers and nested composition parents.
+- [ ] **FLOW-PP-025** Make cache variants stable across Auto preview-quality changes; invalidate only affected frame ranges after edits.
+- [ ] **FLOW-PP-026** Add unit tests for budgets, interval coverage, metadata contains, dirty-range eviction, cache persistence, pressure recovery, export restoration and producer sequencing.
+- [ ] **FLOW-PP-027** Add UI/performance tests for idle fill, cached playback, cold playback, scrubbing and cache coverage.
+- [ ] **FLOW-PP-028** Validate on iPhone 12 and iPhone 15 Pro with Instruments, thermal states, memory warnings and jetsam monitoring.
+
+### Preview pipeline completion gate
+
+- [ ] Idle caching fills at least 30 seconds at 540p without pruning on scrub.
+- [ ] Cached playback runs for 60 seconds with zero dropped frames in the measured cached range.
+- [ ] Cold playback never blocks the UI; producer lead and dropped frames are measured.
+- [ ] Playback-rendered frames are reused on the second loop.
+- [ ] Memory warnings do not empty all cache tiers; filling resumes after recovery.
+- [ ] Auto quality changes do not invalidate cache entries.
+- [ ] Export output and performance remain unchanged.
+- [ ] iPhone 12 and iPhone 15 Pro acceptance measurements are attached and reviewed.
+
+
 ---
 
 # P0 - Workspace foundation and layout
