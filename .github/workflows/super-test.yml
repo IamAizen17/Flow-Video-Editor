@@ -37,7 +37,10 @@ jobs:
             jq -r --arg current "$CURRENT_RUN_ID" --arg current_sha "$CURRENT_SHA" '
               .workflow_runs[]
               | select(
-                  .name == "Test Run"
+                  (
+                    .name == "Test Run"
+                    or (.name == "Build iOS IPA" and .head_sha != $current_sha)
+                  )
                   and (.status == "queued" or .status == "in_progress")
                   and ((.id | tostring) != $current)
                 )
@@ -57,7 +60,7 @@ jobs:
             fi
           done
 
-          echo "Processed ${#run_ids[@]} stale queued/running test or IPA-build workflow(s)."
+          echo "Processed ${#run_ids[@]} stale queued/running test and old IPA-build workflow(s)."
 
       - name: Dispatch exactly one full simulator and engine test suite
         env:
