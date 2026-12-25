@@ -228,7 +228,7 @@ struct LayerTransformPanel: View {
     private var graphEditor: some View {
         TimelineGraphEditorPanel(
             keyframes: $keyframes,
-            currentFrame: currentFrame,
+            currentFrame: TimelineKeyframeEditing.compositionFrame(localFrame: currentFrame, layerStartFrame: layerStartFrame),
             frameRate: frameRate,
             initialProperty: activeProperty,
             viewport: $viewport,
