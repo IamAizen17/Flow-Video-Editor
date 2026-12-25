@@ -2390,6 +2390,14 @@ struct EditorWorkspaceView: View {
             onTrimClip: trimTimelineClip,
             onReorderLayer: reorderTimelineLayer,
             onEditLayerKeyframes: updateTimelineLayerKeyframes,
+            onOpenGraphEditor: { property, ids in
+                guard selectedTimelineLayer != nil else { return }
+                closePropertyPanels()
+                selectedTimelineKeyframeProperty = property
+                selectedTimelineKeyframeIDs = ids
+                beginGraphKeyframeEdit()
+                showingGraphEditor = true
+            },
             onBeginEditTransaction: beginTimelineHistoryTransaction,
             onCommitEditTransaction: commitPendingHistoryTransaction,
             onCancelEditTransaction: cancelPendingHistoryTransaction
