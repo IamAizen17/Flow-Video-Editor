@@ -50,7 +50,7 @@ final class PreviewPerformanceMetrics: ObservableObject {
 
     func updateCacheBytes(_ bytes: Int) {
         previewCacheBytes = max(bytes, 0)
-        cacheBytes = previewCacheBytes + decodedFrameBytes
+        cacheBytes = previewCacheBytes + decodedFrameBytes + decoderRingBytes
     }
 
     func updateDecodedFrameBytes(_ bytes: Int) {
@@ -68,6 +68,7 @@ final class PreviewPerformanceMetrics: ObservableObject {
 
     func updateDecoderRingBytes(_ bytes: Int) {
         decoderRingBytes = max(bytes, 0)
+        cacheBytes = previewCacheBytes + decodedFrameBytes + decoderRingBytes
     }
 
     func updateProcessMemory(_ bytes: Int) {
