@@ -70,10 +70,22 @@ struct TimelineGraphEditorPanel: View {
         self._viewport = viewport
         self._keyframes = State(initialValue: sorted)
         self._selectedProperty = State(initialValue: property)
-        let selectedID = sorted.first(where: {
-            $0.property == property && initialSelectedKeyframeIDs.contains($0.id)
-        })?.id
-        self._selectedSegmentID = State(initialValue: selectedID ?? sorted.first(where: { $0.property == property })?.id)
+        let points = sorted.filter { $0.property == property }
+        let selectedKey = points.first(where: { initialSelectedKeyframeIDs.contains($0.id) })
+        let localFrame = viewport.wrappedValue.isConfigured
+            ? TimelineKeyframeEditing.localFrame(
+                compositionFrame: viewport.wrappedValue.playheadFrame,
+                layerStartFrame: max(layerStartFrame, 0)
+            )
+            : max(currentFrame - max(layerStartFrame, 0), 0)
+        let containingIndex = points.lastIndex(where: { $0.frame <= localFrame }) ?? 0
+        let currentSegmentIndex = min(containingIndex, max(points.count - 2, 0))
+        let currentSegmentID = points.indices.contains(currentSegmentIndex) ? points[currentSegmentIndex].id : nil
+        let selectedSegmentIndex = selectedKey.flatMap { key in
+            points.firstIndex(where: { $0.id == key.id })
+        }.map { min($0, max(points.count - 2, 0)) }
+        let selectedSegment = selectedSegmentIndex.flatMap { points.indices.contains($0) ? points[$0].id : nil }
+        self._selectedSegmentID = State(initialValue: selectedSegment ?? currentSegmentID)
     }
 
     private var propertyKeyframes: [TimelineKeyframe] {
@@ -340,6 +352,7 @@ struct TimelineGraphEditorPanel: View {
                         curvePan = min(max(curvePan, -0.5), 0.5)
                     }
             )
+.clipped()
             .coordinateSpace(name: "easingCurve")
         }
         .padding(.horizontal, 8)
@@ -702,26 +715,29 @@ struct TimelineGraphEditorPanel: View {
     private func addKeyframeAtPlayhead() {
         guard !selectedProperty.isEmpty else { return }
         let fallback = propertyKeyframes.first?.values ?? [0]
+        let targetFrame = propertyKeyframes.count == 1 && propertyKeyframes.first?.frame == currentLocalFrame
+            ? currentLocalFrame + 1
+            : currentLocalFrame
         onHistoryTransactionChanged(true)
         keyframes = TimelineGraphEngine.addKeyframe(
             keyframes,
             property: selectedProperty,
-            frame: currentLocalFrame,
+            frame: targetFrame,
             value: TimelineKeyframeValue(property: selectedProperty, components: TimelineGraphEngine.evaluate(
                 keyframes: keyframes,
                 property: selectedProperty,
-                at: Double(currentLocalFrame),
+                at: Double(targetFrame),
                 fallback: fallback
             )),
             interpolation: .easeInOut
         )
         let points = propertyKeyframes
-        if let index = points.firstIndex(where: { $0.frame == currentLocalFrame }), index > 0 {
+        if let index = points.firstIndex(where: { $0.frame == targetFrame }), index > 0 {
             selectedSegmentID = points[index - 1].id
         } else {
             selectedSegmentID = segments.first?.id
         }
-        onSeekFrame?(TimelineKeyframeEditing.compositionFrame(localFrame: currentLocalFrame, layerStartFrame: layerStartFrame))
+        onSeekFrame?(TimelineKeyframeEditing.compositionFrame(localFrame: targetFrame, layerStartFrame: layerStartFrame))
         onPreviewChange(keyframes)
         onHistoryTransactionChanged(false)
     }
