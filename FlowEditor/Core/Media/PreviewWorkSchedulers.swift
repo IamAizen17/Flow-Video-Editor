@@ -1,0 +1,91 @@
+import Foundation
+
+@MainActor
+final class PreviewPlaybackProducer {
+    private var compositionID: UUID?
+    private var revision: Int?
+    private var nextFrame: Int?
+
+    func reset() {
+        compositionID = nil
+        revision = nil
+        nextFrame = nil
+        PreviewPerformanceMetrics.shared.updateProducerLead(0)
+    }
+
+    func nextRange(
+        compositionID: UUID,
+        revision: Int,
+        playheadFrame: Int,
+        durationFrames: Int,
+        maximumFrameCount: Int
+    ) -> Range<Int>? {
+        guard durationFrames > 0 else {
+            reset()
+            return nil
+        }
+        let playhead = min(max(playheadFrame, 0), durationFrames - 1)
+        let maximumCount = max(maximumFrameCount, 1)
+        if self.compositionID != compositionID || self.revision != revision {
+            self.compositionID = compositionID
+            self.revision = revision
+            nextFrame = playhead
+        }
+        var start = nextFrame ?? playhead
+        let maximumLag = max(maximumCount * 2, 12)
+        if start < playhead || start - playhead > maximumLag {
+            start = playhead
+        }
+        if start >= durationFrames {
+            start = 0
+        }
+        let end = min(start + maximumCount, durationFrames)
+        nextFrame = end
+        PreviewPerformanceMetrics.shared.updateProducerLead(max(end - playhead, 0))
+        return start..<end
+    }
+}
+
+@MainActor
+final class PreviewIdleCacheFiller {
+    static let startDelayNanoseconds: UInt64 = 350_000_000
+
+    func canFill(
+        isPlaying: Bool,
+        isExporting: Bool,
+        sceneIsActive: Bool,
+        thermalState: ProcessInfo.ThermalState,
+        isLowPowerModeEnabled: Bool
+    ) -> Bool {
+        !isPlaying &&
+        !isExporting &&
+        sceneIsActive &&
+        !isLowPowerModeEnabled &&
+        thermalState != .serious &&
+        thermalState != .critical
+    }
+
+    func ranges(
+        startingAt frame: Int,
+        durationFrames: Int,
+        chunkSize: Int
+    ) -> [Range<Int>] {
+        guard durationFrames > 0 else { return [] }
+        let start = min(max(frame, 0), durationFrames - 1)
+        let size = max(chunkSize, 1)
+        var ranges: [Range<Int>] = []
+        var cursor = start
+        while cursor < durationFrames {
+            let end = min(cursor + size, durationFrames)
+            ranges.append(cursor..<end)
+            cursor = end
+        }
+        cursor = 0
+        while cursor < start {
+            let end = min(cursor + size, start)
+            ranges.append(cursor..<end)
+            cursor = end
+        }
+        return ranges
+    }
+}
