@@ -290,10 +290,21 @@ extension TimelineFrameCompositor {
                 renderSize: renderSize
             )
         }
-        if let cachedImage {
+        if let cachedImage, let cachedCIImage = CIImage(image: cachedImage) {
             os_signpost(.event, log: Self.performanceLog, name: "PreviewVideoDecodeImageCacheHit",
                         "frame=%d media=%{public}@", sourceFrame, mediaID.uuidString as NSString)
-            return CIImage(image: cachedImage)
+            if let pixelBuffer = await previewPixelBuffer(from: cachedCIImage) {
+                await cache.cacheMediaPixelBuffer(
+                    pixelBuffer.pixelBuffer,
+                    preferredTransform: .identity,
+                    projectID: projectID,
+                    mediaID: mediaID,
+                    sourceFrame: sourceFrame,
+                    renderSize: renderSize
+                )
+                return CIImage(cvPixelBuffer: pixelBuffer.pixelBuffer)
+            }
+            return cachedCIImage
         }
 
         guard requestCoordinator.isCurrent(requestID), !Task.isCancelled else { return nil }
@@ -360,7 +371,19 @@ extension TimelineFrameCompositor {
             renderSize: renderSize,
             persistToDisk: !isRealTimePlayback
         )
-        return CIImage(image: fallback)
+        guard let fallbackCIImage = CIImage(image: fallback) else { return nil }
+        if let pixelBuffer = await previewPixelBuffer(from: fallbackCIImage) {
+            await cache.cacheMediaPixelBuffer(
+                pixelBuffer.pixelBuffer,
+                preferredTransform: .identity,
+                projectID: projectID,
+                mediaID: mediaID,
+                sourceFrame: sourceFrame,
+                renderSize: renderSize
+            )
+            return CIImage(cvPixelBuffer: pixelBuffer.pixelBuffer)
+        }
+        return fallbackCIImage
     }
 
     private func ciImage(from decoded: PreviewDecodedFrame, maximumSize: CGSize) -> CIImage? {
