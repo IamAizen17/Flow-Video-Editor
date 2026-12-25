@@ -190,7 +190,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 # P3 - Easing Curve Editor
 
-> **P3 implementation status:** The previous 2,034-line multi-mode Graph Editor was replaced with a dedicated Easing Curve editor. Easing Curve is the only graph surface in this phase; value and speed graphs are intentionally excluded. The editor is hosted inside the existing Move & Transform panel for the transform-rail entry point; the standalone workspace entry point uses the same panel dimensions. Neither entry point is full-screen. It binds directly to the layer's canonical keyframe array and edits the selected property segment, supports scalar/vector dimensions and shared spatial-path progress, constrained Bézier handles, engine-defined easing presets, curve clipboard operations, segment navigation, overshoot-aware handle bounds, arbitrated pan/pinch/fit controls, and preview/history callbacks. Implementation is complete and targeted unit/UI regression coverage has been added; execution and simulator verification are pending. Elastic Steps is not exposed because the current engine has no Elastic Steps evaluator.
+> **P3 implementation status:** The previous 2,034-line multi-mode Graph Editor was replaced with a dedicated Easing Curve editor. Easing Curve is the only graph surface in this phase; value and speed graphs are intentionally excluded. The editor is hosted inside the existing Move & Transform panel for the transform-rail entry point; the standalone workspace entry point uses the same panel dimensions. Neither entry point is full-screen. It binds directly to the layer's canonical keyframe array and edits the selected property segment, supports scalar/vector dimensions and shared spatial-path progress, constrained Bézier handles, engine-defined easing presets, curve clipboard operations, segment navigation, overshoot-aware handle bounds, arbitrated pan/pinch/fit controls, and preview/history callbacks. Core Easing Curve implementation and targeted regression coverage are in place; execution and simulator verification are pending. Every existing animated property lane now exposes a direct Easing Curve entry point. The remaining property-control audit must ensure every value-editable property can create and remove keyframes, not only properties that already have keyframes. Elastic Steps is not exposed because the current engine has no Elastic Steps evaluator.
 
 - [~] **FLOW-P3-001** Replace the legacy graph surface with a dedicated Easing Curve editor tied to the selected property channel.
 - [~] **FLOW-P3-002** Make Easing Curve the only graph mode in this phase; value and speed graphs are intentionally deferred.
@@ -202,6 +202,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - [~] **FLOW-P3-008** Implement curve pan, pinch zoom, fit/reset, segment navigation, and isolated handle dragging.
 - [~] **FLOW-P3-009** Preserve property/segment selection and shared curve viewport state while entering/leaving either Easing Curve entry point.
 - [~] **FLOW-P3-010** Add deterministic curve evaluation, serialization, gesture arbitration, and UI interaction tests; execution and simulator verification are pending.
+- [~] **FLOW-P3-011** Expose Easing Curve directly from every animated property lane, preserving that property's selected keyframes and routing edits through the shared layer keyframe model. Audit all editable property controls for consistent keyframe creation/removal, including properties that do not yet have a lane.
 
 ### P3 completion gate
 
@@ -315,6 +316,10 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 ---
 
 ### 2026-12-25 - P3 Easing Curve rebuild
+
+- Fixed the Swift syntax error in the Easing Curve header that caused Build iOS IPA #59 to stop during source validation before archive.
+- Added a per-property Easing Curve action to every existing animated property lane. The action selects that property's complete keyframe set and opens the same compact editor, using the shared layer-keyframe mutation path. Kept the property-lane label column at its existing 148-point total width by allocating 124 points to the label and 24 to the graph action.
+- Added FLOW-P3-011 to track the remaining cross-inspector audit for keyframe creation/removal on every value-editable property. Existing animated lanes are now directly graph-editable; the full property-control audit is not yet claimed complete.
 
 - Replaced the legacy multi-mode Graph Editor implementation with a purpose-built Easing Curve editor. Value and speed graphs are removed from the current UI by design.
 - Moved the transform-rail Easing Curve editor into the existing Move & Transform panel host. It now uses the same panel bounds instead of opening a full-screen sheet. The standalone workspace Graph Editor path also uses the exact Move & Transform panel height.
