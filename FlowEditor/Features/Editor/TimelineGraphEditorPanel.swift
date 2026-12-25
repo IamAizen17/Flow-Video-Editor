@@ -367,7 +367,7 @@ struct TimelineGraphEditorPanel: View {
     private var presetBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                ForEach(TimelineEasingPreset.allCases.filter { $0 != .custom }) { preset in
+                ForEach(TimelineEasingPreset.allCases) { preset in
                     Button { applyPreset(preset) } label: {
                         Text(preset.title)
                             .font(.system(size: 9, weight: .semibold))
