@@ -34,6 +34,8 @@ struct TimelineGraphEditorPanel: View {
     @State private var activeHandle: Handle?
     @State private var curveZoom = 1.0
     @State private var curvePan = 0.0
+    @State private var pinchStartZoom = 1.0
+    @State private var isPinching = false
 
     init(
         keyframes: [TimelineKeyframe],
@@ -150,7 +152,6 @@ struct TimelineGraphEditorPanel: View {
             publishSelection()
         }
         .onChange(of: selectedSegmentID) { _ in publishSelection() }
-        .onChange(of: keyframes) { updated in onPreviewChange(updated) }
         .onDisappear { cancelActiveDrag() }
     }
 
@@ -327,8 +328,17 @@ struct TimelineGraphEditorPanel: View {
             )
             .simultaneousGesture(
                 MagnificationGesture()
-                    .onChanged { value in curveZoom = min(max(value, 1), 3.5) }
-                    .onEnded { _ in curvePan = min(max(curvePan, -0.5), 0.5) }
+                    .onChanged { value in
+                        if !isPinching {
+                            pinchStartZoom = curveZoom
+                            isPinching = true
+                        }
+                        curveZoom = min(max(pinchStartZoom * value, 1), 3.5)
+                    }
+                    .onEnded { _ in
+                        isPinching = false
+                        curvePan = min(max(curvePan, -0.5), 0.5)
+                    }
             )
             .coordinateSpace(name: "easingCurve")
         }
@@ -606,6 +616,7 @@ struct TimelineGraphEditorPanel: View {
         keyframes[startIndex].isHold = false
         keyframes[startIndex].legacyInterpolation = nil
         selectedSegmentID = segment.start.id
+        onPreviewChange(keyframes)
     }
 
     private func beginHandleDrag(_ handle: Handle) {
@@ -637,6 +648,7 @@ struct TimelineGraphEditorPanel: View {
     private func applyPreset(_ preset: TimelineEasingPreset) {
         guard let segment = selectedSegment,
               let index = keyframes.firstIndex(where: { $0.id == segment.start.id }) else { return }
+        onHistoryTransactionChanged(true)
         var updated = keyframes[index]
         updated.easeInSpeed = []
         updated.easeInInfluence = []
@@ -658,11 +670,14 @@ struct TimelineGraphEditorPanel: View {
             keyframes[endIndex].spatialEaseInInfluence = nil
         }
         onPreviewChange(keyframes)
+        onHistoryTransactionChanged(false)
     }
 
     private func pasteCurve(toAll: Bool) {
         guard let copiedCurve else { return }
         let targetSegments = toAll ? segments : selectedSegment.map { [$0] } ?? []
+        guard !targetSegments.isEmpty else { return }
+        onHistoryTransactionChanged(true)
         for segment in targetSegments {
             guard let startIndex = keyframes.firstIndex(where: { $0.id == segment.start.id }),
                   let endIndex = keyframes.firstIndex(where: { $0.id == segment.end.id }) else { continue }
@@ -681,11 +696,13 @@ struct TimelineGraphEditorPanel: View {
             keyframes[endIndex].spatialEaseInInfluence = sourceEnd.spatialEaseInInfluence
         }
         onPreviewChange(keyframes)
+        onHistoryTransactionChanged(false)
     }
 
     private func addKeyframeAtPlayhead() {
         guard !selectedProperty.isEmpty else { return }
         let fallback = propertyKeyframes.first?.values ?? [0]
+        onHistoryTransactionChanged(true)
         keyframes = TimelineGraphEngine.addKeyframe(
             keyframes,
             property: selectedProperty,
@@ -706,6 +723,7 @@ struct TimelineGraphEditorPanel: View {
         }
         onSeekFrame?(TimelineKeyframeEditing.compositionFrame(localFrame: currentLocalFrame, layerStartFrame: layerStartFrame))
         onPreviewChange(keyframes)
+        onHistoryTransactionChanged(false)
     }
 
     private func selectSegment(offset: Int) {
