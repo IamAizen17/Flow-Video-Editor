@@ -505,6 +505,61 @@ final class PreviewFrameCache: ObservableObject {
         return frames[lower - 1]
     }
 
+    func invalidatePrecompositionFrames(
+        projectID: UUID,
+        compositionID: UUID,
+        revision: Int,
+        frames: Range<Int>,
+        cacheVariant: String = "default",
+        pruneDisk: Bool = true
+    ) async {
+        let lower = max(frames.lowerBound, 0)
+        let upper = max(frames.upperBound, lower)
+        guard lower < upper else { return }
+        let variant = normalizedCacheVariant(cacheVariant)
+        let staleKeys = precompositionFrameKeys.compactMap { key, metadata -> String? in
+            guard metadata.projectID == projectID,
+                  metadata.compositionID == compositionID,
+                  metadata.revision == revision,
+                  metadata.cacheVariant == variant,
+                  lower <= metadata.frame,
+                  metadata.frame < upper else { return nil }
+            return key
+        }
+        for key in staleKeys {
+            diskWriteTasks[key]?.writeTask.cancel()
+            diskWriteTasks.removeValue(forKey: key)
+            removeMemoryObject(forKey: key)
+            precompositionFrameKeys.removeValue(forKey: key)
+        }
+        let indexKey = PrecompositionIndexKey(
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: revision,
+            cacheVariant: variant
+        )
+        precompositionFrameIndex[indexKey]?.removeAll { lower <= $0 && $0 < upper }
+        guard pruneDisk,
+              let directory = precompositionDirectory(
+                projectID: projectID,
+                compositionID: compositionID,
+                revision: revision,
+                cacheVariant: variant
+              ) else { return }
+        await Task.detached(priority: .utility) {
+            let files = (try? FileManager.default.contentsOfDirectory(
+                at: directory,
+                includingPropertiesForKeys: nil,
+                options: [.skipsHiddenFiles]
+            )) ?? []
+            for file in files where file.pathExtension.lowercased() == "jpg" {
+                guard let frame = Int(file.deletingPathExtension().lastPathComponent),
+                      lower <= frame, frame < upper else { continue }
+                try? FileManager.default.removeItem(at: file)
+            }
+        }.value
+    }
+
     func invalidatePrecomposition(projectID: UUID, compositionID: UUID, keeping revision: Int) {
         let staleKeys = precompositionFrameKeys.compactMap { key, metadata in
             metadata.projectID == projectID && metadata.compositionID == compositionID && metadata.revision != revision ? key : nil
