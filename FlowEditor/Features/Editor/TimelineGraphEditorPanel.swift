@@ -124,6 +124,17 @@ struct TimelineGraphEditorPanel: View {
         return segments.first
     }
 
+    private var selectedSegmentIndex: Int {
+        segments.firstIndex(where: { $0.id == selectedSegment?.id }) ?? 0
+    }
+
+    private func segmentStartID(for property: String) -> UUID? {
+        let points = TimelineKeyframeEditing.canonicalized(keyframes.filter { $0.property == property })
+        guard !points.isEmpty else { return nil }
+        let containingIndex = points.lastIndex(where: { $0.frame <= currentLocalFrame }) ?? 0
+        return points[min(containingIndex, max(points.count - 2, 0))].id
+    }
+
     private var currentLocalFrame: Int {
         viewport.isConfigured
             ? TimelineKeyframeEditing.localFrame(compositionFrame: viewport.playheadFrame, layerStartFrame: layerStartFrame)
@@ -190,7 +201,7 @@ struct TimelineGraphEditorPanel: View {
         }
         .onChange(of: selectedProperty) { _ in
             curveViewportState.selectedDimension = 0
-            selectedSegmentID = segments.first?.id
+            selectedSegmentID = segmentStartID(for: selectedProperty)
             curveViewportState.zoom = 1
             curveViewportState.panX = 0
             curveViewportState.panY = 0
@@ -297,13 +308,13 @@ struct TimelineGraphEditorPanel: View {
                     .font(.system(size: 9, weight: .bold))
                     .frame(width: 23, height: 25)
             }
-            .disabled((segments.firstIndex(where: { $0.id == selectedSegmentID }) ?? 0) == 0)
+            .disabled(selectedSegmentIndex == 0)
             Button { selectSegment(offset: 1) } label: {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 9, weight: .bold))
                     .frame(width: 23, height: 25)
             }
-            .disabled((segments.firstIndex(where: { $0.id == selectedSegmentID }) ?? 0) >= segments.count - 1)
+            .disabled(selectedSegmentIndex >= segments.count - 1)
             Spacer(minLength: 0)
             if let segment = selectedSegment {
                 Text("\(segment.start.frame) → \(segment.end.frame)")
@@ -823,7 +834,7 @@ struct TimelineGraphEditorPanel: View {
 
     private func selectSegment(offset: Int) {
         guard !segments.isEmpty else { return }
-        let index = segments.firstIndex(where: { $0.id == selectedSegmentID }) ?? 0
+        let index = selectedSegmentIndex
         let next = min(max(index + offset, 0), segments.count - 1)
         selectedSegmentID = segments[next].id
         onSeekFrame?(TimelineKeyframeEditing.compositionFrame(localFrame: segments[next].start.frame, layerStartFrame: layerStartFrame))
