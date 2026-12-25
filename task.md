@@ -7,7 +7,7 @@
 > **Design direction:** Alight Motion's layer-first mobile workflow and observable interaction patterns, expressed through Flow's own visual identity and native components.
 > **Rule:** Match documented behaviour. Where the research does not establish exact dimensions or gestures, capture the current reference app before deciding. Never invent parity.
 >
-> **Status:** P0 workspace has been device-tested and accepted by the user. P1 implementation is in progress. P2 audit confirms substantial existing transform/keyframe foundations, but the P2 completion gate is not met. P2 work is now active; do not begin P3 until every P2 item and its verification gate is complete.
+> **Status:** P0 workspace has been device-tested and accepted by the user. P1 implementation is in progress. P2 implementation is substantially complete, with simulator verification still pending. P3 implementation is active by explicit user direction while the P2 verification gate remains open; P3 does not imply P2 is closed.
 
 **Checklist states:** [ ] not started; [~] implemented, verification pending; [x] verified.
 
