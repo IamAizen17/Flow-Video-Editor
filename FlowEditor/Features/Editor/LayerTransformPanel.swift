@@ -138,28 +138,16 @@ struct LayerTransformPanel: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            modeTabs
-            valueDisplay
-            Rectangle().fill(FlowTheme.separator).frame(height: 1)
-            HStack(spacing: 8) {
-                utilityRail
-                ZStack(alignment: .topTrailing) {
-                    controlSurface
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .layoutPriority(1)
-                    transformOptionsMenu
-                        .padding(6)
-                }
+        Group {
+            if showingGraphEditor {
+                graphEditor
+            } else {
+                transformPanel
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 9)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(FlowTheme.background)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("editor.layerTransform.panel")
+        .accessibilityIdentifier(showingGraphEditor ? "editor.graphEditor.panelHost" : "editor.layerTransform.panel")
         .onChange(of: externalTransform, perform: { updated in
             guard updated != transform else { return }
             suppressNextTransformPreview = true
@@ -205,43 +193,69 @@ struct LayerTransformPanel: View {
             commitChanges()
             onAnchorPointChange(nil)
         }
-        .sheet(isPresented: $showingGraphEditor) {
-            TimelineGraphEditorPanel(
-                keyframes: keyframes,
-                currentFrame: currentFrame,
-                frameRate: frameRate,
-                initialProperty: activeProperty,
-                layerStartFrame: layerStartFrame,
-                viewport: $viewport,
-                onSeekFrame: onSeekFrame,
-                onPreviewChange: { updated in
-                    keyframes = updated
-                    refreshTransformFromKeyframes()
-                    hasUserEdits = true
-                    didCommit = false
-                    onPreviewChange(committedTransform, keyframes)
-                    updateAnchorPointOverlay(for: transform)
-                },
-                onClose: { showingGraphEditor = false },
-                onHistoryTransactionChanged: { editing in
-                    if editing {
-                        beginHistoryTransactionIfNeeded()
-                    } else {
-                        endHistoryTransaction()
-                    }
-                },
-                onApply: { updated in
-                    keyframes = updated
-                    refreshTransformFromKeyframes()
-                    hasUserEdits = true
-                    didCommit = false
-                    onPreviewChange(committedTransform, keyframes)
-                    onApply(committedTransform, keyframes)
-                    updateAnchorPointOverlay(for: transform)
-                }
-            )
-        }
         .preferredColorScheme(.dark)
+    }
+
+    private var transformPanel: some View {
+        VStack(spacing: 0) {
+            header
+            modeTabs
+            valueDisplay
+            Rectangle().fill(FlowTheme.separator).frame(height: 1)
+            HStack(spacing: 8) {
+                utilityRail
+                ZStack(alignment: .topTrailing) {
+                    controlSurface
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .layoutPriority(1)
+                    transformOptionsMenu
+                        .padding(6)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private var graphEditor: some View {
+        TimelineGraphEditorPanel(
+            keyframes: keyframes,
+            currentFrame: currentFrame,
+            frameRate: frameRate,
+            initialProperty: activeProperty,
+            viewport: $viewport,
+            onSeekFrame: onSeekFrame,
+            onPreviewChange: { updated in
+                keyframes = updated
+                refreshTransformFromKeyframes()
+                hasUserEdits = true
+                didCommit = false
+                onPreviewChange(committedTransform, keyframes)
+                updateAnchorPointOverlay(for: transform)
+            },
+            onSelectionChange: { property, ids in
+                if !property.isEmpty { selectedTab = property == "position" ? "move" : property }
+                _ = ids
+            },
+            onClose: { showingGraphEditor = false },
+            onHistoryTransactionChanged: { editing in
+                if editing {
+                    beginHistoryTransactionIfNeeded()
+                } else {
+                    endHistoryTransaction()
+                }
+            },
+            onApply: { updated in
+                keyframes = updated
+                refreshTransformFromKeyframes()
+                hasUserEdits = true
+                didCommit = false
+                onPreviewChange(committedTransform, keyframes)
+                onApply(committedTransform, keyframes)
+                updateAnchorPointOverlay(for: transform)
+            }
+        )
     }
 
     private var header: some View {
