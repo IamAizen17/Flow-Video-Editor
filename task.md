@@ -328,7 +328,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Added deterministic preset sampling, custom scalar Bézier serialization/evaluation, spatial progress serialization/evaluation, overshoot preset behavior, curve clipboard mutation, gesture ownership, and gesture-cancellation rollback regression tests.
 - Extended the editor workspace UI test to open Easing Curve from both entry points, add a second keyframe, apply an engine-backed preset, return to the host, and assert the graph panel uses the exact same dimensions as Move & Transform rather than a full-screen sheet.
 - Added stable accessibility identifiers for the Graph entry point and the empty-state Add Keyframe action.
-- Changed the editor to bind directly to the layer's canonical keyframe array, preventing stale duplicate state when external keyframe updates arrive. Spatial handle edits now use the engine's shared spatial progress evaluator.
+- Changed the editor to bind directly to the layer's canonical keyframe array, preventing stale duplicate state when external keyframe updates arrive. Spatial handle edits now use the engine's shared spatial progress evaluator. Curve zoom, two-axis pan, overshoot range and selected dimension are host-bound so they survive leaving and reopening either Graph Editor entry point.
 - Back and Done both commit the current curve before returning to Move & Transform. Curve clipboard paste preserves incoming/outgoing tangent values and makes pasted handles independent from neighboring auto-handle modes.
 - The implementation pass is complete. The post-implementation test and simulator verification pass is now authorized; no P3 completion claim is made until it passes.
 
