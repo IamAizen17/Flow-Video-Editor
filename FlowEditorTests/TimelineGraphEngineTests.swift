@@ -1084,4 +1084,41 @@ final class TimelineGraphEngineTests: XCTestCase {
         XCTAssertGreaterThan(TimelineGraphEngine.easingValue(.spring, progress: 0.3), 1)
     }
 
+
+    func testCompiledPreviewExportEvaluatorMatchesSerializedEasingCurve() throws {
+        var first = TimelineKeyframe(frame: 0, property: "opacity", values: [0])
+        first.setEase(dimension: 0, outgoingSpeed: 2.1, outgoingInfluence: 0.23)
+        var middle = TimelineKeyframe(frame: 12, property: "opacity", values: [55])
+        middle.setEase(dimension: 0, incomingSpeed: 0.4, incomingInfluence: 0.29)
+        middle.setEase(dimension: 0, outgoingSpeed: 1.6, outgoingInfluence: 0.31)
+        var last = TimelineKeyframe(frame: 24, property: "opacity", values: [100])
+        last.setEase(dimension: 0, incomingSpeed: 0.2, incomingInfluence: 0.26)
+        let decoded = try JSONDecoder().decode(
+            [TimelineKeyframe].self,
+            from: JSONEncoder().encode([first, middle, last])
+        )
+        let compositionID = UUID()
+        let layerID = UUID()
+        let compiled = TimelineGraphEngine.compiledEvaluator(
+            compositionID: compositionID,
+            compositionRevision: 7,
+            layerID: layerID,
+            property: "opacity",
+            keyframes: decoded,
+            fallback: [0]
+        )
+
+        for frame in stride(from: 0.0, through: 24.0, by: 0.25) {
+            let expected = TimelineGraphEngine.evaluate(
+                keyframes: decoded,
+                property: "opacity",
+                at: frame,
+                fallback: [0]
+            )
+            let rendered = compiled.value(at: frame)
+            XCTAssertEqual(rendered[0], expected[0], accuracy: 0.000001)
+            XCTAssertTrue(rendered[0].isFinite)
+        }
+    }
+
 }
