@@ -132,14 +132,8 @@ final class PreviewFrameCache: ObservableObject {
                 pendingWrite.writeTask.cancel()
             }
             precompositionFrameIndex.removeAll()
-            for (key, metadata) in precompositionFrameKeys where memory[key] != nil {
-                indexPrecompositionFrame(
-                    projectID: metadata.projectID,
-                    compositionID: metadata.compositionID,
-                    revision: metadata.revision,
-                    frame: metadata.frame,
-                    cacheVariant: metadata.cacheVariant
-                )
+            for (indexKey, frames) in precompositionMemoryFrameIndex {
+                precompositionFrameIndex[indexKey] = Array(frames).sorted()
             }
         }
     }
