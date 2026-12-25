@@ -3928,6 +3928,7 @@ struct EditorWorkspaceView: View {
             activeComposition?.revision ?? -1
         )
         let revisionChanges = collectPreviewCompositionRevisionChanges()
+        compositionPreviewPump.cancelAll()
         frameCompositor.cancelActiveRender()
         cancelCompositionPrefetch()
         pendingCompositionPrefetchFrame = currentFrame
