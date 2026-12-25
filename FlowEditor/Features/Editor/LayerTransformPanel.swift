@@ -138,12 +138,15 @@ struct LayerTransformPanel: View {
     }
 
     var body: some View {
-        Group {
-            if showingGraphEditor {
-                graphEditor
-            } else {
-                transformPanel
-            }
+        ZStack {
+            transformPanel
+                .opacity(showingGraphEditor ? 0 : 1)
+                .allowsHitTesting(!showingGraphEditor)
+                .accessibilityHidden(showingGraphEditor)
+            graphEditor
+                .opacity(showingGraphEditor ? 1 : 0)
+                .allowsHitTesting(showingGraphEditor)
+                .accessibilityHidden(!showingGraphEditor)
         }
         .background(FlowTheme.background)
         .accessibilityElement(children: .contain)
