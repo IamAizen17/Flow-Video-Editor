@@ -57,16 +57,17 @@ final class MemoryPressureBudgetTests: XCTestCase {
         XCTAssertEqual(constrained, ample)
     }
 
-    func testZeroAvailableMemoryUsesConservativeBudgets() {
+    func testZeroAvailableMemoryDoesNotChangeThePhysicalDeviceBudget() {
         let exhausted = MemoryCacheBudgets.live(
             physicalMemory: 6 * 1_024 * 1_024 * 1_024,
             availableMemoryBytes: 0
         )
-        let fallback = MemoryCacheBudgets.fallback(physicalMemory: 6 * 1_024 * 1_024 * 1_024)
+        let ample = MemoryCacheBudgets.live(
+            physicalMemory: 6 * 1_024 * 1_024 * 1_024,
+            availableMemoryBytes: 2 * 1_024 * 1_024 * 1_024
+        )
 
-        XCTAssertLessThan(exhausted.previewFrameBytes, fallback.previewFrameBytes)
-        XCTAssertLessThan(exhausted.decodedFrameBytes, fallback.decodedFrameBytes)
-        XCTAssertLessThan(exhausted.metalTextureBytes, fallback.metalTextureBytes)
+        XCTAssertEqual(exhausted, ample)
         XCTAssertGreaterThanOrEqual(exhausted.previewFrameBytes, 2 * megabyte)
     }
 
