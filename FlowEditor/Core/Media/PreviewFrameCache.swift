@@ -260,14 +260,16 @@ final class PreviewFrameCache: ObservableObject {
     }
 
     func invalidateMediaFrames(projectID: UUID, mediaID: UUID) async {
-        let staleKeys = mediaFrameKeys.compactMap { key, metadata in
-            metadata.projectID == projectID && metadata.mediaID == mediaID ? key : nil
+        let indexKey = MediaFrameIndexKey(projectID: projectID, mediaID: mediaID)
+        let staleKeys = (mediaFrameKeysByMedia[indexKey] ?? []).filter {
+            guard let metadata = mediaFrameKeys[$0] else { return true }
+            return metadata.frame >= 0
         }
         for key in staleKeys {
             diskWriteTasks[key]?.writeTask.cancel()
             diskWriteTasks.removeValue(forKey: key)
             removeMemoryObject(forKey: key)
-            mediaFrameKeys.removeValue(forKey: key)
+            removeMediaFrameMetadata(forKey: key)
         }
         guard let root = cacheRoot(projectID: projectID) else { return }
         let directories = [
@@ -1037,7 +1039,6 @@ final class PreviewFrameCache: ObservableObject {
         prefetchTask?.cancel()
         prefetchTask = nil
         clearMemory()
-        mediaFrameKeys.removeAll()
         precompositionFrameKeys.removeAll()
         precompositionFrameIndex = precompositionFrameIndex.filter { $0.key.projectID != projectID }
         diskIndexedPrecompositionKeys = Set(diskIndexedPrecompositionKeys.filter { $0.projectID != projectID })
@@ -1074,6 +1075,7 @@ final class PreviewFrameCache: ObservableObject {
         pixelBufferCosts.removeAll()
         memoryAccessOrder.removeAll()
         precompositionMemoryFrameIndex.removeAll()
+        pruneMediaFrameMetadataWithoutDiskFiles()
         PreviewPerformanceMetrics.shared.updateCacheBytes(0)
     }
 
@@ -1096,6 +1098,11 @@ final class PreviewFrameCache: ObservableObject {
             pixelBufferTransforms.removeValue(forKey: oldestKey)
             memoryCosts.removeValue(forKey: oldestKey)
             pixelBufferCosts.removeValue(forKey: oldestKey)
+            if diskWriteTasks[oldestKey] == nil,
+               let metadata = mediaFrameKeys[oldestKey],
+               !hasDiskFrame(metadata) {
+                removeMediaFrameMetadata(forKey: oldestKey)
+            }
             PreviewPerformanceMetrics.shared.recordEviction(bytes: removedBytes, reason: reason.rawValue)
         }
         PreviewPerformanceMetrics.shared.updateCacheBytes(memoryCostBytes)
@@ -1105,6 +1112,59 @@ final class PreviewFrameCache: ObservableObject {
         memoryAccessOrder.touch(key)
     }
 
+    private func setMediaFrameMetadata(
+        key: String,
+        projectID: UUID,
+        mediaID: UUID,
+        frame: Int,
+        renderSize: CGSize
+    ) {
+        let metadata = MediaFrameMetadata(
+            projectID: projectID,
+            mediaID: mediaID,
+            frame: max(frame, 0),
+            renderSize: normalizedRenderSize(renderSize)
+        )
+        mediaFrameKeys[key] = metadata
+        let indexKey = MediaFrameIndexKey(projectID: projectID, mediaID: mediaID)
+        mediaFrameKeysByMedia[indexKey, default: []].insert(key)
+    }
+
+    private func removeMediaFrameMetadata(forKey key: String) {
+        guard let metadata = mediaFrameKeys.removeValue(forKey: key) else { return }
+        let indexKey = MediaFrameIndexKey(projectID: metadata.projectID, mediaID: metadata.mediaID)
+        mediaFrameKeysByMedia[indexKey]?.remove(key)
+        if mediaFrameKeysByMedia[indexKey]?.isEmpty == true {
+            mediaFrameKeysByMedia.removeValue(forKey: indexKey)
+        }
+    }
+
+    private func hasDiskFrame(_ metadata: MediaFrameMetadata) -> Bool {
+        let currentURL = frameURL(
+            projectID: metadata.projectID,
+            mediaID: metadata.mediaID,
+            frame: metadata.frame,
+            renderSize: metadata.renderSize
+        )
+        let legacyURL = legacyFrameURL(
+            projectID: metadata.projectID,
+            mediaID: metadata.mediaID,
+            frame: metadata.frame,
+            renderSize: metadata.renderSize
+        )
+        return currentURL.map { fileManager.fileExists(atPath: $0.path) } == true ||
+            legacyURL.map { fileManager.fileExists(atPath: $0.path) } == true
+    }
+
+    private func pruneMediaFrameMetadataWithoutDiskFiles() {
+        let staleKeys = mediaFrameKeys.compactMap { key, metadata -> String? in
+            guard diskWriteTasks[key] == nil, !hasDiskFrame(metadata) else { return nil }
+            return key
+        }
+        for key in staleKeys {
+            removeMediaFrameMetadata(forKey: key)
+        }
+    }
 
     private func cacheMemory(_ image: UIImage, forKey key: String) {
         pixelBuffers.removeValue(forKey: key)
@@ -1136,6 +1196,7 @@ final class PreviewFrameCache: ObservableObject {
         diskWriteTasks.removeAll()
         clearMemory()
         mediaFrameKeys.removeAll()
+        mediaFrameKeysByMedia.removeAll()
         precompositionFrameKeys.removeAll()
         precompositionFrameIndex.removeAll()
         precompositionDiskFrameIndex.removeAll()
