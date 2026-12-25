@@ -1067,14 +1067,20 @@ struct EditorWorkspaceView: View {
         memoryPressureRegistration = monitor.register(MemoryPressureParticipant(
             applyBudgets: { budgets in
                 previewFrames.updateMemoryBudget(bytes: budgets.previewFrameBytes)
-                decodedFrames.updateMemoryBudget(bytes: budgets.decodedFrameBytes)
+                let perDecoderBudget = max(budgets.decodedFrameBytes / 2, 1 * 1_024 * 1_024)
+                decodedFrames.updateMemoryBudget(bytes: perDecoderBudget)
+                Task { await compositor.videoFrameDecoder.trimMemory(to: perDecoderBudget) }
                 compositor.updateMemoryBudget(metalPoolBytes: budgets.metalTextureBytes)
             },
             handleWarning: {
                 previewFrames.cancelPrefetch()
                 previewFrames.trimMemory(to: monitor.currentBudgets.previewFrameBytes, reason: .memoryWarning)
-                decodedFrames.trimMemory(to: monitor.currentBudgets.decodedFrameBytes)
-                compositor.reduceForMemoryPressure(metalPoolBytes: monitor.currentBudgets.metalTextureBytes)
+                let perDecoderBudget = max(monitor.currentBudgets.decodedFrameBytes / 2, 1 * 1_024 * 1_024)
+                decodedFrames.trimMemory(to: perDecoderBudget)
+                compositor.reduceForMemoryPressure(
+                    metalPoolBytes: monitor.currentBudgets.metalTextureBytes,
+                    decodedFrameBytes: perDecoderBudget
+                )
             },
             handleCritical: {
                 previewPump.cancelAll()
@@ -1084,8 +1090,12 @@ struct EditorWorkspaceView: View {
                     to: max(monitor.currentBudgets.previewFrameBytes / 4, 2 * 1_024 * 1_024),
                     reason: .criticalPressure
                 )
-                decodedFrames.trimMemory(to: max(monitor.currentBudgets.decodedFrameBytes / 4, 2 * 1_024 * 1_024))
-                compositor.reduceForMemoryPressure(metalPoolBytes: max(monitor.currentBudgets.metalTextureBytes / 4, 2 * 1_024 * 1_024))
+                let perDecoderBudget = max(monitor.currentBudgets.decodedFrameBytes / 8, 1 * 1_024 * 1_024)
+                decodedFrames.trimMemory(to: perDecoderBudget)
+                compositor.reduceForMemoryPressure(
+                    metalPoolBytes: max(monitor.currentBudgets.metalTextureBytes / 4, 2 * 1_024 * 1_024),
+                    decodedFrameBytes: perDecoderBudget
+                )
             },
             prepareForExport: {
                 previewPump.cancelAll()
@@ -1093,13 +1103,16 @@ struct EditorWorkspaceView: View {
                 previewFrames.cancelPrefetch()
                 previewFrames.updateMemoryBudget(bytes: 4 * 1_024 * 1_024)
                 previewFrames.trimMemory(to: 4 * 1_024 * 1_024, reason: .export)
-                decodedFrames.updateMemoryBudget(bytes: 4 * 1_024 * 1_024)
-                decodedFrames.trimMemory(to: 4 * 1_024 * 1_024)
+                decodedFrames.updateMemoryBudget(bytes: 2 * 1_024 * 1_024)
+                decodedFrames.trimMemory(to: 2 * 1_024 * 1_024)
+                Task { await compositor.videoFrameDecoder.trimMemory(to: 2 * 1_024 * 1_024) }
                 compositor.updateMemoryBudget(metalPoolBytes: 4 * 1_024 * 1_024)
             },
             restoreAfterExport: {
                 previewFrames.updateMemoryBudget(bytes: monitor.currentBudgets.previewFrameBytes)
-                decodedFrames.updateMemoryBudget(bytes: monitor.currentBudgets.decodedFrameBytes)
+                let perDecoderBudget = max(monitor.currentBudgets.decodedFrameBytes / 2, 1 * 1_024 * 1_024)
+                decodedFrames.updateMemoryBudget(bytes: perDecoderBudget)
+                Task { await compositor.videoFrameDecoder.trimMemory(to: perDecoderBudget) }
                 compositor.updateMemoryBudget(metalPoolBytes: monitor.currentBudgets.metalTextureBytes)
             },
             purgePreviewCaches: {
@@ -1122,7 +1135,7 @@ struct EditorWorkspaceView: View {
             cacheUsage: {
                 MemoryCacheUsage(
                     previewFrameBytes: previewFrames.memoryCostBytes,
-                    decodedFrameBytes: decodedFrames.memoryCostBytes,
+                    decodedFrameBytes: decodedFrames.memoryCostBytes + PreviewPerformanceMetrics.shared.decoderRingBytes,
                     metalTextureBytes: compositor.pooledMetalTextureBytes
                 )
             }
