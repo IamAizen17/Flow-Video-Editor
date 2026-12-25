@@ -291,6 +291,62 @@ final class PreviewFrameCache: ObservableObject {
         return pixelBuffer
     }
 
+    func containsPrecompositionFrame(
+        projectID: UUID,
+        compositionID: UUID,
+        revision: Int,
+        frame: Int,
+        cacheVariant: String = "default"
+    ) async -> Bool {
+        let normalizedFrame = max(frame, 0)
+        let variant = normalizedCacheVariant(cacheVariant)
+        let key = precompositionKey(projectID, compositionID, revision, normalizedFrame, variant: variant)
+        if memory[key] != nil || pixelBuffers[key] != nil { return true }
+        guard isDiskCacheEnabled,
+              let directory = precompositionDirectory(
+                projectID: projectID,
+                compositionID: compositionID,
+                revision: revision,
+                cacheVariant: variant
+              ) else { return false }
+        let indexKey = PrecompositionIndexKey(
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: revision,
+            cacheVariant: variant
+        )
+        if !diskIndexedPrecompositionKeys.contains(indexKey) {
+            let scannedFrames = await Task.detached(priority: .utility) {
+                let files = (try? FileManager.default.contentsOfDirectory(
+                    at: directory,
+                    includingPropertiesForKeys: nil,
+                    options: [.skipsHiddenFiles]
+                )) ?? []
+                return files.compactMap { file -> Int? in
+                    guard file.pathExtension.lowercased() == "jpg" else { return nil }
+                    return Int(file.deletingPathExtension().lastPathComponent)
+                }
+            }.value
+            precompositionDiskFrameIndex[indexKey] = Set(scannedFrames)
+            precompositionFrameIndex[indexKey] = Array(
+                Set((precompositionFrameIndex[indexKey] ?? []) + scannedFrames)
+            ).sorted()
+            diskIndexedPrecompositionKeys.insert(indexKey)
+        }
+        guard precompositionDiskFrameIndex[indexKey]?.contains(normalizedFrame) == true else {
+            return false
+        }
+        let url = directory.appendingPathComponent("\(normalizedFrame).jpg")
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            precompositionDiskFrameIndex[indexKey]?.remove(normalizedFrame)
+            if memory[key] == nil && pixelBuffers[key] == nil {
+                precompositionFrameIndex[indexKey]?.removeAll { $0 == normalizedFrame }
+            }
+            return false
+        }
+        return true
+    }
+
     func cachedPrecompositionFrame(
         projectID: UUID,
         compositionID: UUID,
