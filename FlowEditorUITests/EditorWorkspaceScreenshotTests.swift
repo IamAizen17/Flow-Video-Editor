@@ -143,8 +143,8 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         let layerActions = app.buttons["Layer actions and settings"]
         XCTAssertTrue(layerActions.waitForExistence(timeout: 5), "The selected layer actions menu is missing.")
         layerActions.tap()
-        let standaloneGraphAction = app.buttons["Graph Editor"]
-        XCTAssertTrue(standaloneGraphAction.waitForExistence(timeout: 5), "The standalone Graph Editor action is missing.")
+        let standaloneGraphAction = app.buttons["Easing Curve"]
+        XCTAssertTrue(standaloneGraphAction.waitForExistence(timeout: 5), "The standalone Easing Curve action is missing.")
         standaloneGraphAction.tap()
         let standaloneGraphPanel = element("editor.graphEditor.panel", in: app)
         XCTAssertTrue(standaloneGraphPanel.waitForExistence(timeout: 5), "The standalone Easing Curve panel did not open.")
