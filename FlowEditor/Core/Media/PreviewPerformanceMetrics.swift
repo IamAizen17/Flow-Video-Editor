@@ -15,6 +15,7 @@ final class PreviewPerformanceMetrics: ObservableObject {
     @Published private(set) var previewCacheBytes = 0
     @Published private(set) var decodedFrameBytes = 0
     @Published private(set) var decoderSessionCount = 0
+    @Published private(set) var decoderRingBytes = 0
     @Published private(set) var processMemoryBytes = 0
     @Published private(set) var gpuCommandBufferCount = 0
     @Published private(set) var gpuWaitCount = 0
@@ -63,6 +64,10 @@ final class PreviewPerformanceMetrics: ObservableObject {
 
     func updateDecoderSessionCount(_ count: Int) {
         decoderSessionCount = max(count, 0)
+    }
+
+    func updateDecoderRingBytes(_ bytes: Int) {
+        decoderRingBytes = max(bytes, 0)
     }
 
     func updateProcessMemory(_ bytes: Int) {
@@ -130,6 +135,7 @@ struct PreviewCacheDebugHUD: View {
             Text("CACHE \(ByteCountFormatter.string(fromByteCount: Int64(metrics.cacheBytes), countStyle: .memory))")
             Text("RENDER \(metrics.lastRenderMilliseconds, specifier: "%.1f") ms  DROP \(metrics.droppedFrames)")
             Text("LEAD \(metrics.producerLeadFrames)f  DECODERS \(metrics.decoderSessionCount)")
+            Text("DECODER RING \(ByteCountFormatter.string(fromByteCount: Int64(metrics.decoderRingBytes), countStyle: .memory))")
             Text("RSS \(ByteCountFormatter.string(fromByteCount: Int64(metrics.processMemoryBytes), countStyle: .memory))  THERMAL \(metrics.thermalState.rawValue)")
             Text("EVICT \(metrics.evictionCount) / DISK \(metrics.diskEvictionCount)")
             Text("GPU CB \(metrics.gpuCommandBufferCount)  WAIT \(metrics.lastGPUWaitMilliseconds, specifier: "%.1f") ms  ERR \(metrics.gpuErrorCount)")
