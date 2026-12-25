@@ -330,6 +330,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Added stable accessibility identifiers for the Graph entry point and the empty-state Add Keyframe action.
 - Changed the editor to bind directly to the layer's canonical keyframe array, preventing stale duplicate state when external keyframe updates arrive. Spatial handle edits now use the engine's shared spatial progress evaluator. Curve zoom, two-axis pan, overshoot range and selected dimension are host-bound so they survive leaving and reopening either Graph Editor entry point.
 - Back and Done both commit the current curve before returning to Move & Transform. Curve clipboard paste preserves incoming/outgoing tangent values and makes pasted handles independent from neighboring auto-handle modes.
+- Removed the obsolete transform-overlay test file that referenced deleted geometry APIs; equivalent current-API coverage remains in TimelineTransformOverlayGeometryTests, including invalid dimensions. Fixed an ambiguous CGFloat NaN/infinity fixture discovered in the previous simulator run.
 - The implementation pass is complete. The post-implementation test and simulator verification pass is now authorized; no P3 completion claim is made until it passes.
 
 ## Execution log
