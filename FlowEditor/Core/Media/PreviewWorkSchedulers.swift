@@ -89,14 +89,15 @@ final class PreviewIdleCacheFiller {
             var cursor = start
             var wrapped = false
             return AnyIterator {
-                if cursor < durationFrames {
-                    let end = min(cursor + size, durationFrames)
-                    defer { cursor = end }
-                    return cursor..<end
+                if !wrapped {
+                    if cursor < durationFrames {
+                        let end = min(cursor + size, durationFrames)
+                        defer { cursor = end }
+                        return cursor..<end
+                    }
+                    wrapped = true
+                    cursor = 0
                 }
-                guard !wrapped else { return nil }
-                wrapped = true
-                cursor = 0
                 guard cursor < start else { return nil }
                 let end = min(cursor + size, start)
                 defer { cursor = end }
