@@ -1,0 +1,83 @@
+import Combine
+import Foundation
+import SwiftUI
+
+@MainActor
+final class PreviewPerformanceMetrics: ObservableObject {
+    static let shared = PreviewPerformanceMetrics()
+
+    @Published private(set) var memoryHits = 0
+    @Published private(set) var diskHits = 0
+    @Published private(set) var misses = 0
+    @Published private(set) var renderedFrames = 0
+    @Published private(set) var droppedFrames = 0
+    @Published private(set) var cacheBytes = 0
+    @Published private(set) var producerLeadFrames = 0
+    @Published private(set) var lastRenderMilliseconds = 0.0
+    @Published private(set) var thermalState = ProcessInfo.processInfo.thermalState
+
+    private var lastThermalSample = Date.distantPast
+
+    func recordCacheHit(disk: Bool = false) {
+        if disk { diskHits += 1 } else { memoryHits += 1 }
+    }
+
+    func recordCacheMiss() {
+        misses += 1
+    }
+
+    func recordRenderedFrame(duration: TimeInterval) {
+        renderedFrames += 1
+        lastRenderMilliseconds = max(duration, 0) * 1_000
+    }
+
+    func recordDroppedFrame() {
+        droppedFrames += 1
+    }
+
+    func updateCacheBytes(_ bytes: Int) {
+        cacheBytes = max(bytes, 0)
+    }
+
+    func updateProducerLead(_ frames: Int) {
+        producerLeadFrames = max(frames, 0)
+    }
+
+    func refreshThermalState() {
+        guard Date().timeIntervalSince(lastThermalSample) >= 1 else { return }
+        lastThermalSample = Date()
+        thermalState = ProcessInfo.processInfo.thermalState
+    }
+
+    func reset() {
+        memoryHits = 0
+        diskHits = 0
+        misses = 0
+        renderedFrames = 0
+        droppedFrames = 0
+        producerLeadFrames = 0
+        lastRenderMilliseconds = 0
+        cacheBytes = 0
+        refreshThermalState()
+    }
+}
+
+struct PreviewCacheDebugHUD: View {
+    @ObservedObject private var metrics = PreviewPerformanceMetrics.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text("PREVIEW")
+                .font(.system(size: 8, weight: .bold, design: .monospaced))
+            Text("RAM \(metrics.memoryHits)  DISK \(metrics.diskHits)  MISS \(metrics.misses)")
+            Text("CACHE \(ByteCountFormatter.string(fromByteCount: Int64(metrics.cacheBytes), countStyle: .memory))")
+            Text("RENDER \(metrics.lastRenderMilliseconds, specifier: "%.1f") ms  DROP \(metrics.droppedFrames)")
+            Text("LEAD \(metrics.producerLeadFrames)f  THERMAL \(metrics.thermalState.rawValue)")
+        }
+        .font(.system(size: 8, weight: .medium, design: .monospaced))
+        .foregroundStyle(.white)
+        .padding(7)
+        .background(.black.opacity(0.78), in: RoundedRectangle(cornerRadius: 6))
+        .accessibilityIdentifier("editor.preview.debugHUD")
+    }
+}
