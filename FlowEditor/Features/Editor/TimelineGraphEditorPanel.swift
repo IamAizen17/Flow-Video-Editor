@@ -1,5 +1,13 @@
 import SwiftUI
 
+struct TimelineGraphViewportState: Equatable {
+    var zoom = 1.0
+    var panX = 0.0
+    var panY = 0.0
+    var allowsOvershoot = false
+    var curveViewportState.selectedDimension = 0
+}
+
 struct TimelineGraphEditorPanel: View {
     private struct CurveSegment: Identifiable {
         let start: TimelineKeyframe
@@ -25,17 +33,13 @@ struct TimelineGraphEditorPanel: View {
 
     @Binding private var keyframes: [TimelineKeyframe]
     @Binding private var viewport: TimelineViewportModel
+    @Binding private var curveViewportState: TimelineGraphViewportState
     @State private var selectedProperty: String
-    @State private var selectedDimension = 0
     @State private var selectedSegmentID: UUID?
-    @State private var allowOvershoot = false
     @State private var copiedCurve: (start: TimelineKeyframe, end: TimelineKeyframe)?
     @State private var dragSnapshot: [TimelineKeyframe]?
     @State private var activeHandle: Handle?
     @State private var gestureArbiter = TimelineInteractionController()
-    @State private var curveZoom = 1.0
-    @State private var curvePan = 0.0
-    @State private var curvePanY = 0.0
     @State private var pinchStartZoom = 1.0
     @State private var isPinching = false
 
@@ -48,6 +52,7 @@ struct TimelineGraphEditorPanel: View {
         initialSelectedKeyframeIDs: Set<UUID> = [],
         layerStartFrame: Int = 0,
         viewport: Binding<TimelineViewportModel>,
+        curveViewportState: Binding<TimelineGraphViewportState>,
         backButtonTitle: String = "Back to Move and Transform",
         onSeekFrame: ((Int) -> Void)? = nil,
         onPreviewChange: @escaping ([TimelineKeyframe]) -> Void = { _ in },
@@ -72,6 +77,7 @@ struct TimelineGraphEditorPanel: View {
         self.initialProperty = initialProperty
         self._keyframes = keyframes
         self._viewport = viewport
+        self._curveViewportState = curveViewportState
         self._selectedProperty = State(initialValue: property)
         let points = sorted.filter { $0.property == property }
         let selectedKey = points.first(where: { initialSelectedKeyframeIDs.contains($0.id) })
@@ -171,9 +177,9 @@ struct TimelineGraphEditorPanel: View {
         .onChange(of: selectedProperty) { _ in
             selectedDimension = 0
             selectedSegmentID = segments.first?.id
-            curveZoom = 1
-            curvePan = 0
-            curvePanY = 0
+            curveViewportState.zoom = 1
+            curveViewportState.panX = 0
+            curveViewportState.panY = 0
             publishSelection()
         }
         .onChange(of: selectedSegmentID) { _ in publishSelection() }
@@ -449,7 +455,7 @@ struct TimelineGraphEditorPanel: View {
             }
             .accessibilityLabel("Fit easing curve")
             Menu {
-                Toggle("Allow overshoot handles", isOn: $allowOvershoot)
+                Toggle("Allow overshoot handles", isOn: $curveViewportState.allowsOvershoot)
                 Divider()
                 Button("Previous segment") { selectSegment(offset: -1) }
                 Button("Next segment") { selectSegment(offset: 1) }
