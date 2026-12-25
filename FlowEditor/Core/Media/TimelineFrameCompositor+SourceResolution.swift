@@ -24,7 +24,7 @@ extension TimelineFrameCompositor {
         isRealTimePlayback: Bool,
         textureQuality: MetalTextureQuality,
         usePreviewProxies: Bool
-    ) async -> UIImage? {
+    ) async -> CIImage? {
         switch layer.source {
         case .media:
             guard let mediaID = layer.sourceMediaID,
@@ -45,12 +45,12 @@ extension TimelineFrameCompositor {
                 let fileSize = (attributes[.size] as? NSNumber)?.int64Value ?? 0
                 let modified = (attributes[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
                 let key = "image-\(mediaID.uuidString)-\(url.path)-\(Int(renderSize.width))x\(Int(renderSize.height))-\(fileSize)-\(modified)"
-                if let cached = rasterLayerCache.object(forKey: key as NSString) { return cached }
+                if let cached = rasterLayerCache.object(forKey: key as NSString) { return CIImage(image: cached) }
                 let decodeSize = sourceRenderSize(for: composition, renderScale: renderScale)
                 let decoded = await Self.decodeImageThumbnail(at: url, maximumPixelSize: Int(max(decodeSize.width, decodeSize.height).rounded(.up)))
                 guard requestCoordinator.isCurrent(requestID), let decoded else { return nil }
                 rasterLayerCache.setObject(decoded, forKey: key as NSString, cost: Self.imageCost(decoded))
-                return decoded
+                return CIImage(image: decoded)
             case .video:
                 let remapEvaluator: TimelineGraphEngine.Evaluator?
                 if let keyframes = layer.timeRemapKeyframes, !keyframes.isEmpty {
@@ -72,7 +72,7 @@ extension TimelineFrameCompositor {
                 ) else { return nil }
                 let maximumSize = sourceRenderSize(for: composition, renderScale: renderScale)
                 let sourceFrameRate = TimelineTimebase.normalizedFrameRate(composition.frameRate)
-                guard let first = await loadVideoFrame(
+                guard let first = await loadVideoFrameCIImage(
                     sample.lowerFrame,
                     url: url,
                     mediaID: mediaID,
@@ -84,7 +84,7 @@ extension TimelineFrameCompositor {
                     isRealTimePlayback: isRealTimePlayback
                 ) else { return nil }
                 guard sample.upperFrame != sample.lowerFrame, sample.blendFraction > 0 else { return first }
-                guard let second = await loadVideoFrame(
+                guard let second = await loadVideoFrameCIImage(
                     sample.upperFrame,
                     url: url,
                     mediaID: mediaID,
@@ -95,12 +95,16 @@ extension TimelineFrameCompositor {
                     cache: cache,
                     isRealTimePlayback: isRealTimePlayback
                 ) else { return first }
-                let renderer = UIGraphicsImageRenderer(size: first.size)
-                return renderer.image { _ in
-                    let bounds = CGRect(origin: .zero, size: first.size)
-                    first.draw(in: bounds)
-                    second.draw(in: bounds, blendMode: .normal, alpha: CGFloat(min(max(sample.blendFraction, 0), 1)))
-                }
+                let fraction = CGFloat(min(max(sample.blendFraction, 0), 1))
+                let mask = CIImage(color: CIColor(red: fraction, green: fraction, blue: fraction))
+                    .cropped(to: first.extent)
+                return second.applyingFilter(
+                    "CIBlendWithMask",
+                    parameters: [
+                        kCIInputBackgroundImageKey: first,
+                        kCIInputMaskImageKey: mask
+                    ]
+                )
             case .audio, .unknown, .precomposition, .shape, .text, .null, .adjustment, .group, .camera:
                 return nil
             }
@@ -111,7 +115,7 @@ extension TimelineFrameCompositor {
             let hasAnimatedOperators = shape.operators?.contains(where: { $0.isEnabled && $0.keyframes?.isEmpty == false }) == true
             let frameIdentity = hasAnimatedOperators ? "-frame-\(localFrame)" : ""
             let key = "shape-\(composition.id.uuidString)-r\(composition.revision)-\(Self.cacheFingerprint(shape))\(frameIdentity)-\(width)x\(height)"
-            if let cached = rasterLayerCache.object(forKey: key as NSString) { return cached }
+            if let cached = rasterLayerCache.object(forKey: key as NSString) { return CIImage(image: cached) }
             let rendered = renderShape(
                 shape,
                 scale: renderScale,
@@ -120,7 +124,7 @@ extension TimelineFrameCompositor {
                 layer: layer
             )
             rasterLayerCache.setObject(rendered, forKey: key as NSString, cost: Self.imageCost(rendered))
-            return rendered
+            return CIImage(image: rendered)
         case .text:
             let text = layer.text ?? layer.name
             let style = layer.textStyle ?? TimelineTextStyle()
@@ -139,7 +143,7 @@ extension TimelineFrameCompositor {
                     height: height
                 )
                 let key = "animated-text-\(composition.id.uuidString)-r\(composition.revision)-\(Self.cacheFingerprint(descriptor))\(frameIdentity)"
-                if let cached = rasterLayerCache.object(forKey: key as NSString) { return cached }
+                if let cached = rasterLayerCache.object(forKey: key as NSString) { return CIImage(image: cached) }
                 let layout = textGlyphLayout(text, style: style, size: size)
                 let rendered = renderAnimatedText(
                     layout,
@@ -151,13 +155,13 @@ extension TimelineFrameCompositor {
                     layer: layer
                 )
                 rasterLayerCache.setObject(rendered, forKey: key as NSString, cost: Self.imageCost(rendered))
-                return rendered
+                return CIImage(image: rendered)
             }
             let key = "text-\(composition.id.uuidString)-r\(composition.revision)-\(Self.cacheFingerprint(TextRasterDescriptor(text: text, style: style, width: width, height: height)))"
-            if let cached = rasterLayerCache.object(forKey: key as NSString) { return cached }
+            if let cached = rasterLayerCache.object(forKey: key as NSString) { return CIImage(image: cached) }
             let rendered = renderText(text, style: style, size: size)
             rasterLayerCache.setObject(rendered, forKey: key as NSString, cost: Self.imageCost(rendered))
-            return rendered
+            return CIImage(image: rendered)
         case .precomposition:
             guard let id = layer.precompositionID,
                   let nested = project.compositions.first(where: { $0.id == id }) else { return nil }
@@ -184,7 +188,7 @@ extension TimelineFrameCompositor {
                     )
                 }
                 if let cachedNestedFrame {
-                    return requestCoordinator.isCurrent(requestID) ? cachedNestedFrame : nil
+                    return requestCoordinator.isCurrent(requestID) ? CIImage(image: cachedNestedFrame) : nil
                 }
             }
             let rendered = await render(
@@ -214,14 +218,14 @@ extension TimelineFrameCompositor {
                     persistToDisk: !isRealTimePlayback
                 )
             }
-            return rendered
+            return rendered.flatMap(CIImage.init(image:))
         case .null, .adjustment, .group, .camera:
             return nil
         }
     }
 
 
-    func loadVideoFrame(
+    func loadVideoFrameCIImage(
         _ sourceFrame: Int,
         url: URL,
         mediaID: UUID,
@@ -231,76 +235,127 @@ extension TimelineFrameCompositor {
         requestID: UUID,
         cache: PreviewFrameCache,
         isRealTimePlayback: Bool
-    ) async -> UIImage? {
-        let cached: UIImage?
+    ) async -> CIImage? {
+        if let cached = await cache.cachedMediaPixelBuffer(
+            projectID: projectID,
+            mediaID: mediaID,
+            sourceFrame: sourceFrame,
+            renderSize: renderSize
+        ) {
+            os_signpost(.event, log: Self.performanceLog, name: "PreviewVideoDecodeCacheHit",
+                        "frame=%d media=%{public}@", sourceFrame, mediaID.uuidString as NSString)
+            return ciImage(from: PreviewDecodedFrame(
+                pixelBuffer: cached.pixelBuffer,
+                preferredTransform: cached.preferredTransform
+            ), maximumSize: renderSize)
+        }
+
+        let cachedImage: UIImage?
         if isRealTimePlayback {
-            cached = await cache.cachedMediaFrame(
+            cachedImage = await cache.cachedMediaFrame(
                 projectID: projectID,
                 mediaID: mediaID,
                 sourceFrame: sourceFrame,
                 renderSize: renderSize
             )
         } else {
-            cached = await cache.image(
+            cachedImage = await cache.image(
                 projectID: projectID,
                 mediaID: mediaID,
                 sourceFrame: sourceFrame,
                 renderSize: renderSize
             )
         }
-        if let cached {
-            os_signpost(.event, log: Self.performanceLog, name: "PreviewVideoDecodeCacheHit",
+        if let cachedImage {
+            os_signpost(.event, log: Self.performanceLog, name: "PreviewVideoDecodeImageCacheHit",
                         "frame=%d media=%{public}@", sourceFrame, mediaID.uuidString as NSString)
-            return requestCoordinator.isCurrent(requestID) ? cached : nil
+            return CIImage(image: cachedImage)
         }
+
         guard requestCoordinator.isCurrent(requestID), !Task.isCancelled else { return nil }
         let decodeSignpostID = OSSignpostID(log: Self.performanceLog)
         os_signpost(.begin, log: Self.performanceLog, name: "PreviewVideoDecode", signpostID: decodeSignpostID,
                     "frame=%d media=%{public}@", sourceFrame, mediaID.uuidString as NSString)
-        let decodedFrame = await videoFrameDecoder.image(
+        let decoded = await videoFrameDecoder.decodedFrame(
             at: url,
             frame: sourceFrame,
             frameRate: frameRate,
             maximumSize: renderSize
         )
         os_signpost(.end, log: Self.performanceLog, name: "PreviewVideoDecode", signpostID: decodeSignpostID)
-        if let decoded = decodedFrame, requestCoordinator.isCurrent(requestID), !Task.isCancelled {
-            await cache.cacheMediaFrame(
-                decoded,
+        if let decoded, requestCoordinator.isCurrent(requestID), !Task.isCancelled,
+           let image = ciImage(from: decoded, maximumSize: renderSize) {
+            await cache.cacheMediaPixelBuffer(
+                decoded.pixelBuffer,
+                preferredTransform: decoded.preferredTransform,
                 projectID: projectID,
                 mediaID: mediaID,
-                frame: sourceFrame,
-                renderSize: renderSize,
-                persistToDisk: !isRealTimePlayback
+                sourceFrame: sourceFrame,
+                renderSize: renderSize
             )
-            return decoded
+            if !isRealTimePlayback,
+               let cgImage = context.createCGImage(image, from: image.extent) {
+                await cache.cacheMediaFrame(
+                    UIImage(cgImage: cgImage),
+                    projectID: projectID,
+                    mediaID: mediaID,
+                    frame: sourceFrame,
+                    renderSize: renderSize,
+                    persistToDisk: true
+                )
+                await cache.cacheMediaPixelBuffer(
+                    decoded.pixelBuffer,
+                    preferredTransform: decoded.preferredTransform,
+                    projectID: projectID,
+                    mediaID: mediaID,
+                    sourceFrame: sourceFrame,
+                    renderSize: renderSize
+                )
+            }
+            return image
         }
+
         guard requestCoordinator.isCurrent(requestID), !Task.isCancelled else { return nil }
-        let tolerance = CMTime(value: 1, timescale: Int32(frameRate))
-        let key = url.path + "#\(Int(renderSize.width))x\(Int(renderSize.height))#fps-\(frameRate)#\(isRealTimePlayback ? "realtime" : "exact")"
-        let generator = imageGenerator(for: key, assetURL: url, maximumSize: renderSize, tolerance: tolerance)
         let fallbackSignpostID = OSSignpostID(log: Self.performanceLog)
         os_signpost(.begin, log: Self.performanceLog, name: "PreviewVideoGeneratorFallback", signpostID: fallbackSignpostID,
                     "frame=%d media=%{public}@", sourceFrame, mediaID.uuidString as NSString)
-        do {
-            let time = CMTime(value: Int64(max(sourceFrame, 0)), timescale: Int32(frameRate))
-            let result = try await generator.image(at: time)
-            os_signpost(.end, log: Self.performanceLog, name: "PreviewVideoGeneratorFallback", signpostID: fallbackSignpostID)
-            guard requestCoordinator.isCurrent(requestID), !Task.isCancelled else { return nil }
-            let decoded = UIImage(cgImage: result.image)
-            await cache.cacheMediaFrame(
-                decoded,
-                projectID: projectID,
-                mediaID: mediaID,
-                frame: sourceFrame,
-                renderSize: renderSize,
-                persistToDisk: !isRealTimePlayback
-            )
-            return decoded
-        } catch {
-            os_signpost(.end, log: Self.performanceLog, name: "PreviewVideoGeneratorFallback", signpostID: fallbackSignpostID)
-            return nil
-        }
+        let fallback = await videoFrameDecoder.fallbackImage(
+            at: url,
+            frame: sourceFrame,
+            frameRate: frameRate,
+            maximumSize: renderSize
+        )
+        os_signpost(.end, log: Self.performanceLog, name: "PreviewVideoGeneratorFallback", signpostID: fallbackSignpostID)
+        guard requestCoordinator.isCurrent(requestID), !Task.isCancelled,
+              let fallback else { return nil }
+        await cache.cacheMediaFrame(
+            fallback,
+            projectID: projectID,
+            mediaID: mediaID,
+            frame: sourceFrame,
+            renderSize: renderSize,
+            persistToDisk: !isRealTimePlayback
+        )
+        return CIImage(image: fallback)
+    }
+
+    private func ciImage(from decoded: PreviewDecodedFrame, maximumSize: CGSize) -> CIImage? {
+        let oriented = CIImage(cvPixelBuffer: decoded.pixelBuffer)
+            .transformed(by: decoded.preferredTransform)
+        let extent = oriented.extent.standardized
+        guard extent.width.isFinite, extent.height.isFinite,
+              extent.width > 0, extent.height > 0 else { return nil }
+        let normalized = oriented.transformed(
+            by: CGAffineTransform(translationX: -extent.minX, y: -extent.minY)
+        )
+        let scale = min(1, maximumSize.width / extent.width, maximumSize.height / extent.height)
+        let outputSize = CGSize(
+            width: max((extent.width * scale).rounded(.up), 1),
+            height: max((extent.height * scale).rounded(.up), 1)
+        )
+        return normalized
+            .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+            .cropped(to: CGRect(origin: .zero, size: outputSize))
     }
 
     func sourceSize(for layer: TimelineLayer, project: EditorProject, repository: ProjectRepository) -> CGSize? {
