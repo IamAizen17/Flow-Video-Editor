@@ -169,6 +169,17 @@ extension TimelineFrameCompositor {
             let nestedOutputSize = CGSize(width: max(CGFloat(nested.width) * renderScale, 1), height: max(CGFloat(nested.height) * renderScale, 1))
             let nestedCacheVariant = Self.cacheVariant(for: nested, project: project, renderScaleOverride: renderScale)
             if usePrecompositionCache {
+                if let cachedPixelBuffer = await cache.cachedPrecompositionPixelBuffer(
+                    projectID: project.id,
+                    compositionID: nested.id,
+                    revision: nested.revision,
+                    frame: nestedFrame,
+                    cacheVariant: nestedCacheVariant
+                ) {
+                    return requestCoordinator.isCurrent(requestID)
+                        ? CIImage(cvPixelBuffer: cachedPixelBuffer)
+                        : nil
+                }
                 let cachedNestedFrame: UIImage?
                 if isRealTimePlayback {
                     cachedNestedFrame = await cache.cachedPrecompositionFrame(
@@ -187,8 +198,21 @@ extension TimelineFrameCompositor {
                         cacheVariant: nestedCacheVariant
                     )
                 }
-                if let cachedNestedFrame {
-                    return requestCoordinator.isCurrent(requestID) ? CIImage(image: cachedNestedFrame) : nil
+                if let cachedNestedFrame, let cachedImage = CIImage(image: cachedNestedFrame) {
+                    if let pixelBuffer = await previewPixelBuffer(from: cachedImage) {
+                        await cache.cachePrecompositionPixelBuffer(
+                            pixelBuffer.pixelBuffer,
+                            projectID: project.id,
+                            compositionID: nested.id,
+                            revision: nested.revision,
+                            frame: nestedFrame,
+                            cacheVariant: nestedCacheVariant
+                        )
+                        return requestCoordinator.isCurrent(requestID)
+                            ? CIImage(cvPixelBuffer: pixelBuffer.pixelBuffer)
+                            : nil
+                    }
+                    return requestCoordinator.isCurrent(requestID) ? cachedImage : nil
                 }
             }
             let rendered = await render(
@@ -218,7 +242,7 @@ extension TimelineFrameCompositor {
                     persistToDisk: !isRealTimePlayback
                 )
             }
-            return rendered.flatMap(CIImage.init(image:))
+            return rendered.flatMap { CIImage(image: $0) }
         case .null, .adjustment, .group, .camera:
             return nil
         }
