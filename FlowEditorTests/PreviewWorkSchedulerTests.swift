@@ -289,7 +289,7 @@ final class PreviewWorkSchedulerTests: XCTestCase {
     func testIdleFillerStartsAtPlayheadThenWraps() {
         let filler = PreviewIdleCacheFiller()
         XCTAssertEqual(
-            filler.ranges(startingAt: 75, durationFrames: 100, chunkSize: 10),
+            Array(filler.ranges(startingAt: 75, durationFrames: 100, chunkSize: 10)),
             [75..<85, 85..<95, 95..<100, 0..<10, 10..<20, 20..<30, 30..<40, 40..<50, 50..<60, 60..<70, 70..<75]
         )
     }
