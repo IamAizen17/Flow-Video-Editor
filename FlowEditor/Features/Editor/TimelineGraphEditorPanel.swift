@@ -20,6 +20,7 @@ struct TimelineGraphEditorPanel: View {
     private let onSeekFrame: ((Int) -> Void)?
     private let currentFrame: Int
     private let layerStartFrame: Int
+    private let initialProperty: String?
 
     @Binding private var keyframes: [TimelineKeyframe]
     @Binding private var viewport: TimelineViewportModel
@@ -65,6 +66,7 @@ struct TimelineGraphEditorPanel: View {
         self.onSeekFrame = onSeekFrame
         self.currentFrame = max(currentFrame, 0)
         self.layerStartFrame = max(layerStartFrame, 0)
+        self.initialProperty = initialProperty
         self._keyframes = keyframes
         self._viewport = viewport
         self._selectedProperty = State(initialValue: property)
@@ -154,6 +156,15 @@ struct TimelineGraphEditorPanel: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("editor.graphEditor.panel")
         .onAppear { publishSelection() }
+        .onChange(of: keyframes) { updated in
+            guard selectedProperty.isEmpty,
+                  let requested = initialProperty,
+                  updated.contains(where: { $0.property == requested }) else { return }
+            selectedProperty = requested
+            selectedSegmentID = TimelineKeyframeEditing.canonicalized(
+                updated.filter { $0.property == requested }
+            ).first?.id
+        }
         .onChange(of: selectedProperty) { _ in
             selectedDimension = 0
             selectedSegmentID = segments.first?.id
