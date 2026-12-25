@@ -570,3 +570,9 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - The simulator workflow now enables code coverage, runs the complete Xcode scheme test targets (unit and UI), and uses branch-scoped cancellation so new main-branch validation supersedes stale queued runs.
 - Repository inventory found no standalone C++/Objective-C++ engine target or separate native engine test bundle. The comprehensive run covers the available Swift timeline, compositor, effect-package, audio-effect, preview, and FlowVision engine tests plus editor UI tests. Native C++ engine validation is not claimed.
 - CI execution remains pending. Do not mark P1-P3 or the preview stabilization gate verified until the consolidated simulator run passes and its result bundle is reviewed.
+
+### 2026-12-25 - Release archive follow-up
+
+- The first current Release archive reached Swift compilation and exposed additional errors that were not visible in the earlier simulator failures: audio-effect controls had been extracted into the wrong view scope; the EQ expression still exceeded type-check limits; preview-cache support wrapper types were missing; disk-variant inference widened to `[Any]`; and two effect-rendering call sites still converted CIImage values as though they were UIImages.
+- Moved audio EQ/delay helpers into `AudioLayerSettingsPanel`, split EQ bands into smaller view builders, added the preview pixel-buffer/UIImage encoding support types, constrained disk variant inference to `[String]`, and kept CIImage-native effect inputs/temporal dependencies.
+- Release IPA and comprehensive simulator validation must be rerun against the follow-up commit. No passing archive or XCTest result is claimed from the failed attempt.
