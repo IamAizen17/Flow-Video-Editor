@@ -137,6 +137,35 @@ final class ProjectStore: ObservableObject {
         }
     }
 
+    func importAlightMotionXML(data: Data, fileName: String) async -> String? {
+        lastError = nil
+        do {
+            let result = try await Task.detached(priority: .userInitiated) {
+                try AlightMotionXMLImporter.parse(data: data, fileName: fileName)
+            }.value
+            var project = result.project
+            project.name = availableName(for: project.name)
+            project.createdAt = Date()
+            project.modifiedAt = project.createdAt
+            try await Task.detached(priority: .utility) {
+                try ProjectRepository().save(project)
+            }.value
+            projects.insert(project, at: 0)
+            lastError = nil
+            var details = "\(project.media.count) media reference(s) need relinking."
+            if result.unsupportedEffectCount > 0 {
+                details += " \(result.unsupportedEffectCount) unsupported effect(s) were skipped."
+            }
+            if !result.warnings.isEmpty {
+                details += " Review the import report for \(result.warnings.count) warning(s)."
+            }
+            return "Alight Motion project imported as an editable Flow project. " + details
+        } catch {
+            lastError = "Alight Motion XML import failed: \(error.localizedDescription)"
+            return nil
+        }
+    }
+
     func importProject(data: Data, fileName: String) async -> String? {
         lastError = nil
         guard fileName.lowercased().hasSuffix(".flowproj") else {
