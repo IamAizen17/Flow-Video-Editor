@@ -2133,6 +2133,7 @@ struct EditorWorkspaceView: View {
                 frameRate: composition.frameRate,
                 layerStartFrame: layer.startFrame,
                 viewport: $timelineViewport,
+                graphViewportState: $graphViewportState,
                 onSeekFrame: { localFrame in
                     seekTimeline(to: TimelineTimebase.seconds(for: TimelineKeyframeEditing.compositionFrame(localFrame: localFrame, layerStartFrame: layer.startFrame), frameRate: composition.frameRate))
                 },
