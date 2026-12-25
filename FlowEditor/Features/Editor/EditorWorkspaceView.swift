@@ -2008,10 +2008,7 @@ struct EditorWorkspaceView: View {
         if !hasSelectedLayer {
             return min(max(geometry.size.height * 0.2, 140), 180)
         }
-        if showingGraphEditor {
-            return min(max(geometry.size.height * 0.54, 300), min(520, geometry.size.height * 0.70))
-        }
-        if showingEffectsPanel || showingTransformSettings {
+        if showingGraphEditor || showingEffectsPanel || showingTransformSettings {
             return min(max(geometry.size.height * 0.60, 320), min(520, geometry.size.height * 0.72))
         }
         return min(max(geometry.size.height * 0.42, 240), min(380, geometry.size.height * 0.58))
@@ -2227,7 +2224,10 @@ struct EditorWorkspaceView: View {
         } else if showingGraphEditor,
                   let layer = selectedTimelineLayer {
             AnyView(TimelineGraphEditorPanel(
-                keyframes: layer.displayKeyframes,
+                keyframes: Binding(
+                    get: { selectedTimelineLayer?.displayKeyframes ?? layer.displayKeyframes },
+                    set: { previewSelectedKeyframes($0) }
+                ),
                 currentFrame: TimelineKeyframeEditing.localFrame(compositionFrame: currentFrame, layerStartFrame: layer.startFrame),
                 frameRate: activeComposition?.frameRate ?? project.frameRate,
                 compositionDurationFrames: activeComposition.map { TimelineEngine.timelineDurationFrames(for: $0) } ?? 0,
@@ -2239,15 +2239,11 @@ struct EditorWorkspaceView: View {
                     let frameRate = activeComposition?.frameRate ?? project.frameRate
                     seekTimeline(to: TimelineTimebase.seconds(for: TimelineKeyframeEditing.compositionFrame(localFrame: frame, layerStartFrame: layer.startFrame), frameRate: frameRate))
                 },
-                onPreviewChange: previewSelectedKeyframes,
                 onSelectionChange: { property, ids in
                     selectedTimelineKeyframeProperty = property
                     selectedTimelineKeyframeIDs = ids
                 },
-                onClose: {
-                    cancelGraphKeyframeEdit()
-                    showingGraphEditor = false
-                },
+                onClose: { showingGraphEditor = false },
                 onApply: commitGraphKeyframeEdit
             ))
         } else {
