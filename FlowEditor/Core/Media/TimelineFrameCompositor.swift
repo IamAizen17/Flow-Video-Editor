@@ -343,6 +343,7 @@ final class TimelineFrameCompositor {
         let scale = renderScaleOverride.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? previewScale
         let width = max(Int(CGFloat(composition.width) * scale), 1)
         let height = max(Int(CGFloat(composition.height) * scale), 1)
+        let resolutionIdentity = project.previewSettings.quality == "Auto" ? "auto" : "w\(width)-h\(height)"
         let soloVariant = soloLayerID.map { "-solo-\($0.uuidString)" } ?? ""
         let hiddenVariant = hiddenLayerID.map { "-hidden-\($0.uuidString)" } ?? ""
         let proxyDescriptor = project.previewSettings.useVideoProxies
@@ -350,7 +351,7 @@ final class TimelineFrameCompositor {
                 .map { "\($0.id.uuidString):\($0.previewProxyPath ?? "original")" }.joined(separator: "|")
             : "disabled"
         let proxyHash = proxyDescriptor.utf8.reduce(UInt64(14_695_981_039_346_656_037)) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
-        return "w\(width)-h\(height)-linear-srgb-v2-nv12-p\(String(proxyHash, radix: 16))-e\(Self.staticEffectStackSignature(for: composition))\(soloVariant)\(hiddenVariant)"
+        return "\(resolutionIdentity)-linear-srgb-v2-nv12-p\(String(proxyHash, radix: 16))-e\(Self.staticEffectStackSignature(for: composition))\(soloVariant)\(hiddenVariant)"
     }
 
     func installedPackageSnapshot() -> [String: CompiledEffectPackage] {
@@ -514,7 +515,7 @@ final class TimelineFrameCompositor {
                 .map { "\($0.id.uuidString):\($0.previewProxyPath ?? "original")" }.joined(separator: "|")
             : "disabled"
         let proxyHash = proxyDescriptor.utf8.reduce(UInt64(14_695_981_039_346_656_037)) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
-        return "w\(width)-h\(height)-linear-srgb-v2-nv12-p\(String(proxyHash, radix: 16))-e\(effectStackSignature(for: composition))\(soloVariant)\(hiddenVariant)"
+        return "\(resolutionIdentity)-linear-srgb-v2-nv12-p\(String(proxyHash, radix: 16))-e\(effectStackSignature(for: composition))\(soloVariant)\(hiddenVariant)"
     }
 
     static func staticEffectStackSignature(for composition: TimelineComposition) -> String {
