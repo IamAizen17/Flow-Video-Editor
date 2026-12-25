@@ -18,6 +18,8 @@ struct ProjectsView: View {
     @FocusState private var isSearchFocused: Bool
     @State private var sort: ProjectSort = .recent
     @State private var showingFlowImporter = false
+    @State private var showingMediaRelinker = false
+    @State private var mediaRelinkProject: EditorProject?
     @State private var selectedProject: EditorProject?
     @State private var renameText = ""
     @State private var showingRename = false
@@ -177,6 +179,24 @@ struct ProjectsView: View {
             UTType(filenameExtension: "xml", conformingTo: .xml) ?? .xml
         ], allowsMultipleSelection: false) { result in
             handleProjectImport(result)
+        }
+        .fileImporter(isPresented: $showingMediaRelinker, allowedContentTypes: [.movie, .audio, .image], allowsMultipleSelection: true) { result in
+            guard case .success(let urls) = result, let project = mediaRelinkProject else {
+                if case .failure(let error) = result { AppFeedbackCenter.shared.presentError("Media relink failed", error.localizedDescription) }
+                mediaRelinkProject = nil
+                return
+            }
+            packageActivity = "Relinking missing media…"
+            Task { @MainActor in
+                let message = await store.relinkMissingMedia(from: urls, in: project)
+                packageActivity = nil
+                mediaRelinkProject = nil
+                if let message {
+                    AppFeedbackCenter.shared.presentSuccess("Media relinked", message)
+                } else if let error = store.lastError {
+                    AppFeedbackCenter.shared.presentError("Media relink failed", error)
+                }
+            }
         }
         .alert("Rename Project", isPresented: $showingRename) {
             TextField("Project name", text: $renameText)
@@ -387,6 +407,10 @@ struct ProjectsView: View {
         Button { selectedProject = project; tagInput = project.tags.joined(separator: ", "); showingTagEditor = true } label: { Label("Edit Tags…", systemImage: "tag") }
         Button { toggleSelection(project) } label: { Label("Select", systemImage: "checkmark.circle") }
         Button {
+            mediaRelinkProject = project
+            showingMediaRelinker = true
+        } label: { Label("Relink Missing Media…", systemImage: "arrow.triangle.2.circlepath") }
+        Button {
             selectedProject = project
             showingPackageExport = true
         } label: { Label("Export as Project File", systemImage: "square.and.arrow.up") }
@@ -411,6 +435,10 @@ struct ProjectsView: View {
             Label(isSelected ? "Deselect" : "Select", systemImage: isSelected ? "checkmark.circle.fill" : "checkmark.circle")
         }
         Button { onOpen(project) } label: { Label("Open Project", systemImage: "arrow.up.right.square") }
+        Button {
+            mediaRelinkProject = project
+            showingMediaRelinker = true
+        } label: { Label("Relink Missing Media…", systemImage: "arrow.triangle.2.circlepath") }
         Button {
             selectedProject = project
             showingPackageExport = true
