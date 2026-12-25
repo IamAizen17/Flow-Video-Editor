@@ -3,6 +3,108 @@ import XCTest
 
 @MainActor
 final class PreviewWorkSchedulerTests: XCTestCase {
+    func testCompositionDiffInvalidatesOnlyChangedLayerIntervals() throws {
+        let compositionID = UUID()
+        let layerID = UUID()
+        let oldLayer = TimelineLayer(
+            id: layerID,
+            name: "Shape",
+            trackIndex: 0,
+            source: .shape,
+            startFrame: 10,
+            durationFrames: 20
+        )
+        var updatedLayer = oldLayer
+        updatedLayer.startFrame = 20
+        updatedLayer.durationFrames = 30
+        let oldComposition = TimelineComposition(
+            id: compositionID,
+            name: "Comp",
+            width: 1080,
+            height: 1920,
+            frameRate: 30,
+            durationFrames: 300,
+            revision: 1,
+            layers: [oldLayer]
+        )
+        let updatedComposition = TimelineComposition(
+            id: compositionID,
+            name: "Comp",
+            width: 1080,
+            height: 1920,
+            frameRate: 30,
+            durationFrames: 300,
+            revision: 2,
+            layers: [updatedLayer]
+        )
+
+        let change = try XCTUnwrap(PreviewCompositionDiff.revisionChanges(
+            from: [compositionID: oldComposition],
+            to: [compositionID: updatedComposition]
+        ).first)
+        XCTAssertEqual(change.fromRevision, 1)
+        XCTAssertEqual(change.toRevision, 2)
+        XCTAssertEqual(change.dirtyRanges, [10..<50])
+    }
+
+    func testCompositionDiffInvalidatesParentNestedCompositionLayer() throws {
+        let childID = UUID()
+        let parentID = UUID()
+        let nestedLayer = TimelineLayer(
+            name: "Nested",
+            trackIndex: 0,
+            source: .precomposition,
+            precompositionID: childID,
+            startFrame: 90,
+            durationFrames: 120
+        )
+        let oldChild = TimelineComposition(
+            id: childID,
+            name: "Child",
+            width: 1080,
+            height: 1920,
+            frameRate: 30,
+            durationFrames: 300,
+            revision: 1
+        )
+        let newChild = TimelineComposition(
+            id: childID,
+            name: "Child",
+            width: 1080,
+            height: 1920,
+            frameRate: 30,
+            durationFrames: 300,
+            revision: 2
+        )
+        let oldParent = TimelineComposition(
+            id: parentID,
+            name: "Parent",
+            width: 1080,
+            height: 1920,
+            frameRate: 30,
+            durationFrames: 600,
+            revision: 1,
+            layers: [nestedLayer]
+        )
+        let newParent = TimelineComposition(
+            id: parentID,
+            name: "Parent",
+            width: 1080,
+            height: 1920,
+            frameRate: 30,
+            durationFrames: 600,
+            revision: 2,
+            layers: [nestedLayer]
+        )
+
+        let changes = PreviewCompositionDiff.revisionChanges(
+            from: [childID: oldChild, parentID: oldParent],
+            to: [childID: newChild, parentID: newParent]
+        )
+        let parentChange = try XCTUnwrap(changes.first { $0.compositionID == parentID })
+        XCTAssertEqual(parentChange.dirtyRanges, [90..<210])
+    }
+
     func testDirtyRangeIndexMergesAdjacentIntervalsAndLayerDependencies() {
         let index = PreviewDirtyRangeIndex()
         let compositionID = UUID()
