@@ -85,7 +85,7 @@ struct ProjectsView: View {
                     }
                     .accessibilityLabel("Sort projects: \(sort.rawValue)")
                     Menu {
-                        Button { showingFlowImporter = true } label: { Label("Import Flow Project (.flowproj)", systemImage: "square.stack.3d.up") }
+                        Button { showingFlowImporter = true } label: { Label("Import Flow / Alight Motion XML", systemImage: "square.stack.3d.up") }
                         Button {} label: { Label("Import After Effects Project (.aep) · Coming Soon", systemImage: "film") }
                             .disabled(true)
                     } label: {
@@ -125,7 +125,7 @@ struct ProjectsView: View {
                     Image(systemName: "info.circle")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(FlowTheme.subtleText)
-                    Text("Flow packages supported · AEP conversion unavailable")
+                    Text("Flow projects and Alight Motion XML supported · AEP conversion unavailable")
                         .font(.system(size: 9, weight: .medium))
                         .foregroundStyle(FlowTheme.secondaryText)
                     Spacer(minLength: 0)
@@ -173,7 +173,8 @@ struct ProjectsView: View {
             }
         }
         .fileImporter(isPresented: $showingFlowImporter, allowedContentTypes: [
-            UTType(filenameExtension: "flowproj", conformingTo: .data) ?? .data
+            UTType(filenameExtension: "flowproj", conformingTo: .data) ?? .data,
+            UTType(filenameExtension: "xml", conformingTo: .xml) ?? .xml
         ], allowsMultipleSelection: false) { result in
             handleProjectImport(result)
         }
@@ -266,7 +267,14 @@ struct ProjectsView: View {
                     let data = try await Task.detached(priority: .userInitiated) {
                         try MediaImporter.readCoordinatedData(from: url)
                     }.value
-                    if fileName.lowercased().hasSuffix(".aep") {
+                    if fileName.lowercased().hasSuffix(".xml") {
+                        let message = await store.importAlightMotionXML(data: data, fileName: fileName)
+                        if let message {
+                            AppFeedbackCenter.shared.presentSuccess("Alight Motion project imported", message)
+                        } else if let error = store.lastError {
+                            AppFeedbackCenter.shared.presentError("Alight Motion XML import failed", error)
+                        }
+                    } else if fileName.lowercased().hasSuffix(".aep") {
                         _ = await store.importProject(data: data, fileName: fileName)
                         if let error = store.lastError {
                             AppFeedbackCenter.shared.presentError("Project import unavailable", error)
