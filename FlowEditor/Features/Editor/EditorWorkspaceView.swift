@@ -2238,7 +2238,7 @@ struct EditorWorkspaceView: View {
                     get: { selectedTimelineLayer?.displayKeyframes ?? layer.displayKeyframes },
                     set: { previewSelectedKeyframes($0) }
                 ),
-                currentFrame: TimelineKeyframeEditing.localFrame(compositionFrame: currentFrame, layerStartFrame: layer.startFrame),
+                currentFrame: currentFrame,
                 frameRate: activeComposition?.frameRate ?? project.frameRate,
                 compositionDurationFrames: activeComposition.map { TimelineEngine.timelineDurationFrames(for: $0) } ?? 0,
                 initialProperty: selectedTimelineKeyframeProperty.isEmpty ? nil : selectedTimelineKeyframeProperty,
