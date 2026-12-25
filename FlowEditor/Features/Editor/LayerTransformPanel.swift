@@ -233,12 +233,7 @@ struct LayerTransformPanel: View {
             initialProperty: activeProperty,
             viewport: $viewport,
             curveViewportState: $graphViewportState,
-            onSeekFrame: { compositionFrame in
-                onSeekFrame(TimelineKeyframeEditing.localFrame(
-                    compositionFrame: compositionFrame,
-                    layerStartFrame: layerStartFrame
-                ))
-            },
+            onSeekFrame: onSeekFrame,
             onPreviewChange: { updated in
                 keyframes = updated
                 refreshTransformFromKeyframes()
