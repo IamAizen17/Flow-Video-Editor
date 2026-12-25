@@ -694,6 +694,16 @@ final class PreviewFrameCache: ObservableObject {
                     ? $0.cacheVariant
                     : nil
             })
+            let versionRoot = cacheRoot(projectID: projectID)?
+                .appendingPathComponent("Precomps/\(compositionID.uuidString)/v\(toRevision)", isDirectory: true)
+            let diskVariants = await Task.detached(priority: .utility) {
+                (try? FileManager.default.contentsOfDirectory(
+                    at: versionRoot ?? URL(fileURLWithPath: "/"),
+                    includingPropertiesForKeys: nil,
+                    options: [.skipsHiddenFiles]
+                ))?.map(\.lastPathComponent) ?? []
+            }.value
+            variants.formUnion(diskVariants)
             if variants.isEmpty { variants.insert("default") }
             let ranges = dirtyRanges.isEmpty ? [0..<Int.max] : dirtyRanges
             for variant in variants {
