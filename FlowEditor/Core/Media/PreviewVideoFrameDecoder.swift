@@ -179,6 +179,9 @@ actor PreviewVideoFrameDecoder {
     }
 
     func image(at url: URL, frame: Int, frameRate: Int, maximumSize: CGSize) async -> UIImage? {
+        guard frame >= 0, frameRate > 0,
+              maximumSize.width.isFinite, maximumSize.height.isFinite,
+              maximumSize.width > 0, maximumSize.height > 0 else { return nil }
         if let decoded = await decodedFrame(at: url, frame: frame, frameRate: frameRate, maximumSize: maximumSize) {
             let box = PreviewDecodedFrameBox(
                 pixelBuffer: decoded.pixelBuffer,
@@ -331,7 +334,10 @@ actor PreviewVideoFrameDecoder {
         frameRate: Int,
         maximumSize: CGSize
     ) async -> UIImage? {
-        await imageUsingGenerator(
+        guard frame >= 0, frameRate > 0,
+              maximumSize.width.isFinite, maximumSize.height.isFinite,
+              maximumSize.width > 0, maximumSize.height > 0 else { return nil }
+        return await imageUsingGenerator(
             url: url,
             key: decoderKey(url: url, frameRate: frameRate, maximumSize: maximumSize),
             frame: frame,
