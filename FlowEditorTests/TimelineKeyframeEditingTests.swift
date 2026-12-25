@@ -637,4 +637,85 @@ final class TimelineKeyframeEditingTests: XCTestCase {
         )
     }
 
+
+    func testEasingCurvePasteCopiesOnlyTheTargetSegmentTangents() {
+        var sourceStart = TimelineKeyframe(frame: 0, property: "opacity", values: [0])
+        sourceStart.setEase(dimension: 0, outgoingSpeed: 2.5, outgoingInfluence: 0.22)
+        var sourceEnd = TimelineKeyframe(frame: 12, property: "opacity", values: [100])
+        sourceEnd.setEase(dimension: 0, incomingSpeed: 7.5, incomingInfluence: 0.38)
+
+        var targetStart = TimelineKeyframe(frame: 20, property: "opacity", values: [10])
+        targetStart.setEase(dimension: 0, incomingSpeed: 1.25, incomingInfluence: 0.15)
+        targetStart.temporalBezierMode = .continuous
+        var targetEnd = TimelineKeyframe(frame: 40, property: "opacity", values: [90])
+        targetEnd.setEase(dimension: 0, outgoingSpeed: 8.5, outgoingInfluence: 0.45)
+        targetEnd.temporalBezierMode = .auto
+
+        let result = TimelineKeyframeEditing.applyingEasingCurve(
+            from: sourceStart,
+            to: sourceEnd,
+            in: [targetStart, targetEnd],
+            targetStartID: targetStart.id,
+            targetEndID: targetEnd.id
+        )
+
+        XCTAssertEqual(result[0].easeOutSpeed, sourceStart.easeOutSpeed)
+        XCTAssertEqual(result[0].easeOutInfluence, sourceStart.easeOutInfluence)
+        XCTAssertEqual(result[1].easeInSpeed, sourceEnd.easeInSpeed)
+        XCTAssertEqual(result[1].easeInInfluence, sourceEnd.easeInInfluence)
+        XCTAssertEqual(result[0].easeInSpeed, targetStart.easeInSpeed)
+        XCTAssertEqual(result[0].easeInInfluence, targetStart.easeInInfluence)
+        XCTAssertEqual(result[1].easeOutSpeed, targetEnd.easeOutSpeed)
+        XCTAssertEqual(result[1].easeOutInfluence, targetEnd.easeOutInfluence)
+        XCTAssertEqual(result[0].temporalBezierMode, .independent)
+        XCTAssertEqual(result[1].temporalBezierMode, .independent)
+        XCTAssertEqual(result.map(\.values), [targetStart.values, targetEnd.values])
+        XCTAssertEqual(result.map(\.frame), [targetStart.frame, targetEnd.frame])
+    }
+
+    func testSpatialEasingCurvePasteCopiesSharedPathProgressHandles() {
+        var sourceStart = TimelineKeyframe(
+            frame: 0,
+            property: "position",
+            values: [0, 0],
+            spatialBezierMode: .independent
+        )
+        sourceStart.setSpatialEase(outgoingSpeed: 2.75, outgoingInfluence: 0.24)
+        var sourceEnd = TimelineKeyframe(
+            frame: 12,
+            property: "position",
+            values: [100, 50],
+            spatialBezierMode: .independent
+        )
+        sourceEnd.setSpatialEase(incomingSpeed: 1.5, incomingInfluence: 0.32)
+
+        let targetStart = TimelineKeyframe(
+            frame: 20,
+            property: "position",
+            values: [10, 15],
+            spatialBezierMode: .independent
+        )
+        let targetEnd = TimelineKeyframe(
+            frame: 40,
+            property: "position",
+            values: [70, 95],
+            spatialBezierMode: .independent
+        )
+        let result = TimelineKeyframeEditing.applyingEasingCurve(
+            from: sourceStart,
+            to: sourceEnd,
+            in: [targetStart, targetEnd],
+            targetStartID: targetStart.id,
+            targetEndID: targetEnd.id
+        )
+
+        XCTAssertEqual(result[0].spatialEaseOutSpeed, 2.75)
+        XCTAssertEqual(result[0].spatialEaseOutInfluence, 0.24)
+        XCTAssertEqual(result[1].spatialEaseInSpeed, 1.5)
+        XCTAssertEqual(result[1].spatialEaseInInfluence, 0.32)
+        XCTAssertEqual(result[0].spatialBezierMode, targetStart.spatialBezierMode)
+        XCTAssertEqual(result[1].spatialBezierMode, targetEnd.spatialBezierMode)
+        XCTAssertEqual(result.map(\.values), [targetStart.values, targetEnd.values])
+    }
+
 }
