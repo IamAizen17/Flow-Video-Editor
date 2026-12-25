@@ -55,25 +55,15 @@ extension TimelineFrameCompositor {
 
         for frame in start..<end {
             guard !Task.isCancelled, requestCoordinator.isCurrent(requestID) else { return }
-            let cachedFrame: UIImage?
-            if isRealTimePlayback {
-                cachedFrame = await cache.cachedPrecompositionFrame(
-                    projectID: project.id,
-                    compositionID: composition.id,
-                    revision: composition.revision,
-                    frame: frame,
-                    cacheVariant: cacheVariant
-                )
-            } else {
-                cachedFrame = await cache.precompositionFrame(
-                    projectID: project.id,
-                    compositionID: composition.id,
-                    revision: composition.revision,
-                    frame: frame,
-                    cacheVariant: cacheVariant
-                )
+            if await cache.containsPrecompositionFrame(
+                projectID: project.id,
+                compositionID: composition.id,
+                revision: composition.revision,
+                frame: frame,
+                cacheVariant: cacheVariant
+            ) {
+                continue
             }
-            if cachedFrame != nil { continue }
             guard requestCoordinator.isCurrent(requestID) else { return }
 
             guard let image = await render(
