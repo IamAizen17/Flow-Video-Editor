@@ -129,8 +129,16 @@ final class PreviewFrameCache: ObservableObject {
             return image
         }
         PreviewPerformanceMetrics.shared.recordCacheMiss()
-        guard isDiskCacheEnabled, let url = frameURL(projectID: projectID, mediaID: mediaID, frame: sourceFrame, renderSize: size) else { return nil }
-        let image = await Self.decodeImage(at: url, priority: .userInitiated)
+        guard isDiskCacheEnabled,
+              let url = frameURL(projectID: projectID, mediaID: mediaID, frame: sourceFrame, renderSize: size) else { return nil }
+        let legacyURL = legacyFrameURL(
+            projectID: projectID,
+            mediaID: mediaID,
+            frame: sourceFrame,
+            renderSize: size
+        )
+        let readURL = fileManager.fileExists(atPath: url.path) ? url : (legacyURL ?? url)
+        let image = await Self.decodeImage(at: readURL, priority: .userInitiated)
         guard let image else { return nil }
         cacheMemory(image, forKey: key)
         mediaFrameKeys[key] = (projectID, mediaID, sourceFrame)
@@ -227,8 +235,16 @@ final class PreviewFrameCache: ObservableObject {
             removeMemoryObject(forKey: key)
             mediaFrameKeys.removeValue(forKey: key)
         }
-        guard let directory = cacheRoot(projectID: projectID)?.appendingPathComponent("MediaNV12/\(mediaID.uuidString)", isDirectory: true) else { return }
-        await Task.detached(priority: .utility) { try? FileManager.default.removeItem(at: directory) }.value
+        guard let root = cacheRoot(projectID: projectID) else { return }
+        let directories = [
+            root.appendingPathComponent("MediaFrames/\(mediaID.uuidString)", isDirectory: true),
+            root.appendingPathComponent("MediaNV12/\(mediaID.uuidString)", isDirectory: true)
+        ]
+        await Task.detached(priority: .utility) {
+            for directory in directories {
+                try? FileManager.default.removeItem(at: directory)
+            }
+        }.value
     }
 
     func retainPrecompositionFrames(
@@ -1244,6 +1260,12 @@ final class PreviewFrameCache: ObservableObject {
     }
 
     private func frameURL(projectID: UUID, mediaID: UUID, frame: Int, renderSize: CGSize) -> URL? {
+        cacheRoot(projectID: projectID)?
+            .appendingPathComponent("MediaFrames/\(mediaID.uuidString)/\(Int(renderSize.width))x\(Int(renderSize.height))", isDirectory: true)
+            .appendingPathComponent("\(max(frame, 0)).jpg")
+    }
+
+    private func legacyFrameURL(projectID: UUID, mediaID: UUID, frame: Int, renderSize: CGSize) -> URL? {
         cacheRoot(projectID: projectID)?
             .appendingPathComponent("MediaNV12/\(mediaID.uuidString)/\(Int(renderSize.width))x\(Int(renderSize.height))", isDirectory: true)
             .appendingPathComponent("\(max(frame, 0)).jpg")
