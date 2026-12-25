@@ -332,7 +332,14 @@ final class PreviewFrameCache: ObservableObject {
         // Publish to the memory cache before scheduling disk persistence. Playback must
         // never wait for JPEG encoding or filesystem latency to display a rendered frame.
         cacheMemory(image, forKey: key)
-        precompositionFrameKeys[key] = (projectID, compositionID, revision, normalizedFrame, variant)
+        setPrecompositionMetadata(
+            key: key,
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: revision,
+            frame: normalizedFrame,
+            cacheVariant: variant
+        )
         markPrecompositionMemoryFrame(projectID: projectID, compositionID: compositionID, revision: revision, frame: normalizedFrame, cacheVariant: variant)
         indexPrecompositionFrame(projectID: projectID, compositionID: compositionID, revision: revision, frame: normalizedFrame, cacheVariant: variant)
 
@@ -355,7 +362,14 @@ final class PreviewFrameCache: ObservableObject {
         pixelBuffers[key] = pixelBuffer
         pixelBufferCosts[key] = cost
         touchMemoryKey(key)
-        precompositionFrameKeys[key] = (projectID, compositionID, revision, max(frame, 0), variant)
+        setPrecompositionMetadata(
+            key: key,
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: revision,
+            frame: max(frame, 0),
+            cacheVariant: variant
+        )
         markPrecompositionMemoryFrame(
             projectID: projectID,
             compositionID: compositionID,
@@ -851,13 +865,14 @@ final class PreviewFrameCache: ObservableObject {
                     memoryAccessOrder.touch(newKey)
                 }
             }
-            precompositionFrameKeys.removeValue(forKey: oldKey)
-            precompositionFrameKeys[newKey] = (
-                projectID,
-                compositionID,
-                toRevision,
-                frame,
-                metadata.cacheVariant
+            removePrecompositionMetadata(forKey: oldKey)
+            setPrecompositionMetadata(
+                key: newKey,
+                projectID: projectID,
+                compositionID: compositionID,
+                revision: toRevision,
+                frame: frame,
+                cacheVariant: metadata.cacheVariant
             )
         }
 
