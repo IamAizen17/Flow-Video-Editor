@@ -1126,6 +1126,48 @@ final class PreviewFrameCache: ObservableObject {
         memoryAccessOrder.touch(key)
     }
 
+    private func setPrecompositionMetadata(
+        key: String,
+        projectID: UUID,
+        compositionID: UUID,
+        revision: Int,
+        frame: Int,
+        cacheVariant: String
+    ) {
+        precompositionFrameKeys[key] = (
+            projectID,
+            compositionID,
+            revision,
+            max(frame, 0),
+            cacheVariant
+        )
+        let indexKey = PrecompositionCompositionKey(projectID: projectID, compositionID: compositionID)
+        precompositionFrameKeysByComposition[indexKey, default: []].insert(key)
+    }
+
+    private func removePrecompositionMetadata(forKey key: String) {
+        guard let metadata = precompositionFrameKeys.removeValue(forKey: key) else { return }
+        let indexKey = PrecompositionCompositionKey(
+            projectID: metadata.projectID,
+            compositionID: metadata.compositionID
+        )
+        precompositionFrameKeysByComposition[indexKey]?.remove(key)
+        if precompositionFrameKeysByComposition[indexKey]?.isEmpty == true {
+            precompositionFrameKeysByComposition.removeValue(forKey: indexKey)
+        }
+    }
+
+    private func hasDiskPrecompositionFrame(_ metadata: PrecompositionMetadata) -> Bool {
+        guard let directory = precompositionDirectory(
+            projectID: metadata.projectID,
+            compositionID: metadata.compositionID,
+            revision: metadata.revision,
+            cacheVariant: metadata.cacheVariant
+        ) else { return false }
+        let url = directory.appendingPathComponent("\(metadata.frame).jpg")
+        return fileManager.fileExists(atPath: url.path)
+    }
+
     private func setMediaFrameMetadata(
         key: String,
         projectID: UUID,
