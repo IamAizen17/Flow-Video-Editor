@@ -270,6 +270,7 @@ final class PreviewFrameCache: ObservableObject {
             removeMemoryObject(forKey: key)
             removeMediaFrameMetadata(forKey: key)
         }
+        mediaFrameKeysByMedia.removeValue(forKey: indexKey)
         guard let root = cacheRoot(projectID: projectID) else { return }
         let directories = [
             root.appendingPathComponent("MediaFrames/\(mediaID.uuidString)", isDirectory: true),
