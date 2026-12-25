@@ -168,20 +168,7 @@ struct AudioLayerSettingsPanel: View {
                                         .pickerStyle(.menu)
                                         FlowRulerSlider(title: "Wet / Dry", value: parameterBinding(effect.id, key: "wetDryMix", fallback: 25), range: 0...100, step: 1, suffix: "%")
                                     case .delay:
-                                        FlowRulerSlider(title: "Delay Time", value: parameterBinding(effect.id, key: "delayTime", fallback: 0.35), range: 0...2, step: 0.01, suffix: " s")
-                                        HStack {
-                                            Text("Feedback")
-                                                .font(.system(size: 10, weight: .semibold))
-                                                .foregroundStyle(FlowTheme.secondaryText)
-                                            Spacer()
-                                            TextField("Feedback", value: parameterBinding(effect.id, key: "feedback", fallback: 20), format: .number)
-                                                .keyboardType(.decimalPad)
-                                                .multilineTextAlignment(.trailing)
-                                                .textFieldStyle(.roundedBorder)
-                                                .frame(width: 96)
-                                        }
-                                        FlowRulerSlider(title: "Low-pass Cutoff", value: parameterBinding(effect.id, key: "lowPassCutoff", fallback: 15_000), range: 10...24_000, step: 10, suffix: " Hz")
-                                        FlowRulerSlider(title: "Wet / Dry", value: parameterBinding(effect.id, key: "wetDryMix", fallback: 25), range: 0...100, step: 1, suffix: "%")
+                                        delayEffectControls(for: effect)
                                     }
                                 }
                             }
@@ -1509,10 +1496,12 @@ struct EffectsPanel: View {
     @State private var graphBuiltInEffectID: UUID?
     @State private var graphBuiltInProperty: String?
     @State private var graphBuiltInKeyframes: [TimelineKeyframe] = []
+    @State private var builtInGraphViewportState = TimelineGraphViewportState()
     @State private var showingPackageGraphEditor = false
     @State private var graphPackageEffectID: UUID?
     @State private var graphPackageProperty: String?
     @State private var graphPackageKeyframes: [TimelineKeyframe] = []
+    @State private var packageGraphViewportState = TimelineGraphViewportState()
 
     private var localFrame: Int { max(currentFrame - layerStartFrame, 0) }
 
@@ -1659,12 +1648,13 @@ struct EffectsPanel: View {
             if let effectID = graphBuiltInEffectID,
                let property = graphBuiltInProperty {
                 TimelineGraphEditorPanel(
-                    keyframes: graphBuiltInKeyframes,
+                    keyframes: $graphBuiltInKeyframes,
                     currentFrame: localFrame,
                     frameRate: frameRate,
                     initialProperty: property,
                     layerStartFrame: layerStartFrame,
                     viewport: $viewport,
+                    curveViewportState: $builtInGraphViewportState,
                     onSeekFrame: onSeekFrame,
                     onPreviewChange: { updated in
                         update(effectID) { effect in
@@ -1683,12 +1673,13 @@ struct EffectsPanel: View {
             if let effectID = graphPackageEffectID,
                let property = graphPackageProperty {
                 TimelineGraphEditorPanel(
-                    keyframes: graphPackageKeyframes,
+                    keyframes: $graphPackageKeyframes,
                     currentFrame: localFrame,
                     frameRate: frameRate,
                     initialProperty: property,
                     layerStartFrame: layerStartFrame,
                     viewport: $viewport,
+                    curveViewportState: $packageGraphViewportState,
                     onSeekFrame: onSeekFrame,
                     onPreviewChange: { updated in
                         updatePackage(effectID) { effect in
@@ -1707,6 +1698,30 @@ struct EffectsPanel: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(selectedEffect?.kind.category ?? "Effect")
+        }
+    }
+
+    @ViewBuilder
+    private func delayEffectControls(for effect: TimelineEffect) -> some View {
+        let delayTime = parameterBinding(effect.id, key: "delayTime", fallback: 0.35)
+        let feedback = parameterBinding(effect.id, key: "feedback", fallback: 20)
+        let lowPassCutoff = parameterBinding(effect.id, key: "lowPassCutoff", fallback: 15_000)
+        let wetDryMix = parameterBinding(effect.id, key: "wetDryMix", fallback: 25)
+        VStack(alignment: .leading, spacing: 10) {
+            FlowRulerSlider(title: "Delay Time", value: delayTime, range: 0...2, step: 0.01, suffix: " s")
+            HStack {
+                Text("Feedback")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(FlowTheme.secondaryText)
+                Spacer()
+                TextField("Feedback", value: feedback, format: .number)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 96)
+            }
+            FlowRulerSlider(title: "Low-pass Cutoff", value: lowPassCutoff, range: 10...24_000, step: 10, suffix: " Hz")
+            FlowRulerSlider(title: "Wet / Dry", value: wetDryMix, range: 0...100, step: 1, suffix: "%")
         }
     }
 
