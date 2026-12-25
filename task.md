@@ -561,3 +561,12 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - [ ] Consolidate CIContext/decoder ownership and enforce a measured global decoder-session budget.
 - [ ] Review all bundled shaders for filtering, alpha/premultiplication, HDR, bounds, and ABI correctness; add shader golden tests.
 - [ ] Profile on device with Metal System Trace, Allocations, and signposts; validate preview/export parity and memory-pressure recovery.
+
+### 2026-12-25 - Build regression audit and consolidated P1-P3/engine test gate
+
+- Audited failed iOS Simulator and IPA workflow logs. Fixed the detached disk-cache trim actor-isolation error, the missing cache-variant resolution identity, and the graph-editor initializer/binding regressions across audio gain, built-in/package effects, shape trim, text animators, and time remapping.
+- Split the nested delay-effect controls into a dedicated view builder to reduce SwiftUI type-checker complexity. Replaced async directory-enumerator iteration that emitted a Swift 6 compatibility warning.
+- Expanded simulator preflight checks to require the preview/cache, scheduler, timeline/graph, time-remap, history, effect ABI/render-planning, FlowVision engine, and workspace UI test suites.
+- The simulator workflow now enables code coverage, runs the complete Xcode scheme test targets (unit and UI), and uses branch-scoped cancellation so new main-branch validation supersedes stale queued runs.
+- Repository inventory found no standalone C++/Objective-C++ engine target or separate native engine test bundle. The comprehensive run covers the available Swift timeline, compositor, effect-package, audio-effect, preview, and FlowVision engine tests plus editor UI tests. Native C++ engine validation is not claimed.
+- CI execution remains pending. Do not mark P1-P3 or the preview stabilization gate verified until the consolidated simulator run passes and its result bundle is reviewed.
