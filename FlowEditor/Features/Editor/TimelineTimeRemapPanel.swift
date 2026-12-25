@@ -17,6 +17,7 @@ struct TimelineTimeRemapPanel: View {
     @State private var isEnabled: Bool
     @State private var keyframes: [TimelineKeyframe]
     @State private var interpolation: TimelineTimeRemapInterpolation
+    @State private var curveViewportState = TimelineGraphViewportState()
     @State private var showingGraphEditor = false
 
     init(
@@ -114,6 +115,7 @@ struct TimelineTimeRemapPanel: View {
                     initialProperty: "timeRemap",
                     layerStartFrame: layerStartFrame,
                     viewport: $viewport,
+                    curveViewportState: $curveViewportState,
                     onSeekFrame: onSeekFrame
                 ) { updated in
                     keyframes = updated
