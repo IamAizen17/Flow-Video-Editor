@@ -1378,6 +1378,28 @@ final class PreviewFrameCache: ObservableObject {
 
     private func removeDiskIndexEntry(for url: URL, projectID: UUID? = nil) {
         let components = url.pathComponents
+        if let mediaIndex = components.firstIndex(where: { $0 == "MediaFrames" || $0 == "MediaNV12" }),
+           mediaIndex > 0,
+           components.count > mediaIndex + 3,
+           let resolvedProjectID = projectID ?? UUID(uuidString: components[mediaIndex - 1]),
+           let mediaID = UUID(uuidString: components[mediaIndex + 1]),
+           let frame = Int(url.deletingPathExtension().lastPathComponent) {
+            let dimensions = components[mediaIndex + 2].split(separator: "x")
+            if dimensions.count == 2,
+               let width = Double(dimensions[0]),
+               let height = Double(dimensions[1]) {
+                let key = memoryKey(
+                    projectID: resolvedProjectID,
+                    mediaID: mediaID,
+                    frame: frame,
+                    renderSize: CGSize(width: width, height: height)
+                )
+                if memory[key] == nil, pixelBuffers[key] == nil, diskWriteTasks[key] == nil {
+                    removeMediaFrameMetadata(forKey: key)
+                }
+            }
+            return
+        }
         guard let precompsIndex = components.firstIndex(of: "Precomps"),
               precompsIndex > 0,
               components.count > precompsIndex + 4,
