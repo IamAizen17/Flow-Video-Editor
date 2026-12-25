@@ -762,10 +762,13 @@ final class PreviewFrameCache: ObservableObject {
                     ? $0.cacheVariant
                     : nil
             })
-            variants.formUnion(precompositionFrameKeys.values.compactMap {
-                $0.projectID == projectID && $0.compositionID == compositionID && $0.revision == toRevision
-                    ? $0.cacheVariant
-                    : nil
+            let compositionKey = PrecompositionCompositionKey(
+                projectID: projectID,
+                compositionID: compositionID
+            )
+            variants.formUnion((precompositionFrameKeysByComposition[compositionKey] ?? []).compactMap {
+                guard let metadata = precompositionFrameKeys[$0], metadata.revision == toRevision else { return nil }
+                return metadata.cacheVariant
             })
             let versionRoot = cacheRoot(projectID: projectID)?
                 .appendingPathComponent("Precomps/\(compositionID.uuidString)/v\(toRevision)", isDirectory: true)
@@ -801,10 +804,15 @@ final class PreviewFrameCache: ObservableObject {
             $0.compositionID == compositionID &&
             $0.revision == fromRevision
         }
-        let oldMetadata = precompositionFrameKeys.filter { _, metadata in
-            metadata.projectID == projectID &&
-            metadata.compositionID == compositionID &&
-            metadata.revision == fromRevision
+        let compositionKey = PrecompositionCompositionKey(
+            projectID: projectID,
+            compositionID: compositionID
+        )
+        let oldMetadata = (precompositionFrameKeysByComposition[compositionKey] ?? []).compactMap {
+            key -> (key: String, metadata: PrecompositionMetadata)? in
+            guard let metadata = precompositionFrameKeys[key],
+                  metadata.revision == fromRevision else { return nil }
+            return (key, metadata)
         }
         let pendingWrites = oldMetadata.compactMap { diskWriteTasks[$0.key] }
         for operation in pendingWrites { await operation.completionTask.value }
@@ -846,7 +854,7 @@ final class PreviewFrameCache: ObservableObject {
             )
             if isDirty(frame) {
                 removeMemoryObject(forKey: oldKey)
-                precompositionFrameKeys.removeValue(forKey: oldKey)
+                removePrecompositionMetadata(forKey: oldKey)
                 continue
             }
 
