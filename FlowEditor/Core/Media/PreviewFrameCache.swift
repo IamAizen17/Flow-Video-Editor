@@ -33,7 +33,7 @@ final class PreviewFrameCache: ObservableObject {
     private var pixelBufferCosts: [String: Int] = [:]
     private var initialMemoryCostLimit = 72 * 1_024 * 1_024
     private var memoryCosts: [String: Int] = [:]
-    private var memoryAccessOrder: [String] = []
+    private let memoryAccessOrder = PreviewLRUList<String>()
     private var memoryBudgetBytes = 72 * 1_024 * 1_024
     var memoryCostBytes: Int { memoryCosts.values.reduce(0, +) + pixelBufferCosts.values.reduce(0, +) }
     private var prefetchTask: Task<Void, Never>?
@@ -583,8 +583,7 @@ final class PreviewFrameCache: ObservableObject {
     func trimMemory(to bytes: Int) {
         let budget = max(bytes, 0)
         
-        while memoryCostBytes > budget, !memoryAccessOrder.isEmpty {
-            let oldestKey = memoryAccessOrder.removeFirst()
+        while memoryCostBytes > budget, let oldestKey = memoryAccessOrder.removeLeastRecent() {
             memory.removeValue(forKey: oldestKey)
             pixelBuffers.removeValue(forKey: oldestKey)
             memoryCosts.removeValue(forKey: oldestKey)
@@ -594,8 +593,7 @@ final class PreviewFrameCache: ObservableObject {
     }
 
     private func touchMemoryKey(_ key: String) {
-        memoryAccessOrder.removeAll { $0 == key }
-        memoryAccessOrder.append(key)
+        memoryAccessOrder.touch(key)
     }
 
 
@@ -615,7 +613,7 @@ final class PreviewFrameCache: ObservableObject {
         pixelBuffers.removeValue(forKey: key)
         memoryCosts.removeValue(forKey: key)
         pixelBufferCosts.removeValue(forKey: key)
-        memoryAccessOrder.removeAll { $0 == key }
+        memoryAccessOrder.remove(key)
     }
 
     func clearAll() async {
