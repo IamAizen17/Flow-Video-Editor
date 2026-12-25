@@ -17,6 +17,7 @@ private struct PreviewMediaLayerRequest: @unchecked Sendable {
     let repository: ProjectRepository
     let cache: PreviewFrameCache
     let depth: Int
+    let frame: Int
     let requestID: UUID
     let renderScale: CGFloat
     let usePrecompositionCache: Bool
@@ -28,7 +29,7 @@ private struct PreviewMediaLayerRequest: @unchecked Sendable {
         let image = await compositor.image(
             for: layer,
             localFrame: TimelineKeyframeEditing.localFrame(
-                compositionFrame: compositor.requestFrame(for: requestID) ?? 0,
+                compositionFrame: frame,
                 layerStartFrame: layer.startFrame
             ),
             composition: composition,
@@ -248,27 +249,28 @@ extension TimelineFrameCompositor {
         if !mediaLayers.isEmpty {
             let maximumConcurrentSources = ProcessInfo.processInfo.physicalMemory <= 4 * 1_024 * 1_024 * 1_024 ? 2 : 3
             var nextIndex = 0
+            let makeRequest: (TimelineLayer) -> PreviewMediaLayerRequest = { layer in
+                PreviewMediaLayerRequest(
+                    compositor: self,
+                    layer: layer,
+                    composition: composition,
+                    project: project,
+                    repository: repository,
+                    cache: cache,
+                    depth: depth,
+                    frame: frame,
+                    requestID: activeRequestID,
+                    renderScale: renderScale,
+                    usePrecompositionCache: usePrecompositionCache,
+                    isRealTimePlayback: isRealTimePlayback,
+                    textureQuality: textureQuality,
+                    usePreviewProxies: usePreviewProxies
+                )
+            }
             await withTaskGroup(of: PreviewResolvedMediaLayer.self) { group in
-                func enqueue(_ layer: TimelineLayer) {
-                    let request = PreviewMediaLayerRequest(
-                        compositor: self,
-                        layer: layer,
-                        composition: composition,
-                        project: project,
-                        repository: repository,
-                        cache: cache,
-                        depth: depth,
-                        requestID: activeRequestID,
-                        renderScale: renderScale,
-                        usePrecompositionCache: usePrecompositionCache,
-                        isRealTimePlayback: isRealTimePlayback,
-                        textureQuality: textureQuality,
-                        usePreviewProxies: usePreviewProxies
-                    )
-                    group.addTask { await request.resolve() }
-                }
                 while nextIndex < min(maximumConcurrentSources, mediaLayers.count) {
-                    enqueue(mediaLayers[nextIndex])
+                    let request = makeRequest(mediaLayers[nextIndex])
+                    group.addTask { await request.resolve() }
                     nextIndex += 1
                 }
                 while let resolved = await group.next() {
@@ -277,7 +279,8 @@ extension TimelineFrameCompositor {
                         resolvedMediaImages[resolved.layerID] = image
                     }
                     if nextIndex < mediaLayers.count {
-                        enqueue(mediaLayers[nextIndex])
+                        let request = makeRequest(mediaLayers[nextIndex])
+                        group.addTask { await request.resolve() }
                         nextIndex += 1
                     }
                 }
