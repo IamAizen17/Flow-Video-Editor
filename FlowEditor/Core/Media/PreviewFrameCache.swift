@@ -1223,11 +1223,12 @@ final class PreviewFrameCache: ObservableObject {
         diskWriteTasks[key]?.writeTask.cancel()
         let writeID = UUID()
         let writeGeneration = diskCacheGeneration
+        let imageBox = PreviewImageEncodingBox(image)
         let temporaryURL = destinationURL.deletingLastPathComponent()
             .appendingPathComponent(".\(destinationURL.lastPathComponent).\(writeID.uuidString).tmp")
         let writeTask = Task.detached(priority: .utility) {
             autoreleasepool {
-                guard !Task.isCancelled, let data = image.jpegData(compressionQuality: compressionQuality),
+                guard !Task.isCancelled, let data = imageBox.image.jpegData(compressionQuality: compressionQuality),
                       !Task.isCancelled else { return false }
                 do {
                     try FileManager.default.createDirectory(at: temporaryURL.deletingLastPathComponent(), withIntermediateDirectories: true)
