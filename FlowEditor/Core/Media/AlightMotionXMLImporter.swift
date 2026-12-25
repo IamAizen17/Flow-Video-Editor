@@ -255,6 +255,7 @@ enum AlightMotionXMLImporter {
                 default:
                     continue
                 }
+                layer.keyframes = parseTransformKeyframes(node.child("transform"), fps: sceneFPS, width: sceneWidth, height: sceneHeight)
                 layer.parentLayerID = parentID
                 layers.append(layer)
             }
@@ -300,6 +301,34 @@ enum AlightMotionXMLImporter {
             return mapped
         }
 
+        private func parseTransformKeyframes(_ node: Node?, fps: Int, width: Int, height: Int) -> [TimelineKeyframe] {
+            guard let node else { return [] }
+            var result: [TimelineKeyframe] = []
+            for property in node.children where ["location", "scale", "rotation", "opacity"].contains(property.name) {
+                for keyframe in property.children("kf") {
+                    guard let seconds = Double(keyframe.value("t")), seconds.isFinite, seconds >= 0 else { continue }
+                    let frameValue = seconds * Double(fps)
+                    guard frameValue < Double(Int.max) else { continue }
+                    let frame = Int(frameValue.rounded())
+                    let raw = keyframe.value("v")
+                    if property.name == "location" || property.name == "scale" {
+                        guard let values = AlightMotionXMLImporter.vector(raw) else { continue }
+                        if property.name == "location" {
+                            result.append(TimelineKeyframe(frame: frame, property: "positionX", values: [values[0] - Double(width) / 2]))
+                            result.append(TimelineKeyframe(frame: frame, property: "positionY", values: [Double(height) / 2 - values[1]]))
+                        } else {
+                            result.append(TimelineKeyframe(frame: frame, property: "scaleX", values: [values[0] * 100]))
+                            result.append(TimelineKeyframe(frame: frame, property: "scaleY", values: [(values.count > 1 ? values[1] : values[0]) * 100]))
+                        }
+                    } else if let value = Double(raw), value.isFinite {
+                        let mapped = property.name == "opacity" ? value * 100 : value
+                        result.append(TimelineKeyframe(frame: frame, property: property.name, values: [mapped]))
+                    }
+                }
+            }
+            return TimelineKeyframeEditing.canonicalized(result)
+        }
+
         private func parseTransform(_ node: Node?, width: Int, height: Int) -> TimelineTransform {
             guard let node else { return .identity }
             let location = vector(node.child("location")?.value("value")) ?? [Double(width) / 2, Double(height) / 2]
@@ -342,7 +371,7 @@ enum AlightMotionXMLImporter {
     private static func color(_ value: String, fallback: String) -> String {
         let raw = value.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "#", with: "")
         guard raw.count == 6 || raw.count == 8, raw.allSatisfy(\.isHexDigit) else { return fallback }
-        return raw.count == 8 ? "#" + raw.suffix(6) : "#" + raw
+        return raw.count == 8 ? "#" + String(raw.suffix(6)) : "#" + raw
     }
 
     private static func mediaKind(_ mime: String) -> MediaKind {
