@@ -200,6 +200,42 @@ final class FrameCacheBudgetTests: XCTestCase {
         ))
     }
 
+    func testMediaPixelBufferCachePreservesPreferredTrackTransform() throws {
+        let cache = PreviewFrameCache()
+        let projectID = UUID()
+        let mediaID = UUID()
+        var buffer: CVPixelBuffer?
+        let attributes: [String: Any] = [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey as String: 16,
+            kCVPixelBufferHeightKey as String: 16,
+            kCVPixelBufferIOSurfacePropertiesKey as String: [:]
+        ]
+        XCTAssertEqual(
+            CVPixelBufferCreate(kCFAllocatorDefault, 16, 16, kCVPixelFormatType_32BGRA, attributes as CFDictionary, &buffer),
+            kCVReturnSuccess
+        )
+        let source = try XCTUnwrap(buffer)
+        let transform = CGAffineTransform(rotationAngle: .pi / 2)
+        cache.cacheMediaPixelBuffer(
+            source,
+            preferredTransform: transform,
+            projectID: projectID,
+            mediaID: mediaID,
+            sourceFrame: 8,
+            renderSize: CGSize(width: 16, height: 16)
+        )
+
+        let cached = try XCTUnwrap(cache.cachedMediaPixelBuffer(
+            projectID: projectID,
+            mediaID: mediaID,
+            sourceFrame: 8,
+            renderSize: CGSize(width: 16, height: 16)
+        ))
+        XCTAssertTrue(cached.pixelBuffer === source)
+        XCTAssertEqual(cached.preferredTransform, transform)
+    }
+
     func testMovingPreRenderWindowDoesNotDeleteReusableFrames() async throws {
         let cache = PreviewFrameCache()
         let projectID = UUID()
