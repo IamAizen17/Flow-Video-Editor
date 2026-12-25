@@ -395,7 +395,7 @@ extension TimelineFrameCompositor {
         let normalized = oriented.transformed(
             by: CGAffineTransform(translationX: -extent.minX, y: -extent.minY)
         )
-        let scale = min(1, maximumSize.width / extent.width, maximumSize.height / extent.height)
+        let scale = min(1, min(maximumSize.width / extent.width, maximumSize.height / extent.height))
         let outputSize = CGSize(
             width: max((extent.width * scale).rounded(.up), 1),
             height: max((extent.height * scale).rounded(.up), 1)
