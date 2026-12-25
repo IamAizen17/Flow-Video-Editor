@@ -220,6 +220,7 @@ struct TimelineGraphEditorPanel: View {
                     .background(FlowTheme.elevated, in: Capsule())
             }
             .disabled(propertyKeyframes.isEmpty)
+            .accessibilityIdentifier("editor.graphEditor.addKeyframe")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(18)
