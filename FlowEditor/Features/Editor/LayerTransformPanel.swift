@@ -183,10 +183,6 @@ struct LayerTransformPanel: View {
         })
         .onChange(of: selectedTab, perform: { _ in
             if editingReadoutID != nil { commitReadoutInput() }
-            if !showingGraphEditor {
-                graphSelectedProperty = activeProperty
-                graphSelectedKeyframeIDs = []
-            }
             updateAnchorPointOverlay(for: transform)
         })
         .onChange(of: isReadoutFocused, perform: { focused in
@@ -251,9 +247,7 @@ struct LayerTransformPanel: View {
                 onPreviewChange(committedTransform, keyframes)
                 updateAnchorPointOverlay(for: transform)
             },
-            onSelectionChange: { property, ids in
-                graphSelectedProperty = property
-                graphSelectedKeyframeIDs = ids
+            onSelectionChange: { property, _ in
                 switch property {
                 case "position": selectedTab = "move"
                 case "rotation": selectedTab = "rotate"
