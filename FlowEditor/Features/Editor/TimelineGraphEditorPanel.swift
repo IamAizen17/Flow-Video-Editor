@@ -5,7 +5,7 @@ struct TimelineGraphViewportState: Equatable {
     var panX = 0.0
     var panY = 0.0
     var allowsOvershoot = false
-    var curveViewportState.curveViewportState.selectedDimension = 0
+    var selectedDimension = 0
 }
 
 struct TimelineGraphEditorPanel: View {
