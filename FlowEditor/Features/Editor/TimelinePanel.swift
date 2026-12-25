@@ -46,6 +46,7 @@ struct TimelinePanel: View {
     var onTrimClip: (UUID, TimelineTrimEdge, Int, Bool) -> Void
     var onReorderLayer: (UUID, UUID) -> Void
     var onEditLayerKeyframes: (UUID, [TimelineKeyframe]) -> Void = { _, _ in }
+    var onOpenGraphEditor: (String, Set<UUID>) -> Void = { _, _ in }
     var onBeginEditTransaction: () -> Void = {}
     var onCommitEditTransaction: () -> Void = {}
     var onCancelEditTransaction: () -> Void = {}
@@ -1797,7 +1798,8 @@ struct TimelinePanel: View {
                 if let selectedAssetID {
                     selectTimelineKeyframe(keyframe, layerID: selectedAssetID)
                 }
-            }
+            },
+            onOpenGraphEditor: onOpenGraphEditor
         )
     }
 
