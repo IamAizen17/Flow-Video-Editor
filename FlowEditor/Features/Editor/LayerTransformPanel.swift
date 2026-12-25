@@ -41,6 +41,7 @@ struct LayerTransformPanel: View {
     @State private var scaleLinked = true
     @State private var skewLinked = false
     @State private var showingGraphEditor = false
+    @State private var graphViewportState = TimelineGraphViewportState()
         @State private var useRotationDial = false
     @State private var lastMoveTapTime: TimeInterval?
     @State private var moveTapStartedInAnchor = false
@@ -229,6 +230,7 @@ struct LayerTransformPanel: View {
             frameRate: frameRate,
             initialProperty: activeProperty,
             viewport: $viewport,
+            curveViewportState: $graphViewportState,
             onSeekFrame: onSeekFrame,
             onPreviewChange: { updated in
                 keyframes = updated
