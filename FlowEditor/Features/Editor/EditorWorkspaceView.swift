@@ -2654,8 +2654,6 @@ struct EditorWorkspaceView: View {
         }
         if !playbackDriver.isPlaying {
             refreshTimelineCacheCoverage()
-        } else {
-            schedulePrecompositionPrefetch(idle: false)
         }
     }
 
@@ -3485,6 +3483,8 @@ struct EditorWorkspaceView: View {
             playing ? 1 : CompositionPreviewFramePump.maxInFlight
         )
         if playing {
+            cancelCompositionPrefetch()
+            schedulePrecompositionPrefetch(idle: false)
             let frameRate = activeComposition?.frameRate ?? project.frameRate
             timelineViewport.setFollowMode(.centered, frameRate: frameRate)
             scheduleActiveCompositionPreviewFrameLoad()
@@ -3499,6 +3499,7 @@ struct EditorWorkspaceView: View {
                 player?.pause()
             }
         } else {
+            cancelCompositionPrefetch()
             if let composition = activeComposition {
                 currentTime = TimelineTimebase.seconds(for: playbackDriver.frame, frameRate: composition.frameRate)
             }
@@ -4015,25 +4016,41 @@ struct EditorWorkspaceView: View {
                         max(composition.frameRate / 2, 12),
                         ProcessInfo.processInfo.physicalMemory <= 4 * 1_024 * 1_024 * 1_024 ? 12 : 26
                     )
-                    guard let range = previewPlaybackProducer.nextRange(
-                        compositionID: composition.id,
-                        revision: composition.revision,
-                        playheadFrame: activeFrame,
-                        durationFrames: composition.durationFrames,
-                        maximumFrameCount: maximumCount,
-                        loopEnabled: loopEnabled
-                    ) else { continue }
-                    await compositor.preRender(
-                        composition: composition,
-                        project: snapshot,
-                        repository: repository,
-                        cache: previewCache,
-                        startFrame: range.lowerBound,
-                        frameCount: range.count,
-                        soloLayerID: target.2,
-                        hiddenLayerID: target.3,
-                        isRealTimePlayback: true
-                    )
+                    let maximumLead = max(min(composition.frameRate, 120) * 2, maximumCount)
+                    while playbackDriver.isPlaying,
+                          !Task.isCancelled,
+                          compositionPrefetchGeneration == prefetchGeneration,
+                          pendingCompositionPrefetchFrame == nil {
+                        guard let range = previewPlaybackProducer.nextRange(
+                            compositionID: composition.id,
+                            revision: composition.revision,
+                            playheadFrame: playbackDriver.frame,
+                            durationFrames: composition.durationFrames,
+                            maximumFrameCount: maximumCount,
+                            maximumLeadFrames: maximumLead,
+                            loopEnabled: loopEnabled
+                        ) else {
+                            if previewPlaybackProducer.isFinished(
+                                durationFrames: composition.durationFrames,
+                                loopEnabled: loopEnabled
+                            ) {
+                                break
+                            }
+                            try? await Task.sleep(nanoseconds: 8_000_000)
+                            continue
+                        }
+                        await compositor.preRender(
+                            composition: composition,
+                            project: snapshot,
+                            repository: repository,
+                            cache: previewCache,
+                            startFrame: range.lowerBound,
+                            frameCount: range.count,
+                            soloLayerID: target.2,
+                            hiddenLayerID: target.3,
+                            isRealTimePlayback: true
+                        )
+                    }
                 } else if composition.id == active.id && cacheEnabled && idle {
                     let chunkSize = max(min(composition.frameRate, 120) * 2, 24)
                     let ranges = previewIdleCacheFiller.ranges(
