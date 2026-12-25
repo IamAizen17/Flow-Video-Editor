@@ -609,3 +609,13 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Routed TimelinePanel initial positioning, paused playhead changes, and timecode navigation through the synchronized seek path.
 - Added regression tests for centered seeking across multiple timeline positions and for preserving manual viewport offset when follow is disabled.
 - Simulator validation pending.
+
+### 2026-12-25 - Alight Motion XML project import
+
+- Added a bounded Alight Motion scene XML parser with external entity resolution disabled, document/node/depth limits, scene-signature validation and explicit unsupported-effect warnings.
+- Added conversion into native Flow project/composition/layer models for media-backed video and audio, shapes, text, null objects, nested compositions, bookmarks, static transforms, transform keyframes, blend modes and the currently mapped built-in effects.
+- XML media URIs become missing-media placeholders with the original filenames and stable asset UUIDs. Added a project action to relink selected source files by filename without changing media IDs referenced by timeline layers.
+- Added XML to the project-library import picker and a dedicated importer/relink XCTest suite plus `Scripts/test-alight-motion-import.sh`.
+- Added `docs/ALIGHT_MOTION_XML_IMPORT.md` describing the conversion map, relinking flow, unsupported semantics and focused test command.
+- The uploaded samples were inspected for scene structures including nested `embedScene`, `nullobj`, media-backed `shape`, audio, text, bookmarks and effect stacks. The new tests use compact representative fixtures; the full uploaded edits have not yet been added as repository fixtures.
+- Parser and relinking implementation is committed. The full simulator workflow must compile and run before marking this feature verified. Pixel-identical effect parity, advanced shape operators, masks/mattes, text animators and audio automation remain unsupported and are reported or documented rather than fabricated.
