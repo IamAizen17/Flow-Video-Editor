@@ -33,7 +33,7 @@ final class PreviewFrameCache: ObservableObject {
     private var memoryAccessOrder: [String] = []
     var memoryCostBytes: Int {
         memoryCosts.reduce(0) { total, entry in
-            total + (memory.object(forKey: entry.key as NSString) == nil ? 0 : entry.value)
+            total + (memory[entry.key] == nil ? 0 : entry.value)
         }
     }
     private var prefetchTask: Task<Void, Never>?
@@ -108,7 +108,7 @@ final class PreviewFrameCache: ObservableObject {
     func image(projectID: UUID, mediaID: UUID, sourceFrame: Int, renderSize: CGSize = CGSize(width: 540, height: 540)) async -> UIImage? {
         let size = normalizedRenderSize(renderSize)
         let key = memoryKey(projectID: projectID, mediaID: mediaID, frame: sourceFrame, renderSize: size)
-        if let image = memory.object(forKey: key as NSString) {
+        if let image = memory[key] {
             touchMemoryKey(key)
             return image
         }
@@ -146,7 +146,7 @@ final class PreviewFrameCache: ObservableObject {
     ) -> UIImage? {
         let size = normalizedRenderSize(renderSize)
         let key = memoryKey(projectID: projectID, mediaID: mediaID, frame: sourceFrame, renderSize: size)
-        let image = memory.object(forKey: key as NSString)
+        let image = memory[key]
         if image != nil { touchMemoryKey(key) }
         return image
     }
@@ -224,7 +224,7 @@ final class PreviewFrameCache: ObservableObject {
         cacheVariant: String = "default"
     ) -> UIImage? {
         let key = precompositionKey(projectID, compositionID, revision, frame, variant: normalizedCacheVariant(cacheVariant))
-        let image = memory.object(forKey: key as NSString)
+        let image = memory[key]
         if image != nil { touchMemoryKey(key) }
         return image
     }
@@ -245,7 +245,7 @@ final class PreviewFrameCache: ObservableObject {
         let normalizedFrame = max(frame, 0)
         let variant = normalizedCacheVariant(cacheVariant)
         let key = precompositionKey(projectID, compositionID, revision, normalizedFrame, variant: variant)
-        if let image = memory.object(forKey: key as NSString) {
+        if let image = memory[key] {
             touchMemoryKey(key)
             return image
         }
@@ -346,7 +346,7 @@ final class PreviewFrameCache: ObservableObject {
                   metadata.compositionID == compositionID,
                   metadata.revision == revision,
                   metadata.cacheVariant == variant,
-                  memory.object(forKey: key as NSString) != nil else { return nil }
+                  memory[key] != nil else { return nil }
             return metadata.frame
         }
         let diskFrames: [Int]
