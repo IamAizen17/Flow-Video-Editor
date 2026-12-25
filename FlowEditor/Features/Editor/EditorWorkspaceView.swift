@@ -204,6 +204,8 @@ struct EditorWorkspaceView: View {
     @State private var isScrubbingPreview = false
     @State private var compositionPrefetchTask: Task<Void, Never>?
     @State private var compositionPrefetchGeneration = UUID()
+    @State private var previewPlaybackProducer = PreviewPlaybackProducer()
+    @State private var previewIdleCacheFiller = PreviewIdleCacheFiller()
     @State private var pendingCompositionPrefetchFrame: Int?
     @State private var previewFrameStore = CompositionPreviewFrameStore()
     @State private var compositionPreviewPump = CompositionPreviewFramePump()
@@ -3818,6 +3820,7 @@ struct EditorWorkspaceView: View {
 
     private func cancelCompositionPrefetch() {
         compositionPrefetchGeneration = UUID()
+        previewPlaybackProducer.reset()
         compositionPrefetchTask?.cancel()
         compositionPrefetchTask = nil
         pendingCompositionPrefetchFrame = nil
@@ -3899,10 +3902,20 @@ struct EditorWorkspaceView: View {
         compositionPrefetchGeneration = prefetchGeneration
 
         compositionPrefetchTask = Task(priority: idle ? .utility : .userInitiated) { @MainActor in
-            let coalescingDelay: UInt64 = idle && cacheEnabled ? 120_000_000 : 0
+            let coalescingDelay = idle && cacheEnabled ? PreviewIdleCacheFiller.startDelayNanoseconds : 0
             try? await Task.sleep(nanoseconds: coalescingDelay)
             guard !Task.isCancelled, compositionPrefetchGeneration == prefetchGeneration, project.id == projectID else {
                 if compositionPrefetchGeneration == prefetchGeneration { compositionPrefetchTask = nil }
+                return
+            }
+            if idle && cacheEnabled && !previewIdleCacheFiller.canFill(
+                isPlaying: playbackDriver.isPlaying,
+                isExporting: exportService.isExporting,
+                sceneIsActive: scenePhase == .active,
+                thermalState: ProcessInfo.processInfo.thermalState,
+                isLowPowerModeEnabled: ProcessInfo.processInfo.isLowPowerModeEnabled
+            ) {
+                compositionPrefetchTask = nil
                 return
             }
 
@@ -3959,31 +3972,75 @@ struct EditorWorkspaceView: View {
                 let composition = target.0
                 let startFrame = min(max(target.1, 0), max(composition.durationFrames - 1, 0))
                 previewCache.invalidatePrecomposition(projectID: projectID, compositionID: composition.id, keeping: composition.revision)
-                await compositor.preRender(
-                    composition: composition,
-                    project: snapshot,
-                    repository: repository,
-                    cache: previewCache,
-                    startFrame: startFrame,
-                    frameCount: composition.id == active.id
-                        ? (playbackDriver.isPlaying
-                            ? min(
-                                max(composition.frameRate / 2, 12),
-                                ProcessInfo.processInfo.physicalMemory <= 4 * 1_024 * 1_024 * 1_024 ? 12 : 26
-                            )
-: (cacheEnabled && idle
-                                ? min(
-                                    max(composition.frameRate / 2, 12),
-                                    ProcessInfo.processInfo.physicalMemory <= 4 * 1_024 * 1_024 * 1_024 ? 12 : 26
-                                )
-                                : 1))
-                        : (cacheEnabled
-                            ? (idle ? 8 : (playbackDriver.isPlaying ? min(max(composition.frameRate / 3, 8), 12) : 2))
-                            : 1),
-                    soloLayerID: target.2,
-                    hiddenLayerID: target.3,
-                    isRealTimePlayback: playbackDriver.isPlaying
-                )
+                if composition.id == active.id && playbackDriver.isPlaying {
+                    let maximumCount = min(
+                        max(composition.frameRate / 2, 12),
+                        ProcessInfo.processInfo.physicalMemory <= 4 * 1_024 * 1_024 * 1_024 ? 12 : 26
+                    )
+                    guard let range = previewPlaybackProducer.nextRange(
+                        compositionID: composition.id,
+                        revision: composition.revision,
+                        playheadFrame: activeFrame,
+                        durationFrames: composition.durationFrames,
+                        maximumFrameCount: maximumCount
+                    ) else { continue }
+                    await compositor.preRender(
+                        composition: composition,
+                        project: snapshot,
+                        repository: repository,
+                        cache: previewCache,
+                        startFrame: range.lowerBound,
+                        frameCount: range.count,
+                        soloLayerID: target.2,
+                        hiddenLayerID: target.3,
+                        isRealTimePlayback: true
+                    )
+                } else if composition.id == active.id && cacheEnabled && idle {
+                    let chunkSize = max(composition.frameRate * 2, 24)
+                    let ranges = previewIdleCacheFiller.ranges(
+                        startingAt: startFrame,
+                        durationFrames: composition.durationFrames,
+                        chunkSize: chunkSize
+                    )
+                    for range in ranges {
+                        guard !Task.isCancelled,
+                              compositionPrefetchGeneration == prefetchGeneration,
+                              previewIdleCacheFiller.canFill(
+                                isPlaying: playbackDriver.isPlaying,
+                                isExporting: exportService.isExporting,
+                                sceneIsActive: scenePhase == .active,
+                                thermalState: ProcessInfo.processInfo.thermalState,
+                                isLowPowerModeEnabled: ProcessInfo.processInfo.isLowPowerModeEnabled
+                              ) else { break }
+                        await compositor.preRender(
+                            composition: composition,
+                            project: snapshot,
+                            repository: repository,
+                            cache: previewCache,
+                            startFrame: range.lowerBound,
+                            frameCount: range.count,
+                            soloLayerID: target.2,
+                            hiddenLayerID: target.3,
+                            isRealTimePlayback: false
+                        )
+                        try? await Task.sleep(nanoseconds: 20_000_000)
+                    }
+                } else {
+                    let frameCount = composition.id == active.id
+                        ? 1
+                        : (cacheEnabled ? (idle ? 8 : 2) : 1)
+                    await compositor.preRender(
+                        composition: composition,
+                        project: snapshot,
+                        repository: repository,
+                        cache: previewCache,
+                        startFrame: startFrame,
+                        frameCount: frameCount,
+                        soloLayerID: target.2,
+                        hiddenLayerID: target.3,
+                        isRealTimePlayback: playbackDriver.isPlaying
+                    )
+                }
                 if pendingCompositionPrefetchFrame != nil {
                     break
                 }
