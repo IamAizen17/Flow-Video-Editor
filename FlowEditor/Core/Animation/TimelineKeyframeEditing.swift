@@ -71,6 +71,35 @@ enum TimelineKeyframeEditing {
         )
     }
 
+    static func applyingEasingCurve(
+        from sourceStart: TimelineKeyframe,
+        to sourceEnd: TimelineKeyframe,
+        in keyframes: [TimelineKeyframe],
+        targetStartID: UUID,
+        targetEndID: UUID
+    ) -> [TimelineKeyframe] {
+        guard let startIndex = keyframes.firstIndex(where: { $0.id == targetStartID }),
+              let endIndex = keyframes.firstIndex(where: { $0.id == targetEndID }),
+              startIndex != endIndex else { return keyframes }
+
+        var result = keyframes
+        result[startIndex].easingPreset = sourceStart.easingPreset
+        result[startIndex].easeOutSpeed = sourceStart.easeOutSpeed
+        result[startIndex].easeOutInfluence = sourceStart.easeOutInfluence
+        result[startIndex].spatialEaseOutSpeed = sourceStart.spatialEaseOutSpeed
+        result[startIndex].spatialEaseOutInfluence = sourceStart.spatialEaseOutInfluence
+        result[startIndex].isHold = sourceStart.isHold
+        result[startIndex].legacyInterpolation = sourceStart.legacyInterpolation
+        result[startIndex].temporalBezierMode = .independent
+
+        result[endIndex].easeInSpeed = sourceEnd.easeInSpeed
+        result[endIndex].easeInInfluence = sourceEnd.easeInInfluence
+        result[endIndex].spatialEaseInSpeed = sourceEnd.spatialEaseInSpeed
+        result[endIndex].spatialEaseInInfluence = sourceEnd.spatialEaseInInfluence
+        result[endIndex].temporalBezierMode = .independent
+        return result
+    }
+
     static func compositionFrame(localFrame: Int, layerStartFrame: Int) -> Int {
         let (sum, overflow) = localFrame.addingReportingOverflow(layerStartFrame)
         if !overflow { return sum }
