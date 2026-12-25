@@ -336,11 +336,17 @@ enum AlightMotionXMLImporter {
                     if property.name == "location" || property.name == "scale" {
                         guard let values = AlightMotionXMLImporter.vector(raw) else { continue }
                         if property.name == "location" {
-                            result.append(TimelineKeyframe(frame: frame, property: "positionX", values: [values[0] - Double(width) / 2]))
-                            result.append(TimelineKeyframe(frame: frame, property: "positionY", values: [Double(height) / 2 - values[1]]))
+                            result.append(TimelineKeyframe(
+                                frame: frame,
+                                property: "position",
+                                values: [values[0] - Double(width) / 2, Double(height) / 2 - values[1]]
+                            ))
                         } else {
-                            result.append(TimelineKeyframe(frame: frame, property: "scaleX", values: [values[0] * 100]))
-                            result.append(TimelineKeyframe(frame: frame, property: "scaleY", values: [(values.count > 1 ? values[1] : values[0]) * 100]))
+                            result.append(TimelineKeyframe(
+                                frame: frame,
+                                property: "scale",
+                                values: [values[0] * 100, (values.count > 1 ? values[1] : values[0]) * 100]
+                            ))
                         }
                     } else if let value = Double(raw), value.isFinite {
                         let mapped = property.name == "opacity" ? value * 100 : value
