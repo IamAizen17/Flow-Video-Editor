@@ -317,7 +317,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 ### 2026-12-25 - P3 Easing Curve rebuild
 
 - Replaced the legacy multi-mode Graph Editor implementation with a purpose-built Easing Curve editor. Value and speed graphs are removed from the current UI by design.
-- Moved the Easing Curve editor into the existing Move & Transform panel host. It now uses the same panel bounds instead of opening a full-screen sheet.
+- Moved the transform-rail Easing Curve editor into the existing Move & Transform panel host. It now uses the same panel bounds instead of opening a full-screen sheet. The standalone workspace Graph Editor path also uses the exact Move & Transform panel height.
 - Added segment selection/navigation, scalar/vector channel selection, constrained outgoing/incoming Bézier handles, spatial progress editing, engine-backed presets, overshoot-aware editing bounds, curve copy/paste/paste-all, and curve pan/pinch/fit controls.
 - Connected live preview, semantic history transaction callbacks, property selection, and apply/close behavior to the existing Move & Transform mutation path.
 - Kept Elastic Steps unavailable because no evaluator exists in the current engine. No unsupported interpolation behavior was invented.
@@ -325,8 +325,8 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 ### 2026-12-25 - P3 implementation pass complete; verification queued
 
-- Added deterministic preset sampling, custom scalar Bézier serialization/evaluation, spatial progress serialization/evaluation, gesture ownership, and gesture-cancellation rollback regression tests.
-- Extended the editor workspace UI test to open Easing Curve, add a second keyframe, apply an engine-backed preset, return to Move & Transform, and assert the graph panel uses the exact same dimensions rather than a full-screen sheet.
+- Added deterministic preset sampling, custom scalar Bézier serialization/evaluation, spatial progress serialization/evaluation, overshoot preset behavior, curve clipboard mutation, gesture ownership, and gesture-cancellation rollback regression tests.
+- Extended the editor workspace UI test to open Easing Curve from both entry points, add a second keyframe, apply an engine-backed preset, return to the host, and assert the graph panel uses the exact same dimensions as Move & Transform rather than a full-screen sheet.
 - Added stable accessibility identifiers for the Graph entry point and the empty-state Add Keyframe action.
 - Changed the editor to bind directly to the layer's canonical keyframe array, preventing stale duplicate state when external keyframe updates arrive. Spatial handle edits now use the engine's shared spatial progress evaluator.
 - Back and Done both commit the current curve before returning to Move & Transform. Curve clipboard paste preserves incoming/outgoing tangent values and makes pasted handles independent from neighboring auto-handle modes.
