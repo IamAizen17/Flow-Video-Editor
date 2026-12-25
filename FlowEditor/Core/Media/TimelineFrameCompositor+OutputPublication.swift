@@ -4,6 +4,49 @@ import Foundation
 import UIKit
 import os
 
+private struct PreviewResolvedMediaLayer: @unchecked Sendable {
+    let layerID: UUID
+    let image: CIImage?
+}
+
+private struct PreviewMediaLayerRequest: @unchecked Sendable {
+    let compositor: TimelineFrameCompositor
+    let layer: TimelineLayer
+    let composition: TimelineComposition
+    let project: EditorProject
+    let repository: ProjectRepository
+    let cache: PreviewFrameCache
+    let depth: Int
+    let requestID: UUID
+    let renderScale: CGFloat
+    let usePrecompositionCache: Bool
+    let isRealTimePlayback: Bool
+    let textureQuality: MetalTextureQuality
+    let usePreviewProxies: Bool
+
+    func resolve() async -> PreviewResolvedMediaLayer {
+        let image = await compositor.image(
+            for: layer,
+            localFrame: TimelineKeyframeEditing.localFrame(
+                compositionFrame: compositor.requestFrame(for: requestID) ?? 0,
+                layerStartFrame: layer.startFrame
+            ),
+            composition: composition,
+            project: project,
+            repository: repository,
+            cache: cache,
+            depth: depth,
+            requestID: requestID,
+            renderScale: renderScale,
+            usePrecompositionCache: usePrecompositionCache,
+            isRealTimePlayback: isRealTimePlayback,
+            textureQuality: textureQuality,
+            usePreviewProxies: usePreviewProxies
+        )
+        return PreviewResolvedMediaLayer(layerID: layer.id, image: image)
+    }
+}
+
 extension TimelineFrameCompositor {
     func preRender(
         composition: TimelineComposition,
@@ -192,13 +235,55 @@ extension TimelineFrameCompositor {
             return layer.id
         })
         let matteLayerIDs = allMatteLayerIDs.subtracting(explicitlySoloedMatteIDs)
-        for layer in TimelineFrameScheduler.activeLayers(
+        let activeLayers = TimelineFrameScheduler.activeLayers(
             in: composition,
             at: frame,
             excluding: matteLayerIDs,
             soloLayerID: soloLayerID,
             hiddenLayerID: hiddenLayerID
-        ) {
+        )
+        var resolvedMediaLayerIDs = Set<UUID>()
+        var resolvedMediaImages: [UUID: CIImage] = [:]
+        let mediaLayers = activeLayers.filter { $0.source == .media }
+        if !mediaLayers.isEmpty {
+            let maximumConcurrentSources = ProcessInfo.processInfo.physicalMemory <= 4 * 1_024 * 1_024 * 1_024 ? 2 : 3
+            var nextIndex = 0
+            await withTaskGroup(of: PreviewResolvedMediaLayer.self) { group in
+                func enqueue(_ layer: TimelineLayer) {
+                    let request = PreviewMediaLayerRequest(
+                        compositor: self,
+                        layer: layer,
+                        composition: composition,
+                        project: project,
+                        repository: repository,
+                        cache: cache,
+                        depth: depth,
+                        requestID: activeRequestID,
+                        renderScale: renderScale,
+                        usePrecompositionCache: usePrecompositionCache,
+                        isRealTimePlayback: isRealTimePlayback,
+                        textureQuality: textureQuality,
+                        usePreviewProxies: usePreviewProxies
+                    )
+                    group.addTask { await request.resolve() }
+                }
+                while nextIndex < min(maximumConcurrentSources, mediaLayers.count) {
+                    enqueue(mediaLayers[nextIndex])
+                    nextIndex += 1
+                }
+                while let resolved = await group.next() {
+                    resolvedMediaLayerIDs.insert(resolved.layerID)
+                    if let image = resolved.image {
+                        resolvedMediaImages[resolved.layerID] = image
+                    }
+                    if nextIndex < mediaLayers.count {
+                        enqueue(mediaLayers[nextIndex])
+                        nextIndex += 1
+                    }
+                }
+            }
+        }
+        for layer in activeLayers {
             let layerSignpostID = OSSignpostID(log: Self.performanceLog)
             os_signpost(.begin, log: Self.performanceLog, name: "CompositionLayer", signpostID: layerSignpostID,
                         "layer=%{public}@ source=%{public}@ track=%d",
@@ -253,21 +338,26 @@ extension TimelineFrameCompositor {
             let sourceSignpostID = OSSignpostID(log: Self.performanceLog)
             os_signpost(.begin, log: Self.performanceLog, name: "CompositionSource", signpostID: sourceSignpostID,
                         "layer=%{public}@ source=%{public}@", layer.id.uuidString as NSString, String(describing: layer.source) as NSString)
-            let rendered = await image(
-                for: layer,
-                localFrame: localFrame,
-                composition: composition,
-                project: project,
-                repository: repository,
-                cache: cache,
-                depth: depth,
-                requestID: activeRequestID,
-                renderScale: renderScale,
-                usePrecompositionCache: usePrecompositionCache,
-                isRealTimePlayback: isRealTimePlayback,
-                textureQuality: textureQuality,
-                usePreviewProxies: usePreviewProxies
-            )
+            let rendered: CIImage?
+            if resolvedMediaLayerIDs.contains(layer.id) {
+                rendered = resolvedMediaImages[layer.id]
+            } else {
+                rendered = await image(
+                    for: layer,
+                    localFrame: localFrame,
+                    composition: composition,
+                    project: project,
+                    repository: repository,
+                    cache: cache,
+                    depth: depth,
+                    requestID: activeRequestID,
+                    renderScale: renderScale,
+                    usePrecompositionCache: usePrecompositionCache,
+                    isRealTimePlayback: isRealTimePlayback,
+                    textureQuality: textureQuality,
+                    usePreviewProxies: usePreviewProxies
+                )
+            }
             os_signpost(.end, log: Self.performanceLog, name: "CompositionSource", signpostID: sourceSignpostID)
             guard let rendered else {
                 if Self.requiresVisualSource(for: layer, media: project.media) { return nil }
@@ -323,8 +413,15 @@ extension TimelineFrameCompositor {
             if let matteID = layer.matteSourceLayerID {
                 guard let matteLayer = composition.layers.first(where: { $0.id == matteID }),
                       frame >= matteLayer.startFrame,
-                      frame < matteLayer.endFrame,
-                      let matteImage = await image(
+                      frame < matteLayer.endFrame else {
+                    os_signpost(.end, log: Self.performanceLog, name: "CompositionLayerTransformBlend", signpostID: compositeSignpostID)
+                    return nil
+                }
+                let matteImage: CIImage?
+                if resolvedMediaLayerIDs.contains(matteLayer.id) {
+                    matteImage = resolvedMediaImages[matteLayer.id]
+                } else {
+                    matteImage = await image(
                         for: matteLayer,
                         localFrame: TimelineKeyframeEditing.localFrame(compositionFrame: frame, layerStartFrame: matteLayer.startFrame),
                         composition: composition,
@@ -338,7 +435,9 @@ extension TimelineFrameCompositor {
                         isRealTimePlayback: isRealTimePlayback,
                         textureQuality: textureQuality,
                         usePreviewProxies: usePreviewProxies
-                      ) else {
+                    )
+                }
+                guard let matteImage else {
                     os_signpost(.end, log: Self.performanceLog, name: "CompositionLayerTransformBlend", signpostID: compositeSignpostID)
                     return nil
                 }
