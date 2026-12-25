@@ -210,11 +210,11 @@ enum AlightMotionXMLImporter {
                 let transform = parseTransform(node.child("transform"), width: sceneWidth, height: sceneHeight)
                 let effects = parseEffects(node)
                 if !node.children("animator").isEmpty {
-                    warnings.append("Text animator data on layer \\(label) was not imported.")
+                    warnings.append("Text animator data on layer \(label) was not imported.")
                 }
                 let mappedBlendMode = AlightMotionXMLImporter.blendMode(node.value("blending"))
                 if !node.value("blending").isEmpty && mappedBlendMode == nil {
-                    warnings.append("Unsupported blend mode on layer \\(label): \\(node.value("blending")).")
+                    warnings.append("Unsupported blend mode on layer \(label): \(node.value("blending")).")
                 }
                 var layer: TimelineLayer
 
@@ -286,7 +286,7 @@ enum AlightMotionXMLImporter {
                 layer.keyframes = parseTransformKeyframes(node.child("transform"), fps: sceneFPS, width: sceneWidth, height: sceneHeight)
                 layer.shadow = parseShadow(node.child("shadow"))
                 if node.child("shadow") != nil {
-                    warnings.append("Shadow on layer \\(label) was imported using Flow's default shadow style and exported offset.")
+                    warnings.append("Shadow on layer \(label) was imported using Flow's default shadow style and exported offset.")
                 }
                 layer.parentLayerID = parentID
                 layers.append(layer)
@@ -320,7 +320,7 @@ enum AlightMotionXMLImporter {
                 var parameters = kind.defaultParameters
                 for property in effect.children("property") {
                     if !property.children("kf").isEmpty {
-                        warnings.append("Animated parameter \\(property.value("name")) on effect \\(effect.value("id")) was not imported.")
+                        warnings.append("Animated parameter \(property.value("name")) on effect \(effect.value("id")) was not imported.")
                     }
                     guard let value = Double(property.value("value")), value.isFinite else { continue }
                     let name = property.value("name").lowercased()
@@ -349,7 +349,7 @@ enum AlightMotionXMLImporter {
             for property in node.children where ["location", "scale", "rotation", "opacity"].contains(property.name) {
                 for keyframe in property.children("kf") {
                     if !keyframe.value("e").isEmpty {
-                        warnings.append("Custom Alight Motion easing on \\(property.name) keyframes was linearized.")
+                        warnings.append("Custom Alight Motion easing on \(property.name) keyframes was linearized.")
                     }
                     guard let seconds = Double(keyframe.value("t")), seconds.isFinite, seconds >= 0 else { continue }
                     let frameValue = seconds * Double(fps)
