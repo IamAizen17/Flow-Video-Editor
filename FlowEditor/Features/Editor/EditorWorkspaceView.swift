@@ -3923,7 +3923,7 @@ struct EditorWorkspaceView: View {
             return
         }
         let cacheEnabled = cacheFramesWhenIdle
-        if !cacheEnabled && (idle || playbackDriver.isPlaying) {
+        if !cacheEnabled && idle {
             if !playbackDriver.isPlaying { scheduleActiveCompositionPreviewFrameLoad() }
             return
         }
