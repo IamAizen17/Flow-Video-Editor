@@ -29,7 +29,7 @@ struct TimelineGraphEditorPanel: View {
     @State private var selectedDimension = 0
     @State private var selectedSegmentID: UUID?
     @State private var allowOvershoot = false
-    @State private var copiedCurve: TimelineKeyframe?
+    @State private var copiedCurve: (start: TimelineKeyframe, end: TimelineKeyframe)?
     @State private var dragSnapshot: [TimelineKeyframe]?
     @State private var activeHandle: Handle?
     @State private var curveZoom = 1.0
@@ -235,7 +235,7 @@ struct TimelineGraphEditorPanel: View {
                 .frame(height: 29)
                 .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 7))
             }
-            if dimensionCount > 1 {
+            if dimensionCount > 1 && selectedSegment.map({ !isSpatialSegment($0) }) == true {
                 HStack(spacing: 2) {
                     ForEach(0..<dimensionCount, id: \.self) { index in
                         Button(dimensionName(index)) { selectedDimension = index }
@@ -248,6 +248,18 @@ struct TimelineGraphEditorPanel: View {
                 .padding(2)
                 .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 7))
             }
+            Button { selectSegment(offset: -1) } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 9, weight: .bold))
+                    .frame(width: 23, height: 25)
+            }
+            .disabled((segments.firstIndex(where: { $0.id == selectedSegmentID }) ?? 0) == 0)
+            Button { selectSegment(offset: 1) } label: {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 9, weight: .bold))
+                    .frame(width: 23, height: 25)
+            }
+            .disabled((segments.firstIndex(where: { $0.id == selectedSegmentID }) ?? 0) >= segments.count - 1)
             Spacer(minLength: 0)
             if let segment = selectedSegment {
                 Text("\(segment.start.frame) → \(segment.end.frame)")
@@ -350,7 +362,9 @@ struct TimelineGraphEditorPanel: View {
     private var footer: some View {
         HStack(spacing: 8) {
             Button {
-                copiedCurve = selectedSegment?.start
+                if let segment = selectedSegment {
+                copiedCurve = (start: segment.start, end: segment.end)
+            }
             } label: {
                 Label("Copy", systemImage: "doc.on.doc")
                     .font(.system(size: 10, weight: .semibold))
@@ -505,14 +519,28 @@ struct TimelineGraphEditorPanel: View {
             .accessibilityLabel(label == "OUT" ? "Outgoing Bézier handle" : "Incoming Bézier handle")
     }
 
+    private func isSpatialSegment(_ segment: CurveSegment) -> Bool {
+        TimelineGraphEngine.isSpatialProperty(segment.start.property)
+            && TimelineGraphEngine.usesSpatialPath(from: segment.start, to: segment.end)
+    }
+
     private func controlPoints(for segment: CurveSegment) -> (x1: Double, y1: Double, x2: Double, y2: Double) {
+        let span = Double(max(segment.end.frame - segment.start.frame, 1))
+        if isSpatialSegment(segment) {
+            let bezier = TimelineGraphEngine.spatialProgressSegment(from: segment.start, to: segment.end)
+            return (
+                min(max((bezier.control1.time - Double(segment.start.frame)) / span, 0.001), 0.999),
+                bezier.control1.value,
+                min(max((bezier.control2.time - Double(segment.start.frame)) / span, 0.001), 0.999),
+                bezier.control2.value
+            )
+        }
         let bezier = TimelineGraphEngine.bezierSegment(
             from: segment.start,
             to: segment.end,
             dimension: selectedDimension,
             includeSpatialTangents: false
         )
-        let span = Double(max(segment.end.frame - segment.start.frame, 1))
         let startValue = segment.start.values.indices.contains(selectedDimension) ? segment.start.values[selectedDimension] : 0
         let endValue = segment.end.values.indices.contains(selectedDimension) ? segment.end.values[selectedDimension] : startValue
         let delta = endValue - startValue
@@ -538,25 +566,41 @@ struct TimelineGraphEditorPanel: View {
         let startValue = segment.start.values.indices.contains(selectedDimension) ? segment.start.values[selectedDimension] : 0
         let endValue = segment.end.values.indices.contains(selectedDimension) ? segment.end.values[selectedDimension] : startValue
         let delta = endValue - startValue
+        let spatialDistance = sqrt(zip(segment.start.values, segment.end.values).reduce(0.0) { total, pair in
+            let difference = pair.1 - pair.0
+            return total + difference * difference
+        })
         switch handle {
         case .outgoing:
             let nextX = min(coordinates.x, max(x2 - minDelta, minDelta))
             let dt = max(nextX * span, span * 0.001)
-            let speed = delta * coordinates.y / dt
-            keyframes[startIndex].setEase(
-                dimension: selectedDimension,
-                outgoingSpeed: speed,
-                outgoingInfluence: nextX
-            )
+            if isSpatialSegment(segment) {
+                keyframes[startIndex].setSpatialEase(
+                    outgoingSpeed: coordinates.y * spatialDistance / dt,
+                    outgoingInfluence: nextX
+                )
+            } else {
+                keyframes[startIndex].setEase(
+                    dimension: selectedDimension,
+                    outgoingSpeed: delta * coordinates.y / dt,
+                    outgoingInfluence: nextX
+                )
+            }
         case .incoming:
             let nextX = max(coordinates.x, min(x1 + minDelta, 1 - minDelta))
             let dt = max((1 - nextX) * span, span * 0.001)
-            let speed = delta * (1 - coordinates.y) / dt
-            keyframes[endIndex].setEase(
-                dimension: selectedDimension,
-                incomingSpeed: speed,
-                incomingInfluence: 1 - nextX
-            )
+            if isSpatialSegment(segment) {
+                keyframes[endIndex].setSpatialEase(
+                    incomingSpeed: (1 - coordinates.y) * spatialDistance / dt,
+                    incomingInfluence: 1 - nextX
+                )
+            } else {
+                keyframes[endIndex].setEase(
+                    dimension: selectedDimension,
+                    incomingSpeed: delta * (1 - coordinates.y) / dt,
+                    incomingInfluence: 1 - nextX
+                )
+            }
         }
         keyframes[startIndex].easingPreset = nil
         keyframes[startIndex].isHold = false
@@ -613,15 +657,21 @@ struct TimelineGraphEditorPanel: View {
         guard let copiedCurve else { return }
         let targetSegments = toAll ? segments : selectedSegment.map { [$0] } ?? []
         for segment in targetSegments {
-            guard let index = keyframes.firstIndex(where: { $0.id == segment.start.id }) else { continue }
-            keyframes[index].easingPreset = copiedCurve.easingPreset
-            keyframes[index].easeInSpeed = copiedCurve.easeInSpeed
-            keyframes[index].easeInInfluence = copiedCurve.easeInInfluence
-            keyframes[index].easeOutSpeed = copiedCurve.easeOutSpeed
-            keyframes[index].easeOutInfluence = copiedCurve.easeOutInfluence
-            keyframes[index].isHold = copiedCurve.isHold
-            keyframes[index].legacyInterpolation = copiedCurve.legacyInterpolation
-            keyframes[index].temporalBezierMode = copiedCurve.temporalBezierMode
+            guard let startIndex = keyframes.firstIndex(where: { $0.id == segment.start.id }),
+                  let endIndex = keyframes.firstIndex(where: { $0.id == segment.end.id }) else { continue }
+            let sourceStart = copiedCurve.start
+            let sourceEnd = copiedCurve.end
+            keyframes[startIndex].easingPreset = sourceStart.easingPreset
+            keyframes[startIndex].easeOutSpeed = sourceStart.easeOutSpeed
+            keyframes[startIndex].easeOutInfluence = sourceStart.easeOutInfluence
+            keyframes[startIndex].isHold = sourceStart.isHold
+            keyframes[startIndex].legacyInterpolation = sourceStart.legacyInterpolation
+            keyframes[startIndex].spatialEaseOutSpeed = sourceStart.spatialEaseOutSpeed
+            keyframes[startIndex].spatialEaseOutInfluence = sourceStart.spatialEaseOutInfluence
+            keyframes[endIndex].easeInSpeed = sourceEnd.easeInSpeed
+            keyframes[endIndex].easeInInfluence = sourceEnd.easeInInfluence
+            keyframes[endIndex].spatialEaseInSpeed = sourceEnd.spatialEaseInSpeed
+            keyframes[endIndex].spatialEaseInInfluence = sourceEnd.spatialEaseInInfluence
         }
         onPreviewChange(keyframes)
     }
