@@ -1156,15 +1156,19 @@ final class PreviewFrameCache: ObservableObject {
                 }
                 self.completedDiskWriteCount += 1
                 if self.completedDiskWriteCount.isMultiple(of: 32),
-                   let root = self.cacheRoot(projectID: projectID) {
+                   let projectRoot = self.cacheRoot(projectID: projectID),
+                   let globalRoot = self.globalCacheRoot() {
                     Task { @MainActor [weak self] in
-                        let removedURLs = await Task.detached(priority: .utility) {
-                            Self.trimDiskCache(at: root, maximumBytes: 768 * 1_024 * 1_024)
+                        let projectRemovedURLs = await Task.detached(priority: .utility) {
+                            Self.trimDiskCache(at: projectRoot, maximumBytes: 768 * 1_024 * 1_024)
+                        }.value
+                        let globalRemovedURLs = await Task.detached(priority: .utility) {
+                            Self.trimDiskCache(at: globalRoot, maximumBytes: 1_536 * 1_024 * 1_024)
                         }.value
                         guard let self else { return }
-                        for url in removedURLs {
+                        for url in projectRemovedURLs + globalRemovedURLs {
                             PreviewPerformanceMetrics.shared.recordEviction(bytes: 0, reason: "disk-lru", disk: true)
-                            self.removeDiskIndexEntry(for: url, projectID: projectID)
+                            self.removeDiskIndexEntry(for: url)
                         }
                     }
                 }
@@ -1243,31 +1247,36 @@ final class PreviewFrameCache: ObservableObject {
         return removed
     }
 
-    private func removeDiskIndexEntry(for url: URL, projectID: UUID) {
+    private func removeDiskIndexEntry(for url: URL, projectID: UUID? = nil) {
         let components = url.pathComponents
         guard let precompsIndex = components.firstIndex(of: "Precomps"),
               components.count > precompsIndex + 4,
+              let resolvedProjectID = projectID ?? UUID(uuidString: components[precompsIndex - 1]),
               let compositionID = UUID(uuidString: components[precompsIndex + 1]),
               components[precompsIndex + 2].hasPrefix("v"),
               let revision = Int(components[precompsIndex + 2].dropFirst()),
               let frame = Int(url.deletingPathExtension().lastPathComponent) else { return }
         let variant = components[precompsIndex + 3]
         let indexKey = PrecompositionIndexKey(
-            projectID: projectID,
+            projectID: resolvedProjectID,
             compositionID: compositionID,
             revision: revision,
             cacheVariant: variant
         )
-        let key = precompositionKey(projectID, compositionID, revision, frame, variant: variant)
+        let key = precompositionKey(resolvedProjectID, compositionID, revision, frame, variant: variant)
         precompositionDiskFrameIndex[indexKey]?.remove(frame)
         if memory[key] == nil && pixelBuffers[key] == nil {
             precompositionFrameIndex[indexKey]?.removeAll { $0 == frame }
         }
     }
 
-    private func cacheRoot(projectID: UUID) -> URL? {
+    private func globalCacheRoot() -> URL? {
         guard let caches = try? fileManager.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true) else { return nil }
-        return caches.appendingPathComponent("Flow/TimelineFrames/\(projectID.uuidString)", isDirectory: true)
+        return caches.appendingPathComponent("Flow/TimelineFrames", isDirectory: true)
+    }
+
+    private func cacheRoot(projectID: UUID) -> URL? {
+        globalCacheRoot()?.appendingPathComponent(projectID.uuidString, isDirectory: true)
     }
 
     private func frameURL(projectID: UUID, mediaID: UUID, frame: Int, renderSize: CGSize) -> URL? {
