@@ -209,6 +209,9 @@ enum AlightMotionXMLImporter {
                 let parentID = layerIDs[node.value("parent")]
                 let transform = parseTransform(node.child("transform"), width: sceneWidth, height: sceneHeight)
                 let effects = parseEffects(node)
+                if !node.children("animator").isEmpty {
+                    warnings.append("Text animator data on layer \\(label) was not imported.")
+                }
                 let mappedBlendMode = AlightMotionXMLImporter.blendMode(node.value("blending"))
                 if !node.value("blending").isEmpty && mappedBlendMode == nil {
                     warnings.append("Unsupported blend mode on layer \\(label): \\(node.value("blending")).")
@@ -294,7 +297,8 @@ enum AlightMotionXMLImporter {
             for effect in node.children("effect") {
                 let identifier = effect.value("id").lowercased()
                 let kind: TimelineEffectKind?
-                if identifier.contains("gaussianblur") || identifier.hasSuffix(".blur") { kind = .gaussianBlur }
+                if identifier.contains("radialblur") { kind = .radialBlur }
+                else if identifier.contains("gaussianblur") || identifier.hasSuffix(".blur") { kind = .gaussianBlur }
                 else if identifier.contains("brightcont") { kind = .brightnessContrast }
                 else if identifier.contains("saturation") { kind = .saturation }
                 else if identifier.contains("huesat") { kind = .hueShift }
@@ -308,10 +312,13 @@ enum AlightMotionXMLImporter {
                 }
                 var parameters = kind.defaultParameters
                 for property in effect.children("property") {
+                    if !property.children("kf").isEmpty {
+                        warnings.append("Animated parameter \\(property.value("name")) on effect \\(effect.value("id")) was not imported.")
+                    }
                     guard let value = Double(property.value("value")), value.isFinite else { continue }
                     let name = property.value("name").lowercased()
                     switch (kind, name) {
-                    case (.gaussianBlur, "radius"), (.saturation, "saturation"), (.hueShift, "angle"),
+                    case (.radialBlur, "radius"), (.gaussianBlur, "radius"), (.saturation, "saturation"), (.hueShift, "angle"),
                          (.brightnessContrast, "brightness"), (.brightnessContrast, "contrast"),
                          (.vignette, "intensity"), (.vignette, "radius"):
                         parameters[name] = value
@@ -328,6 +335,9 @@ enum AlightMotionXMLImporter {
             var result: [TimelineKeyframe] = []
             for property in node.children where ["location", "scale", "rotation", "opacity"].contains(property.name) {
                 for keyframe in property.children("kf") {
+                    if !keyframe.value("e").isEmpty {
+                        warnings.append("Custom Alight Motion easing on \\(property.name) keyframes was linearized.")
+                    }
                     guard let seconds = Double(keyframe.value("t")), seconds.isFinite, seconds >= 0 else { continue }
                     let frameValue = seconds * Double(fps)
                     guard frameValue < Double(Int.max) else { continue }
