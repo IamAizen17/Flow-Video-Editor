@@ -55,30 +55,17 @@ struct MemoryCacheBudgets: Equatable {
         profile: MemoryCacheProfile = .dynamic
     ) -> MemoryCacheBudgets {
         let base = profile.baseBudgets(physicalMemory: physicalMemory, availableMemoryBytes: availableMemoryBytes)
-        let availableScale: Double
-        if let availableMemoryBytes {
-            if availableMemoryBytes == 0 {
-                availableScale = 0.15
-            } else {
-                switch availableMemoryBytes {
-                case ..<(512 * 1_024 * 1_024): availableScale = 0.35
-                case ..<(768 * 1_024 * 1_024): availableScale = 0.50
-                case ..<(1_024 * 1_024 * 1_024): availableScale = 0.65
-                case ..<(1_536 * 1_024 * 1_024): availableScale = 0.80
-                default: availableScale = 1
-                }
-            }
-        } else {
-            availableScale = 1
-        }
-
+        // Available-memory samples are diagnostic signals, not a cache budget input.
+        // Cache allocations themselves affect this value, so feeding it directly back
+        // into budgets creates an unstable self-throttling loop.
+        _ = availableMemoryBytes
         let pressureScale: Double
         switch pressure {
         case .normal: pressureScale = 1
         case .warning: pressureScale = 0.55
         case .critical: pressureScale = 0.25
         }
-        let scale = availableScale * pressureScale
+        let scale = pressureScale
         return MemoryCacheBudgets(
             previewFrameBytes: max(2 * 1_024 * 1_024, Int(Double(base.previewFrameBytes) * scale)),
             decodedFrameBytes: max(2 * 1_024 * 1_024, Int(Double(base.decodedFrameBytes) * scale)),
@@ -127,6 +114,7 @@ final class MemoryPressureMonitor: ObservableObject {
 
     private var memoryPressureSource: DispatchSourceMemoryPressure?
     private var foregroundObserver: NSObjectProtocol?
+    private var pressureRecoveryTask: Task<Void, Never>?
     private var participants: [UUID: MemoryPressureParticipant] = [:]
     private(set) var currentBudgets = MemoryCacheBudgets.fallback()
 
@@ -188,7 +176,7 @@ final class MemoryPressureMonitor: ObservableObject {
         if availableMemoryBytes != updatedAvailable {
             availableMemoryBytes = updatedAvailable
         }
-        if updatedAvailable >= 1_536 * 1_024 * 1_024 {
+        if updatedAvailable >= 768 * 1_024 * 1_024, pressureLevel != .normal {
             pressureLevel = .normal
         }
         let updatedBudgets = MemoryCacheBudgets.live(
@@ -287,6 +275,23 @@ final class MemoryPressureMonitor: ObservableObject {
         }
 
         pressureLevel = level
+        pressureRecoveryTask?.cancel()
+        pressureRecoveryTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            guard let self, !Task.isCancelled else { return }
+            self.refreshMemoryAvailability()
+            if self.pressureLevel != .normal {
+                self.pressureRecoveryTask = Task { @MainActor [weak self] in
+                    try? await Task.sleep(nanoseconds: 4_000_000_000)
+                    guard let self, !Task.isCancelled else { return }
+                    let available = Int(os_proc_available_memory())
+                    if available >= 768 * 1_024 * 1_024 {
+                        self.pressureLevel = .normal
+                        self.refreshMemoryAvailability()
+                    }
+                }
+            }
+        }
         memoryWarningCount += 1
         availableMemoryBytes = Int(os_proc_available_memory())
         currentBudgets = .live(
