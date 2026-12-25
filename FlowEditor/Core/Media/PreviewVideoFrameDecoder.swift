@@ -16,13 +16,14 @@ private final class PreviewDecodedFrameBox: NSObject {
 
 struct PreviewDecodedFrameRing<Value> {
     private let maximumFrameCount: Int
-    private let maximumByteCount: Int
+    private var maximumByteCount: Int
     private var frames: [String: Value] = [:]
     private var frameCosts: [String: Int] = [:]
-    private var accessOrder: [String] = []
+    private let accessOrder = PreviewLRUList<String>()
     private var totalCost = 0
 
     var count: Int { frames.count }
+    var memoryCostBytes: Int { totalCost }
 
     init(maximumFrameCount: Int, maximumByteCount: Int) {
         self.maximumFrameCount = max(maximumFrameCount, 1)
@@ -31,8 +32,7 @@ struct PreviewDecodedFrameRing<Value> {
 
     mutating func frame(forKey key: String) -> Value? {
         guard let frame = frames[key] else { return nil }
-        accessOrder.removeAll { $0 == key }
-        accessOrder.append(key)
+        accessOrder.touch(key)
         return frame
     }
 
@@ -43,15 +43,18 @@ struct PreviewDecodedFrameRing<Value> {
         if let previousCost = frameCosts.removeValue(forKey: key) {
             totalCost = max(totalCost - previousCost, 0)
         }
-        accessOrder.removeAll { $0 == key }
         frames[key] = frame
         frameCosts[key] = boundedCost
-        accessOrder.append(key)
+        accessOrder.touch(key)
         totalCost += boundedCost
 
-        while frames.count > maximumFrameCount || totalCost > maximumByteCount {
-            guard !accessOrder.isEmpty else { break }
-            let oldestKey = accessOrder.removeFirst()
+        trim(to: maximumByteCount)
+    }
+
+    mutating func trim(to bytes: Int) {
+        maximumByteCount = max(bytes, 0)
+        while (frames.count > maximumFrameCount || totalCost > maximumByteCount),
+              let oldestKey = accessOrder.removeLeastRecent() {
             frames.removeValue(forKey: oldestKey)
             if let removedCost = frameCosts.removeValue(forKey: oldestKey) {
                 totalCost = max(totalCost - removedCost, 0)
@@ -62,7 +65,7 @@ struct PreviewDecodedFrameRing<Value> {
     mutating func removeAll() {
         frames.removeAll(keepingCapacity: false)
         frameCosts.removeAll(keepingCapacity: false)
-        accessOrder.removeAll(keepingCapacity: false)
+        accessOrder.removeAll()
         totalCost = 0
     }
 }
@@ -101,7 +104,6 @@ actor PreviewVideoFrameDecoder {
     private var frameDurations: [String: CMTime] = [:]
     private var busySourceKeys: Set<String> = []
     private var sourceWaiters: [String: [CheckedContinuation<Void, Never>]] = [:]
-    private let transformedImageCache: NSCache<NSString, UIImage>
     private let maximumSequentialFrameGap = 75
     private let maximumSessionCount: Int
     private let maximumConcurrentDecodeCount: Int
@@ -123,10 +125,7 @@ actor PreviewVideoFrameDecoder {
             maximumFrameCount: maximumDecodedFrameCount,
             maximumByteCount: maximumDecodedFrameBytes
         )
-        let imageCache = NSCache<NSString, UIImage>()
-        imageCache.countLimit = lowMemoryDevice ? 12 : 24
-        imageCache.totalCostLimit = lowMemoryDevice ? 24 * 1_024 * 1_024 : 48 * 1_024 * 1_024
-        transformedImageCache = imageCache
+        _ = lowMemoryDevice
     }
 
     nonisolated static func sourceFrameIndex(
@@ -182,11 +181,8 @@ actor PreviewVideoFrameDecoder {
         let width = max(Int(maximumSize.width.rounded(.up)), 1)
         let height = max(Int(maximumSize.height.rounded(.up)), 1)
         let key = "\(url.standardizedFileURL.path)#\(frameRate)#\(width)x\(height)"
-        let cachedFrameKey = "\(key)#frame-\(frame)" as NSString
-        defer { publishSessionMetrics() }
-        if let cachedImage = transformedImageCache.object(forKey: cachedFrameKey) {
-            return cachedImage
-        }
+        let cachedFrameKey = "\(key)#frame-\(frame)"
+        defer { publishDecoderMetrics() }
         if let cached = decodedFrameRing.frame(forKey: cachedFrameKey as String) {
             decodedFrameCacheHitCount += 1
             return image(from: cached, maximumSize: maximumSize)
@@ -221,7 +217,6 @@ actor PreviewVideoFrameDecoder {
             }
             touchTransformedGenerator(key)
             let image = UIImage(cgImage: generated.image)
-            transformedImageCache.setObject(image, forKey: cachedFrameKey, cost: Self.imageCost(image))
             return image
         }
 
@@ -299,11 +294,18 @@ actor PreviewVideoFrameDecoder {
         return image(from: box, maximumSize: maximumSize)
     }
 
-    private func publishSessionMetrics() {
+    private func publishDecoderMetrics() {
         let count = sessions.count
+        let bytes = decodedFrameRing.memoryCostBytes
         Task { @MainActor in
             PreviewPerformanceMetrics.shared.updateDecoderSessionCount(count)
+            PreviewPerformanceMetrics.shared.updateDecoderRingBytes(bytes)
         }
+    }
+
+    func trimMemory(to bytes: Int) {
+        decodedFrameRing.trim(to: bytes)
+        publishDecoderMetrics()
     }
 
     private func acquireDecodePermit() async {
@@ -334,8 +336,7 @@ actor PreviewVideoFrameDecoder {
         sourceStartTimes.removeAll()
         frameDurations.removeAll()
         decodedFrameRing.removeAll()
-        publishSessionMetrics()
-        transformedImageCache.removeAllObjects()
+        publishDecoderMetrics()
     }
 
     private func image(from decodedFrame: PreviewDecodedFrameBox, maximumSize: CGSize) -> UIImage? {
@@ -410,8 +411,6 @@ actor PreviewVideoFrameDecoder {
         ), !Task.isCancelled else { return nil }
 
         let image = UIImage(cgImage: generated.image)
-        let cacheKey = "\(key)#frame-\(frame)" as NSString
-        transformedImageCache.setObject(image, forKey: cacheKey, cost: Self.imageCost(image))
         touchTransformedGenerator(key)
         return image
     }
@@ -424,11 +423,6 @@ actor PreviewVideoFrameDecoder {
     private func touchTransformedGenerator(_ key: String) {
         transformedGeneratorAccessOrder.removeAll { $0 == key }
         transformedGeneratorAccessOrder.append(key)
-    }
-
-    private static func imageCost(_ image: UIImage) -> Int {
-        guard let cgImage = image.cgImage else { return 1 }
-        return max(cgImage.bytesPerRow * cgImage.height, 1)
     }
 
     private func makeSession(url: URL, frame: Int, frameRate: Int, maximumSize: CGSize) async throws -> ReaderSession {
