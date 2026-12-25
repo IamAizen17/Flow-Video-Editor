@@ -331,10 +331,10 @@ enum AlightMotionXMLImporter {
 
         private func parseTransform(_ node: Node?, width: Int, height: Int) -> TimelineTransform {
             guard let node else { return .identity }
-            let location = vector(node.child("location")?.value("value")) ?? [Double(width) / 2, Double(height) / 2]
-            let scale = vector(node.child("scale")?.value("value")) ?? [1, 1]
-            let rotation = number(node.child("rotation")?.value("value"), fallback: 0)
-            let opacity = number(node.child("opacity")?.value("value"), fallback: 1)
+            let location = AlightMotionXMLImporter.vector(node.child("location")?.value("value")) ?? [Double(width) / 2, Double(height) / 2]
+            let scale = AlightMotionXMLImporter.vector(node.child("scale")?.value("value")) ?? [1, 1]
+            let rotation = AlightMotionXMLImporter.number(node.child("rotation")?.value("value"), fallback: 0)
+            let opacity = AlightMotionXMLImporter.number(node.child("opacity")?.value("value"), fallback: 1)
             return TimelineTransform(
                 positionX: location[0] - Double(width) / 2,
                 positionY: Double(height) / 2 - location[1],
@@ -346,7 +346,7 @@ enum AlightMotionXMLImporter {
         }
     }
 
-    private static func AlightMotionXMLImporter.frame(milliseconds: Double, fps: Int) -> Int {
+    private static func frame(milliseconds: Double, fps: Int) -> Int {
         let value = milliseconds / 1_000 * Double(fps)
         guard value.isFinite, value >= 0, value < Double(Int.max) else { return 0 }
         return Int(value.rounded())
