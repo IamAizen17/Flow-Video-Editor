@@ -156,6 +156,57 @@ final class FrameCacheBudgetTests: XCTestCase {
         XCTAssertEqual(cache.memoryCostBytes, 0)
     }
 
+    func testMovingPreRenderWindowDoesNotDeleteReusableFrames() async throws {
+        let cache = PreviewFrameCache()
+        let projectID = UUID()
+        let compositionID = UUID()
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 16, height: 16)).image { context in
+            UIColor.green.setFill()
+            context.cgContext.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
+        }
+        await cache.cachePrecompositionFrame(
+            image,
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: 1,
+            frame: 4,
+            cacheVariant: "retention-test",
+            persistToDisk: false
+        )
+        await cache.cachePrecompositionFrame(
+            image,
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: 1,
+            frame: 104,
+            cacheVariant: "retention-test",
+            persistToDisk: false
+        )
+        await cache.retainPrecompositionFrames(
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: 1,
+            keeping: 100...110,
+            cacheVariant: "retention-test",
+            pruneDisk: true
+        )
+
+        XCTAssertNotNil(cache.cachedPrecompositionFrame(
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: 1,
+            frame: 4,
+            cacheVariant: "retention-test"
+        ))
+        XCTAssertNotNil(cache.cachedPrecompositionFrame(
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: 1,
+            frame: 104,
+            cacheVariant: "retention-test"
+        ))
+    }
+
     func testPixelBufferPreviewCacheReturnsTheOriginalIOSurfaceBuffer() throws {
         let cache = PreviewFrameCache()
         let projectID = UUID()
