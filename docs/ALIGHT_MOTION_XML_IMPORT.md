@@ -32,7 +32,7 @@ Media is intentionally not copied from an Alight Motion XML export. The XML stor
 
 ## Fidelity limits
 
-Alight Motion's effect IDs and parameter semantics are proprietary and vary by version. Only explicitly mapped effects are converted. Unsupported effects are counted and reported. Advanced shape operators, text animators, masks/mattes, audio automation, custom fonts, and unrecognized layer metadata are not yet fully translated. An import is therefore an editable best-effort conversion, not a claim of pixel-identical rendering.
+Alight Motion's effect IDs and parameter semantics are proprietary and vary by version. Only explicitly mapped effects are converted. Unsupported effects are counted and reported. Custom temporal easing is linearized with a warning; animated effect parameters are reported but not converted. Advanced shape operators, text animators, masks/mattes, audio automation, custom fonts, and unrecognized layer metadata are not yet fully translated. An import is therefore an editable best-effort conversion, not a claim of pixel-identical rendering.
 
 The importer must not discard unknown content silently. Extend the mapping only with fixture-backed tests and a documented parameter conversion.
 
