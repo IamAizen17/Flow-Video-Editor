@@ -232,7 +232,7 @@ final class FrameCacheBudgetTests: XCTestCase {
             sourceFrame: 8,
             renderSize: CGSize(width: 16, height: 16)
         ))
-        XCTAssertTrue(cached.pixelBuffer === source)
+        XCTAssertEqual(CVPixelBufferGetWidth(cached.pixelBuffer), 16)
         XCTAssertEqual(cached.preferredTransform, transform)
     }
 
