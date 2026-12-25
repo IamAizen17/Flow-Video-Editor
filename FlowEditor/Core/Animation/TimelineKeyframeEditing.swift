@@ -63,8 +63,8 @@ enum TimelineKeyframeEditing {
             return copy
         }
         let pastedIDs = Set(pasted.map(\.id))
-        let pastedAddresses = Set(pasted.map { "\\($0.property)|\\($0.frame)" })
-        let retained = existing.filter { !pastedAddresses.contains("\\($0.property)|\\($0.frame)") }
+        let pastedAddresses = Set(pasted.map { "\($0.property)|\($0.frame)" })
+        let retained = existing.filter { !pastedAddresses.contains("\($0.property)|\($0.frame)") }
         return PasteResult(
             keyframes: canonicalized(retained + pasted, preferring: pastedIDs),
             pastedKeyframes: pasted
