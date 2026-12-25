@@ -109,7 +109,7 @@ struct TimelineTimeRemapPanel: View {
             }
             .sheet(isPresented: $showingGraphEditor) {
                 TimelineGraphEditorPanel(
-                    keyframes: keyframes,
+                    keyframes: $keyframes,
                     currentFrame: currentOutputFrame,
                     frameRate: frameRate,
                     initialProperty: "timeRemap",
