@@ -16,6 +16,10 @@ final class PreviewPerformanceMetrics: ObservableObject {
     @Published private(set) var decodedFrameBytes = 0
     @Published private(set) var decoderSessionCount = 0
     @Published private(set) var processMemoryBytes = 0
+    @Published private(set) var gpuCommandBufferCount = 0
+    @Published private(set) var gpuWaitCount = 0
+    @Published private(set) var lastGPUWaitMilliseconds = 0.0
+    @Published private(set) var gpuErrorCount = 0
     @Published private(set) var evictionCount = 0
     @Published private(set) var evictedBytes = 0
     @Published private(set) var diskEvictionCount = 0
@@ -65,6 +69,19 @@ final class PreviewPerformanceMetrics: ObservableObject {
         processMemoryBytes = max(bytes, 0)
     }
 
+    func recordGPUCommandBuffer() {
+        gpuCommandBufferCount += 1
+    }
+
+    func recordGPUWait(duration: TimeInterval) {
+        gpuWaitCount += 1
+        lastGPUWaitMilliseconds = max(duration, 0) * 1_000
+    }
+
+    func recordGPUError() {
+        gpuErrorCount += 1
+    }
+
     func recordEviction(bytes: Int, reason: String, disk: Bool = false) {
         evictionReasons[reason, default: 0] += 1
         if disk {
@@ -92,6 +109,10 @@ final class PreviewPerformanceMetrics: ObservableObject {
         evictedBytes = 0
         diskEvictionCount = 0
         evictionReasons.removeAll()
+        gpuCommandBufferCount = 0
+        gpuWaitCount = 0
+        lastGPUWaitMilliseconds = 0
+        gpuErrorCount = 0
         lastRenderMilliseconds = 0
         refreshThermalState()
     }
@@ -111,6 +132,7 @@ struct PreviewCacheDebugHUD: View {
             Text("LEAD \(metrics.producerLeadFrames)f  DECODERS \(metrics.decoderSessionCount)")
             Text("RSS \(ByteCountFormatter.string(fromByteCount: Int64(metrics.processMemoryBytes), countStyle: .memory))  THERMAL \(metrics.thermalState.rawValue)")
             Text("EVICT \(metrics.evictionCount) / DISK \(metrics.diskEvictionCount)")
+            Text("GPU CB \(metrics.gpuCommandBufferCount)  WAIT \(metrics.lastGPUWaitMilliseconds, specifier: "%.1f") ms  ERR \(metrics.gpuErrorCount)")
         }
         .font(.system(size: 8, weight: .medium, design: .monospaced))
         .foregroundStyle(.white)
