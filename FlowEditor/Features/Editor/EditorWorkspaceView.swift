@@ -206,6 +206,9 @@ struct EditorWorkspaceView: View {
     @State private var compositionPrefetchGeneration = UUID()
     @State private var previewPlaybackProducer = PreviewPlaybackProducer()
     @State private var previewIdleCacheFiller = PreviewIdleCacheFiller()
+    @State private var previousPreviewCompositions: [UUID: TimelineComposition] = [:]
+    @State private var previousPreviewProjectID: UUID?
+    @State private var previewRevisionAdvanceTask: Task<Void, Never>?
     @State private var pendingCompositionPrefetchFrame: Int?
     @State private var previewFrameStore = CompositionPreviewFrameStore()
     @State private var compositionPreviewPump = CompositionPreviewFramePump()
@@ -224,6 +227,10 @@ struct EditorWorkspaceView: View {
         _project = State(initialValue: project)
         _lastHistoryProject = State(initialValue: project)
         _previewQuality = State(initialValue: project.previewSettings.quality)
+        _previousPreviewCompositions = State(
+            initialValue: Dictionary(uniqueKeysWithValues: project.compositions.map { ($0.id, $0) })
+        )
+        _previousPreviewProjectID = State(initialValue: project.id)
     }
 
     private var playbackClockConfiguration: String {
@@ -3851,10 +3858,56 @@ struct EditorWorkspaceView: View {
             currentFrame,
             activeComposition?.revision ?? -1
         )
+        let revisionChanges = collectPreviewCompositionRevisionChanges()
         compositionPreviewPump.cancelAll()
         frameCompositor.cancelActiveRender()
         cancelCompositionPrefetch()
-        schedulePrecompositionPrefetch(idle: idle)
+        scheduleActiveCompositionPreviewFrameLoad()
+        schedulePreviewRevisionChanges(revisionChanges, idle: idle)
+    }
+
+    private func collectPreviewCompositionRevisionChanges() -> [PreviewCompositionRevisionChange] {
+        let current = Dictionary(uniqueKeysWithValues: project.compositions.map { ($0.id, $0) })
+        guard previousPreviewProjectID == project.id else {
+            previousPreviewProjectID = project.id
+            previousPreviewCompositions = current
+            return []
+        }
+        let changes = PreviewCompositionDiff.revisionChanges(
+            from: previousPreviewCompositions,
+            to: current
+        )
+        previousPreviewCompositions = current
+        return changes
+    }
+
+    private func schedulePreviewRevisionChanges(
+        _ changes: [PreviewCompositionRevisionChange],
+        idle: Bool
+    ) {
+        let projectID = project.id
+        let generation = compositionPrefetchGeneration
+        let previousTask = previewRevisionAdvanceTask
+        if changes.isEmpty && previousTask == nil {
+            schedulePrecompositionPrefetch(idle: idle)
+            return
+        }
+        previewRevisionAdvanceTask = Task(priority: .utility) { @MainActor in
+            await previousTask?.value
+            guard project.id == projectID else { return }
+            for change in changes {
+                await previewCache.advancePrecompositionRevision(
+                    projectID: projectID,
+                    compositionID: change.compositionID,
+                    fromRevision: change.fromRevision,
+                    toRevision: change.toRevision,
+                    dirtyRanges: change.dirtyRanges
+                )
+            }
+            guard project.id == projectID,
+                  compositionPrefetchGeneration == generation else { return }
+            schedulePrecompositionPrefetch(idle: idle)
+        }
     }
 
     private func cancelCompositionPrefetch() {
@@ -3874,11 +3927,12 @@ struct EditorWorkspaceView: View {
             currentFrame,
             activeComposition?.revision ?? -1
         )
+        let revisionChanges = collectPreviewCompositionRevisionChanges()
+        frameCompositor.cancelActiveRender()
+        cancelCompositionPrefetch()
         pendingCompositionPrefetchFrame = currentFrame
         scheduleActiveCompositionPreviewFrameLoad()
-        if compositionPrefetchTask == nil {
-            schedulePrecompositionPrefetch(idle: false)
-        }
+        schedulePreviewRevisionChanges(revisionChanges, idle: false)
     }
 
 
