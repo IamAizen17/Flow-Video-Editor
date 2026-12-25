@@ -20,7 +20,7 @@ enum MemoryCacheProfile: String, CaseIterable, Identifiable {
         _ = availableMemoryBytes
         switch selected {
         case .dynamic: return .fallback(physicalMemory: physicalMemory)
-        case .conservative: return MemoryCacheBudgets(previewFrameBytes: 24 * mb, decodedFrameBytes: 16 * mb, metalTextureBytes: 16 * mb)
+        case .conservative: return MemoryCacheBudgets(previewFrameBytes: 40 * mb, decodedFrameBytes: 24 * mb, metalTextureBytes: 32 * mb)
         case .balanced: return MemoryCacheBudgets(previewFrameBytes: 72 * mb, decodedFrameBytes: 48 * mb, metalTextureBytes: 64 * mb)
         case .performance: return MemoryCacheBudgets(previewFrameBytes: 112 * mb, decodedFrameBytes: 80 * mb, metalTextureBytes: 112 * mb)
         case .maximum: return MemoryCacheBudgets(previewFrameBytes: 160 * mb, decodedFrameBytes: 112 * mb, metalTextureBytes: 160 * mb)
@@ -42,9 +42,9 @@ struct MemoryCacheBudgets: Equatable {
     static func fallback(physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory) -> MemoryCacheBudgets {
         let lowMemoryDevice = physicalMemory <= 4 * 1_024 * 1_024 * 1_024
         return MemoryCacheBudgets(
-            previewFrameBytes: lowMemoryDevice ? 24 * 1_024 * 1_024 : 72 * 1_024 * 1_024,
-            decodedFrameBytes: lowMemoryDevice ? 16 * 1_024 * 1_024 : 48 * 1_024 * 1_024,
-            metalTextureBytes: lowMemoryDevice ? 16 * 1_024 * 1_024 : 64 * 1_024 * 1_024
+            previewFrameBytes: lowMemoryDevice ? 40 * 1_024 * 1_024 : 72 * 1_024 * 1_024,
+            decodedFrameBytes: lowMemoryDevice ? 24 * 1_024 * 1_024 : 48 * 1_024 * 1_024,
+            metalTextureBytes: lowMemoryDevice ? 32 * 1_024 * 1_024 : 64 * 1_024 * 1_024
         )
     }
 
