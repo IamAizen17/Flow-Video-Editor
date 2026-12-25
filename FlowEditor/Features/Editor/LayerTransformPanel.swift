@@ -41,7 +41,7 @@ struct LayerTransformPanel: View {
     @State private var scaleLinked = true
     @State private var skewLinked = false
     @State private var showingGraphEditor = false
-    @State private var graphViewportState = TimelineGraphViewportState()
+    @Binding private var graphViewportState: TimelineGraphViewportState
     @State private var useRotationDial = false
     @State private var lastMoveTapTime: TimeInterval?
     @State private var moveTapStartedInAnchor = false
@@ -56,6 +56,7 @@ struct LayerTransformPanel: View {
         frameRate: Int = 30,
         layerStartFrame: Int = 0,
         viewport: Binding<TimelineViewportModel>,
+        graphViewportState: Binding<TimelineGraphViewportState>,
         onSeekFrame: @escaping (Int) -> Void = { _ in },
         compositionSize: CGSize,
         layerName: String = "Layer",
@@ -77,6 +78,7 @@ struct LayerTransformPanel: View {
         self.frameRate = min(max(frameRate, 1), 240)
         self.layerStartFrame = max(layerStartFrame, 0)
         self._viewport = viewport
+        self._graphViewportState = graphViewportState
         self.onSeekFrame = onSeekFrame
         self.onPreviewChange = onPreviewChange
         self.onAnchorPointChange = onAnchorPointChange
