@@ -65,9 +65,6 @@ final class PreviewPerformanceMetrics: ObservableObject {
         droppedFrames = 0
         producerLeadFrames = 0
         lastRenderMilliseconds = 0
-        cacheBytes = 0
-        previewCacheBytes = 0
-        decodedFrameBytes = 0
         refreshThermalState()
     }
 }
