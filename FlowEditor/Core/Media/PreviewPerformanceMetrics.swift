@@ -19,6 +19,7 @@ final class PreviewPerformanceMetrics: ObservableObject {
     @Published private(set) var evictionCount = 0
     @Published private(set) var evictedBytes = 0
     @Published private(set) var diskEvictionCount = 0
+    @Published private(set) var evictionReasons: [String: Int] = [:]
     @Published private(set) var producerLeadFrames = 0
     @Published private(set) var lastRenderMilliseconds = 0.0
     @Published private(set) var thermalState = ProcessInfo.processInfo.thermalState
@@ -64,7 +65,8 @@ final class PreviewPerformanceMetrics: ObservableObject {
         processMemoryBytes = max(bytes, 0)
     }
 
-    func recordEviction(bytes: Int, disk: Bool = false) {
+    func recordEviction(bytes: Int, reason: String, disk: Bool = false) {
+        evictionReasons[reason, default: 0] += 1
         if disk {
             diskEvictionCount += 1
         } else {
@@ -89,6 +91,7 @@ final class PreviewPerformanceMetrics: ObservableObject {
         evictionCount = 0
         evictedBytes = 0
         diskEvictionCount = 0
+        evictionReasons.removeAll()
         lastRenderMilliseconds = 0
         refreshThermalState()
     }
@@ -106,6 +109,7 @@ struct PreviewCacheDebugHUD: View {
             Text("RENDER \(metrics.lastRenderMilliseconds, specifier: "%.1f") ms  DROP \(metrics.droppedFrames)")
             Text("LEAD \(metrics.producerLeadFrames)f  DECODERS \(metrics.decoderSessionCount)")
             Text("RSS \(ByteCountFormatter.string(fromByteCount: Int64(metrics.processMemoryBytes), countStyle: .memory))  THERMAL \(metrics.thermalState.rawValue)")
+            Text("EVICT \(metrics.evictionCount) / DISK \(metrics.diskEvictionCount)")
         }
         .font(.system(size: 8, weight: .medium, design: .monospaced))
         .foregroundStyle(.white)
