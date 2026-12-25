@@ -140,8 +140,19 @@ final class PreviewFrameCache: ObservableObject {
         let readURL = fileManager.fileExists(atPath: url.path) ? url : (legacyURL ?? url)
         let image = await Self.decodeImage(at: readURL, priority: .userInitiated)
         guard let image else { return nil }
-        cacheMemory(image, forKey: key)
-        mediaFrameKeys[key] = (projectID, mediaID, sourceFrame)
+        if readURL != url {
+            await store(
+                image,
+                projectID: projectID,
+                mediaID: mediaID,
+                frame: sourceFrame,
+                renderSize: size,
+                persistToDisk: true
+            )
+        } else {
+            cacheMemory(image, forKey: key)
+            mediaFrameKeys[key] = (projectID, mediaID, sourceFrame)
+        }
         return image
     }
 
