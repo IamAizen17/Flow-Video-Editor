@@ -5,7 +5,7 @@ struct TimelineGraphViewportState: Equatable {
     var panX = 0.0
     var panY = 0.0
     var allowsOvershoot = false
-    var curveViewportState.selectedDimension = 0
+    var curveViewportState.curveViewportState.selectedDimension = 0
 }
 
 struct TimelineGraphEditorPanel: View {
@@ -175,7 +175,7 @@ struct TimelineGraphEditorPanel: View {
             ).first?.id
         }
         .onChange(of: selectedProperty) { _ in
-            selectedDimension = 0
+            curveViewportState.selectedDimension = 0
             selectedSegmentID = segments.first?.id
             curveViewportState.zoom = 1
             curveViewportState.panX = 0
@@ -268,11 +268,11 @@ struct TimelineGraphEditorPanel: View {
             if dimensionCount > 1 && selectedSegment.map({ !isSpatialSegment($0) }) == true {
                 HStack(spacing: 2) {
                     ForEach(0..<dimensionCount, id: \.self) { index in
-                        Button(dimensionName(index)) { selectedDimension = index }
+                        Button(dimensionName(index)) { curveViewportState.selectedDimension = index }
                             .font(.system(size: 9, weight: .bold, design: .monospaced))
-                            .foregroundStyle(selectedDimension == index ? FlowTheme.background : FlowTheme.secondaryText)
+                            .foregroundStyle(curveViewportState.selectedDimension == index ? FlowTheme.background : FlowTheme.secondaryText)
                             .frame(width: 25, height: 25)
-                            .background(selectedDimension == index ? FlowTheme.accent : Color.clear, in: RoundedRectangle(cornerRadius: 5))
+                            .background(curveViewportState.selectedDimension == index ? FlowTheme.accent : Color.clear, in: RoundedRectangle(cornerRadius: 5))
                     }
                 }
                 .padding(2)
@@ -355,8 +355,8 @@ struct TimelineGraphEditorPanel: View {
                         guard gestureArbiter.owner == .viewportPan else { return }
                         let deltaX = value.translation.width - (dragTranslationX ?? value.translation.width)
                         let deltaY = value.translation.height - (dragTranslationY ?? value.translation.height)
-                        curvePan = min(max(curvePan + Double(deltaX) / max(Double(plot.width), 1), -0.8), 0.8)
-                        curvePanY = min(max(curvePanY - Double(deltaY) / max(Double(plot.height), 1), -0.8), 0.8)
+                        curveViewportState.panX = min(max(curveViewportState.panX + Double(deltaX) / max(Double(plot.width), 1), -0.8), 0.8)
+                        curveViewportState.panY = min(max(curveViewportState.panY - Double(deltaY) / max(Double(plot.height), 1), -0.8), 0.8)
                         dragTranslationX = value.translation.width
                         dragTranslationY = value.translation.height
                     }
@@ -374,17 +374,17 @@ struct TimelineGraphEditorPanel: View {
                         }
                         guard gestureArbiter.owner == .pinchZoom else { return }
                         if !isPinching {
-                            pinchStartZoom = curveZoom
+                            pinchStartZoom = curveViewportState.zoom
                             isPinching = true
                         }
-                        curveZoom = min(max(pinchStartZoom * value, 1), 3.5)
+                        curveViewportState.zoom = min(max(pinchStartZoom * value, 1), 3.5)
                     }
                     .onEnded { _ in
                         if gestureArbiter.owner == .pinchZoom {
                             _ = gestureArbiter.commit(.pinchZoom)
                         }
                         isPinching = false
-                        curvePan = min(max(curvePan, -0.5), 0.5)
+                        curveViewportState.panX = min(max(curveViewportState.panX, -0.5), 0.5)
                     }
             )
 .clipped()
@@ -445,9 +445,9 @@ struct TimelineGraphEditorPanel: View {
             .disabled(copiedCurve == nil || segments.isEmpty)
             Spacer(minLength: 2)
             Button {
-                curveZoom = 1
-                curvePan = 0
-                curvePanY = 0
+                curveViewportState.zoom = 1
+                curveViewportState.panX = 0
+                curveViewportState.panY = 0
             } label: {
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
                     .font(.system(size: 11, weight: .semibold))
@@ -502,7 +502,7 @@ struct TimelineGraphEditorPanel: View {
             for index in 0...96 {
                 let t = Double(index) / 96
                 let value = TimelineGraphEngine.easingValue(preset, progress: t)
-                let y = allowOvershoot ? value : min(max(value, 0), 1)
+                let y = curveViewportState.allowsOvershoot ? value : min(max(value, 0), 1)
                 let point = plotPoint(x: t, y: y, in: rect)
                 if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
             }
@@ -520,14 +520,14 @@ struct TimelineGraphEditorPanel: View {
                         at: frame,
                         fallback: segment.start.values
                     )
-                    let startValue = segment.start.values.indices.contains(selectedDimension) ? segment.start.values[selectedDimension] : 0
-                    let endValue = segment.end.values.indices.contains(selectedDimension) ? segment.end.values[selectedDimension] : startValue
-                    let currentValue = values.indices.contains(selectedDimension) ? values[selectedDimension] : startValue
+                    let startValue = segment.start.values.indices.contains(curveViewportState.selectedDimension) ? segment.start.values[curveViewportState.selectedDimension] : 0
+                    let endValue = segment.end.values.indices.contains(curveViewportState.selectedDimension) ? segment.end.values[curveViewportState.selectedDimension] : startValue
+                    let currentValue = values.indices.contains(curveViewportState.selectedDimension) ? values[curveViewportState.selectedDimension] : startValue
                     progress = abs(endValue - startValue) > 0.0000001
                         ? (currentValue - startValue) / (endValue - startValue)
                         : t
                 }
-                let y = allowOvershoot ? progress : min(max(progress, 0), 1)
+                let y = curveViewportState.allowsOvershoot ? progress : min(max(progress, 0), 1)
                 let point = plotPoint(x: t, y: y, in: rect)
                 if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
             }
@@ -544,12 +544,12 @@ struct TimelineGraphEditorPanel: View {
     }
 
     private func plotPoint(x: Double, y: Double, in rect: CGRect) -> CGPoint {
-        let zoom = curveZoom
-        let displayX = (x - 0.5) * zoom + 0.5 + curvePan
-        let lowY = allowOvershoot ? -0.5 : 0.0
-        let highY = allowOvershoot ? 1.5 : 1.0
+        let zoom = curveViewportState.zoom
+        let displayX = (x - 0.5) * zoom + 0.5 + curveViewportState.panX
+        let lowY = curveViewportState.allowsOvershoot ? -0.5 : 0.0
+        let highY = curveViewportState.allowsOvershoot ? 1.5 : 1.0
         let normalizedY = (y - lowY) / (highY - lowY)
-        let displayY = (normalizedY - 0.5) * zoom + 0.5 + curvePanY
+        let displayY = (normalizedY - 0.5) * zoom + 0.5 + curveViewportState.panY
         return CGPoint(
             x: rect.minX + CGFloat(displayX) * rect.width,
             y: rect.maxY - CGFloat(displayY) * rect.height
@@ -558,11 +558,11 @@ struct TimelineGraphEditorPanel: View {
 
     private func curveCoordinates(_ point: CGPoint, in rect: CGRect) -> (x: Double, y: Double) {
         let displayX = Double((point.x - rect.minX) / max(rect.width, 1))
-        let x = (displayX - 0.5 - curvePan) / curveZoom + 0.5
+        let x = (displayX - 0.5 - curveViewportState.panX) / curveViewportState.zoom + 0.5
         let displayY = 1 - Double((point.y - rect.minY) / max(rect.height, 1))
-        let normalizedY = (displayY - 0.5 - curvePanY) / curveZoom + 0.5
-        let lowY = allowOvershoot ? -0.5 : 0.0
-        let highY = allowOvershoot ? 1.5 : 1.0
+        let normalizedY = (displayY - 0.5 - curveViewportState.panY) / curveViewportState.zoom + 0.5
+        let lowY = curveViewportState.allowsOvershoot ? -0.5 : 0.0
+        let highY = curveViewportState.allowsOvershoot ? 1.5 : 1.0
         let y = lowY + normalizedY * (highY - lowY)
         return (
             min(max(x, 0.001), 0.999),
@@ -634,11 +634,11 @@ struct TimelineGraphEditorPanel: View {
         let bezier = TimelineGraphEngine.bezierSegment(
             from: segment.start,
             to: segment.end,
-            dimension: selectedDimension,
+            dimension: curveViewportState.selectedDimension,
             includeSpatialTangents: false
         )
-        let startValue = segment.start.values.indices.contains(selectedDimension) ? segment.start.values[selectedDimension] : 0
-        let endValue = segment.end.values.indices.contains(selectedDimension) ? segment.end.values[selectedDimension] : startValue
+        let startValue = segment.start.values.indices.contains(curveViewportState.selectedDimension) ? segment.start.values[curveViewportState.selectedDimension] : 0
+        let endValue = segment.end.values.indices.contains(curveViewportState.selectedDimension) ? segment.end.values[curveViewportState.selectedDimension] : startValue
         let delta = endValue - startValue
         let y1 = abs(delta) > 0.0000001 ? (bezier.control1.value - startValue) / delta : 1.0 / 3.0
         let y2 = abs(delta) > 0.0000001 ? (bezier.control2.value - startValue) / delta : 2.0 / 3.0
@@ -659,8 +659,8 @@ struct TimelineGraphEditorPanel: View {
         let x1 = controlPoints(for: segment).x1
         let x2 = controlPoints(for: segment).x2
         let minDelta = 0.001
-        let startValue = segment.start.values.indices.contains(selectedDimension) ? segment.start.values[selectedDimension] : 0
-        let endValue = segment.end.values.indices.contains(selectedDimension) ? segment.end.values[selectedDimension] : startValue
+        let startValue = segment.start.values.indices.contains(curveViewportState.selectedDimension) ? segment.start.values[curveViewportState.selectedDimension] : 0
+        let endValue = segment.end.values.indices.contains(curveViewportState.selectedDimension) ? segment.end.values[curveViewportState.selectedDimension] : startValue
         let delta = endValue - startValue
         let spatialDistance = sqrt(zip(segment.start.values, segment.end.values).reduce(0.0) { total, pair in
             let difference = pair.1 - pair.0
@@ -677,7 +677,7 @@ struct TimelineGraphEditorPanel: View {
                 )
             } else {
                 keyframes[startIndex].setEase(
-                    dimension: selectedDimension,
+                    dimension: curveViewportState.selectedDimension,
                     outgoingSpeed: delta * coordinates.y / dt,
                     outgoingInfluence: nextX
                 )
@@ -692,7 +692,7 @@ struct TimelineGraphEditorPanel: View {
                 )
             } else {
                 keyframes[endIndex].setEase(
-                    dimension: selectedDimension,
+                    dimension: curveViewportState.selectedDimension,
                     incomingSpeed: delta * (1 - coordinates.y) / dt,
                     incomingInfluence: 1 - nextX
                 )
