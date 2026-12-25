@@ -15,7 +15,7 @@ The graph is tied to the active property track and one adjacent keyframe interva
 - The empty state explains that a curve requires two keyframes and can add a second key at the next frame when the playhead is already on the only key.
 - The graph has editable outgoing and incoming cubic handles. Handle X coordinates remain ordered and bounded inside the interval. Y coordinates are limited to the normalized range unless overshoot handles are enabled.
 - Dragging a handle owns the interaction as a keyframe edit. Pan and pinch use separate gesture owners; they cannot mutate the curve while a handle drag owns the interaction.
-- Pan and pinch affect the graph viewport only. Fit resets the graph viewport without changing the timeline viewport or keyframe times.
+- Pan and pinch affect the graph viewport only. Fit resets the graph viewport without changing the timeline viewport or keyframe times. Zoom, pan, overshoot range and selected dimension are owned by the host so they survive leaving and reopening either Graph Editor entry point.
 - Copy, Paste and Paste All operate on easing metadata and incoming/outgoing tangent data. Paste preserves keyframe values, frame positions, spatial path tangents and unrelated adjacent-segment handles.
 
 ## Engine contract
