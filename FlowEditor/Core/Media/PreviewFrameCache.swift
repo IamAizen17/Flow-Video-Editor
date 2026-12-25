@@ -529,7 +529,14 @@ final class PreviewFrameCache: ObservableObject {
         }
         PreviewPerformanceMetrics.shared.recordCacheHit(disk: true)
         cacheMemory(image, forKey: key)
-        precompositionFrameKeys[key] = (projectID, compositionID, revision, normalizedFrame, variant)
+        setPrecompositionMetadata(
+            key: key,
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: revision,
+            frame: normalizedFrame,
+            cacheVariant: variant
+        )
         markPrecompositionMemoryFrame(projectID: projectID, compositionID: compositionID, revision: revision, frame: normalizedFrame, cacheVariant: variant)
         indexPrecompositionFrame(projectID: projectID, compositionID: compositionID, revision: revision, frame: normalizedFrame, cacheVariant: variant)
         return image
