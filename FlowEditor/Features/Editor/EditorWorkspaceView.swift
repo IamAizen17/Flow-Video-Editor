@@ -122,6 +122,7 @@ struct EditorWorkspaceView: View {
     @State private var frameCompositor = TimelineFrameCompositor()
     @AppStorage("flow.preview.cacheWhenIdle") private var cacheFramesWhenIdle = true
     @AppStorage("flow.preview.diskCacheEnabled") private var diskCacheEnabled = true
+    @AppStorage("flow.debug.previewHUD") private var previewDebugHUDEnabled = false
     @AppStorage("flow.animation.autoKeyframe") private var autoKeyframeEnabled = false
     @AppStorage("flow.editing.showAllLayersWhenSelected") private var showAllLayersWhenSelected = true
     @State private var layerDockExpanded = false
@@ -2542,6 +2543,7 @@ struct EditorWorkspaceView: View {
                 soloLayerID: solo,
                 hiddenLayerID: hidden
             )
+            let renderStartedAt = ProcessInfo.processInfo.systemUptime
             let rendered = await frameCompositor.renderPreviewCIImage(
                 composition: snapshot,
                 project: projectSnapshot,
@@ -2557,6 +2559,9 @@ struct EditorWorkspaceView: View {
                 soloLayerID: solo,
                 hiddenLayerID: hidden,
                 isRealTimePlayback: playbackDriver.isPlaying
+            )
+            PreviewPerformanceMetrics.shared.recordRenderedFrame(
+                duration: ProcessInfo.processInfo.systemUptime - renderStartedAt
             )
             if let rendered, compositionPreviewPump.isCurrent(generation), !Task.isCancelled {
                 if !isScrubbingPreview,
@@ -2616,6 +2621,11 @@ struct EditorWorkspaceView: View {
 
     private var previewQualityControl: some View {
         Menu {
+            Toggle("Preview diagnostics", isOn: $previewDebugHUDEnabled)
+            Button("Reset preview metrics") {
+                PreviewPerformanceMetrics.shared.reset()
+            }
+            Divider()
             ForEach(["Auto", "Full", "Half", "Quarter", "Eighth", "Sixteenth"], id: \.self) { quality in
                 Button {
                     previewQuality = quality
@@ -2706,6 +2716,12 @@ struct EditorWorkspaceView: View {
             previewQualityControl
                 .padding(.top, 7)
                 .padding(.trailing, 12)
+        }
+        .overlay(alignment: .topLeading) {
+            if previewDebugHUDEnabled {
+                PreviewCacheDebugHUD()
+                    .padding(7)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(FlowTheme.background)
