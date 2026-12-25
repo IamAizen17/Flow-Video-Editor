@@ -156,6 +156,50 @@ final class FrameCacheBudgetTests: XCTestCase {
         XCTAssertEqual(cache.memoryCostBytes, 0)
     }
 
+    func testRevisionAdvancePreservesFramesOutsideDirtyIntervals() async throws {
+        let cache = PreviewFrameCache()
+        let projectID = UUID()
+        let compositionID = UUID()
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 16, height: 16)).image { context in
+            UIColor.blue.setFill()
+            context.cgContext.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
+        }
+        for frame in [4, 104] {
+            await cache.cachePrecompositionFrame(
+                image,
+                projectID: projectID,
+                compositionID: compositionID,
+                revision: 1,
+                frame: frame,
+                cacheVariant: "revision-rebase-test",
+                persistToDisk: false
+            )
+        }
+
+        await cache.advancePrecompositionRevision(
+            projectID: projectID,
+            compositionID: compositionID,
+            fromRevision: 1,
+            toRevision: 2,
+            dirtyRanges: [100..<110]
+        )
+
+        XCTAssertNotNil(cache.cachedPrecompositionFrame(
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: 2,
+            frame: 4,
+            cacheVariant: "revision-rebase-test"
+        ))
+        XCTAssertNil(cache.cachedPrecompositionFrame(
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: 2,
+            frame: 104,
+            cacheVariant: "revision-rebase-test"
+        ))
+    }
+
     func testMovingPreRenderWindowDoesNotDeleteReusableFrames() async throws {
         let cache = PreviewFrameCache()
         let projectID = UUID()
