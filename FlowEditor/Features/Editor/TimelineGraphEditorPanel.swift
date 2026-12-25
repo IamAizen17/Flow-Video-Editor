@@ -457,7 +457,7 @@ struct TimelineGraphEditorPanel: View {
 
     private func curveCoordinates(_ point: CGPoint, in rect: CGRect) -> (x: Double, y: Double) {
         let displayX = Double((point.x - rect.minX) / max(rect.width, 1))
-        let x = (displayX - 0.5 - curvePan - 0.5) / curveZoom + 0.5
+        let x = (displayX - 0.5 - curvePan) / curveZoom + 0.5
         let lowY = allowOvershoot ? -0.5 : 0.0
         let highY = allowOvershoot ? 1.5 : 1.0
         let y = highY - Double((point.y - rect.minY) / max(rect.height, 1)) * (highY - lowY)
@@ -633,7 +633,7 @@ struct TimelineGraphEditorPanel: View {
             keyframes,
             property: selectedProperty,
             frame: currentLocalFrame,
-            value: TimelineKeyframeValue(components: TimelineGraphEngine.evaluate(
+            value: .components(TimelineGraphEngine.evaluate(
                 keyframes: keyframes,
                 property: selectedProperty,
                 at: Double(currentLocalFrame),
