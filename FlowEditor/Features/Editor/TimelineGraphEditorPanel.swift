@@ -39,6 +39,7 @@ struct TimelineGraphEditorPanel: View {
     @State private var copiedCurve: (start: TimelineKeyframe, end: TimelineKeyframe)?
     @State private var handleTransaction = TimelineGestureTransaction<[TimelineKeyframe]>()
     @State private var activeHandle: Handle?
+    @State private var handleDragOrigin: CGPoint?
     @State private var gestureArbiter = TimelineInteractionController()
     @State private var pinchStartZoom = 1.0
     @State private var isPinching = false
@@ -626,11 +627,21 @@ struct TimelineGraphEditorPanel: View {
         .contentShape(Circle())
         .position(point)
         .highPriorityGesture(
-            DragGesture(minimumDistance: 0, coordinateSpace: .named("easingCurve"))
+            DragGesture(minimumDistance: 0)
                 .onChanged { value in
-                    if activeHandle == nil { beginHandleDrag(label == "OUT" ? .outgoing : .incoming) }
-                    guard activeHandle != nil else { return }
-                    onChange(value.location)
+                    if activeHandle == nil {
+                        beginHandleDrag(label == "OUT" ? .outgoing : .incoming)
+                        guard activeHandle != nil else { return }
+                        handleDragOrigin = CGPoint(
+                            x: point.x + value.startLocation.x - 22,
+                            y: point.y + value.startLocation.y - 22
+                        )
+                    }
+                    guard let origin = handleDragOrigin else { return }
+                    onChange(CGPoint(
+                        x: origin.x + value.translation.width,
+                        y: origin.y + value.translation.height
+                    ))
                 }
                 .onEnded { _ in finishHandleDrag() }
         )
@@ -771,6 +782,7 @@ struct TimelineGraphEditorPanel: View {
         let committed = handleTransaction.commit() ?? keyframes
         keyframes = committed
         activeHandle = nil
+        handleDragOrigin = nil
         onHistoryTransactionChanged(false)
         onPreviewChange(committed)
     }
@@ -782,6 +794,7 @@ struct TimelineGraphEditorPanel: View {
             onPreviewChange(original)
         }
         activeHandle = nil
+        handleDragOrigin = nil
         _ = gestureArbiter.cancel(.keyframeMove)
         onHistoryTransactionChanged(false)
     }
