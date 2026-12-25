@@ -135,6 +135,19 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         app.buttons["Close transform panel"].tap()
         XCTAssertTrue(transformAction.waitForExistence(timeout: 5), "Closing the inspector must preserve the selected layer.")
 
+        let layerActions = app.buttons["Layer actions and settings"]
+        XCTAssertTrue(layerActions.waitForExistence(timeout: 5), "The selected layer actions menu is missing.")
+        layerActions.tap()
+        let standaloneGraphAction = app.buttons["Graph Editor"]
+        XCTAssertTrue(standaloneGraphAction.waitForExistence(timeout: 5), "The standalone Graph Editor action is missing.")
+        standaloneGraphAction.tap()
+        let standaloneGraphPanel = element("editor.graphEditor.panel", in: app)
+        XCTAssertTrue(standaloneGraphPanel.waitForExistence(timeout: 5), "The standalone Easing Curve panel did not open.")
+        XCTAssertEqual(standaloneGraphPanel.frame.height, transformPanelFrame.height, accuracy: 3, "The standalone Easing Curve panel must match the Move & Transform height.")
+        XCTAssertLessThan(standaloneGraphPanel.frame.height, app.windows.firstMatch.frame.height * 0.85, "The standalone Easing Curve panel must not take over the screen.")
+        app.buttons["Back to Editor"].tap()
+        XCTAssertTrue(transformAction.waitForExistence(timeout: 5), "Returning from the standalone graph must restore the editor workspace.")
+
         let timelineSize = element("editor.timeline.sizeMode", in: app)
         timelineSize.tap()
         let expandedMode = app.buttons["Expanded"]
