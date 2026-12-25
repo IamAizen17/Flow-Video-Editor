@@ -2247,9 +2247,9 @@ struct EditorWorkspaceView: View {
                 viewport: $timelineViewport,
                 curveViewportState: $graphViewportState,
                 backButtonTitle: "Back to Editor",
-                onSeekFrame: { frame in
+                onSeekFrame: { compositionFrame in
                     let frameRate = activeComposition?.frameRate ?? project.frameRate
-                    seekTimeline(to: TimelineTimebase.seconds(for: TimelineKeyframeEditing.compositionFrame(localFrame: frame, layerStartFrame: layer.startFrame), frameRate: frameRate))
+                    seekTimeline(to: TimelineTimebase.seconds(for: compositionFrame, frameRate: frameRate))
                 },
                 onSelectionChange: { property, ids in
                     selectedTimelineKeyframeProperty = property
