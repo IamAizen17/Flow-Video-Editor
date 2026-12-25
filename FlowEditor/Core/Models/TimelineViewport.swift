@@ -89,6 +89,17 @@ struct TimelineViewportModel: Equatable {
         FlowTimelineDiagnostics.event("TimelineSeek", detail: "frame=\(playheadFrame)")
     }
 
+    /// Seeks the playhead and keeps the viewport transform synchronized when
+    /// follow mode is active. Manual navigation remains independent in .off mode.
+    mutating func seek(to frame: Int, frameRate: Int) {
+        let nextFrame = max(frame, 0)
+        playheadFrame = nextFrame
+        if followMode != .off {
+            applyPlaybackFollow(frame: nextFrame, frameRate: frameRate)
+        }
+        FlowTimelineDiagnostics.event("TimelineSeek", detail: "frame=\(playheadFrame)")
+    }
+
     mutating func updatePlayback(frame: Int, frameRate: Int) {
         playheadFrame = max(frame, 0)
         applyPlaybackFollow(frame: playheadFrame, frameRate: frameRate)
