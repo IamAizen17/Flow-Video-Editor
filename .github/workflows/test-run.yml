@@ -12,8 +12,8 @@ permissions:
 
 # Keep each simulator run independent so active and queued validation is not superseded by later pushes.
 concurrency:
-  group: flow-tests-${{ github.run_id }}
-  cancel-in-progress: false
+  group: flow-tests-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate:
@@ -29,6 +29,18 @@ jobs:
           test -s project.yml
           test -s AGENTS.md
           test -s FlowEditor/App/FlowEditorApp.swift
+          test -s FlowEditorTests/MemoryPressureBudgetTests.swift
+          test -s FlowEditorTests/PreviewMediaPipelineTests.swift
+          test -s FlowEditorTests/PreviewWorkSchedulerTests.swift
+          test -s FlowEditorTests/CompositionPreviewFramePumpTests.swift
+          test -s FlowEditorTests/TimelineGraphEngineTests.swift
+          test -s FlowEditorTests/TimelineTimeRemapRegressionTests.swift
+          test -s FlowEditorTests/TimelineProjectHistoryTests.swift
+          test -s FlowEditorTests/EffectPackageABIv2Tests.swift
+          test -s FlowEditorTests/EffectPackageRenderPlanningTests.swift
+          test -s FlowEditorTests/FlowVisionEngineTests.swift
+          test -s FlowEditorTests/FlowVisionAdvancedEngineTests.swift
+          test -s FlowEditorUITests/EditorWorkspaceScreenshotTests.swift
           test ! -e FlowEditor.xcodeproj
           LEGACY_ONE="As""tra"
           LEGACY_TWO="Ae""ther"
@@ -163,7 +175,7 @@ jobs:
           DERIVED_DATA="$RUNNER_TEMP/FlowEditor-DerivedData"
           RESULT_BUNDLE="$RUNNER_TEMP/FlowEditor-TestResults.xcresult"
           rm -rf "$DERIVED_DATA" "$RESULT_BUNDLE"
-          xcodebuild clean test -project FlowEditor.xcodeproj -scheme FlowEditor "${DESTINATION_ARGS[@]}" -derivedDataPath "$DERIVED_DATA" -parallel-testing-enabled NO -resultBundlePath "$RESULT_BUNDLE" CODE_SIGNING_ALLOWED=NO
+          xcodebuild clean test -project FlowEditor.xcodeproj -scheme FlowEditor "${DESTINATION_ARGS[@]}" -derivedDataPath "$DERIVED_DATA" -parallel-testing-enabled NO -resultBundlePath "$RESULT_BUNDLE" -enableCodeCoverage YES CODE_SIGNING_ALLOWED=NO
       - name: Print XCTest failure diagnostics
         if: failure()
         run: |
