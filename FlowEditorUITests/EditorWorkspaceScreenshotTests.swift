@@ -129,6 +129,19 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         let easeInPreset = element("editor.graphEditor.preset.easeIn", in: app)
         XCTAssertTrue(easeInPreset.waitForExistence(timeout: 5), "The engine-backed Ease In preset is missing.")
         easeInPreset.tap()
+
+        let outgoingHandle = element("editor.graphEditor.handle.outgoing", in: app)
+        XCTAssertTrue(outgoingHandle.waitForExistence(timeout: 5), "Cubic easing presets must expose a draggable outgoing handle.")
+        let originalOutgoingHandleFrame = outgoingHandle.frame
+        let outgoingHandleStart = outgoingHandle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let outgoingHandleDestination = outgoingHandleStart.withOffset(CGVector(dx: 14, dy: -12))
+        outgoingHandleStart.press(forDuration: 0.1, thenDragTo: outgoingHandleDestination)
+        XCTAssertGreaterThan(
+            abs(outgoingHandle.frame.midX - originalOutgoingHandleFrame.midX)
+                + abs(outgoingHandle.frame.midY - originalOutgoingHandleFrame.midY),
+            2,
+            "Dragging the outgoing Bézier handle must visibly move the handle."
+        )
         attachScreenshot(named: "Flow-Editor-Portrait-Easing-Curve", from: app)
 
         let graphBack = app.buttons["Back to Move and Transform"]
