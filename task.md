@@ -600,3 +600,12 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Idle composition pre-render continues from the playhead, wraps through the beginning, and covers the full active composition duration in bounded chunks. It now drains the queued disk writes before reporting idle-fill completion, so the full composition cache is persisted rather than leaving asynchronous writes outstanding when the editor task ends.
 - The whole composition is retained in the disk cache; RAM remains an LRU hot cache bounded by the restored budgets. This avoids attempting to pin an arbitrarily long/high-resolution composition in physical memory.
 - Simulator tests and device memory/cache-miss profiling are pending for this change.
+
+
+### 2026-12-25 - Timeline playhead and cache-stripe alignment
+
+- Fixed the paused-seek/follow-mode mismatch: seeking previously updated only the playhead frame while leaving the centered viewport origin unchanged. The playhead overlay could therefore remain visually centered while ruler ticks, cache coverage, clips, and keyframes still represented the previous time.
+- Added a frame-rate-aware viewport seek that updates the shared viewport transform in centered/edge follow modes while preserving independent manual navigation when follow mode is off.
+- Routed TimelinePanel initial positioning, paused playhead changes, and timecode navigation through the synchronized seek path.
+- Added regression tests for centered seeking across multiple timeline positions and for preserving manual viewport offset when follow is disabled.
+- Simulator validation pending.
