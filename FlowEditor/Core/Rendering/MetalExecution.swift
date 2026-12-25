@@ -406,6 +406,12 @@ final class MetalComputeDispatcher {
         let startedAt = ProcessInfo.processInfo.systemUptime
         let signpostID = OSSignpostID(log: Self.performanceLog)
         os_signpost(.begin, log: Self.performanceLog, name: "MetalWaitAsync", signpostID: signpostID)
+        defer {
+            let duration = ProcessInfo.processInfo.systemUptime - startedAt
+            os_signpost(.end, log: Self.performanceLog, name: "MetalWaitAsync", signpostID: signpostID,
+                        "duration_ms=%.3f status=%d", duration * 1_000, commandBuffer.status.rawValue)
+            Task { @MainActor in PreviewPerformanceMetrics.shared.recordGPUWait(duration: duration) }
+        }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             commandBuffer.addCompletedHandler { buffer in
                 if buffer.status == .error {
@@ -419,9 +425,5 @@ final class MetalComputeDispatcher {
             }
             commandBuffer.commit()
         }
-        let duration = ProcessInfo.processInfo.systemUptime - startedAt
-        os_signpost(.end, log: Self.performanceLog, name: "MetalWaitAsync", signpostID: signpostID,
-                    "duration_ms=%.3f status=%d", duration * 1_000, commandBuffer.status.rawValue)
-        Task { @MainActor in PreviewPerformanceMetrics.shared.recordGPUWait(duration: duration) }
     }
 }
