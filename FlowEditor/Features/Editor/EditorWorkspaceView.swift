@@ -206,7 +206,7 @@ struct EditorWorkspaceView: View {
     @State private var compositionPrefetchGeneration = UUID()
     @State private var previewPlaybackProducer = PreviewPlaybackProducer()
     @State private var previewIdleCacheFiller = PreviewIdleCacheFiller()
-    @State private var previousPreviewCompositions: [UUID: TimelineComposition] = [:]
+    @State private var previousPreviewCompositions: [UUID: PreviewCompositionSnapshot] = [:]
     @State private var previousPreviewProjectID: UUID?
     @State private var previewRevisionAdvanceTask: Task<Void, Never>?
     @State private var pendingCompositionPrefetchFrame: Int?
@@ -228,7 +228,7 @@ struct EditorWorkspaceView: View {
         _lastHistoryProject = State(initialValue: project)
         _previewQuality = State(initialValue: project.previewSettings.quality)
         _previousPreviewCompositions = State(
-            initialValue: Dictionary(uniqueKeysWithValues: project.compositions.map { ($0.id, $0) })
+            initialValue: Dictionary(uniqueKeysWithValues: project.compositions.map { ($0.id, PreviewCompositionSnapshot($0)) })
         )
         _previousPreviewProjectID = State(initialValue: project.id)
     }
@@ -3865,7 +3865,7 @@ struct EditorWorkspaceView: View {
     }
 
     private func collectPreviewCompositionRevisionChanges() -> [PreviewCompositionRevisionChange] {
-        let current = Dictionary(uniqueKeysWithValues: project.compositions.map { ($0.id, $0) })
+        let current = Dictionary(uniqueKeysWithValues: project.compositions.map { ($0.id, PreviewCompositionSnapshot($0)) })
         guard previousPreviewProjectID == project.id else {
             previousPreviewProjectID = project.id
             previousPreviewCompositions = current
