@@ -42,6 +42,8 @@ struct TimelineGraphEditorPanel: View {
     @State private var gestureArbiter = TimelineInteractionController()
     @State private var pinchStartZoom = 1.0
     @State private var isPinching = false
+    @State private var dragTranslationX: CGFloat?
+    @State private var dragTranslationY: CGFloat?
 
     init(
         keyframes: Binding<[TimelineKeyframe]>,
@@ -405,9 +407,6 @@ struct TimelineGraphEditorPanel: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
     }
-
-    @State private var dragTranslationX: CGFloat?
-    @State private var dragTranslationY: CGFloat?
 
     private var presetBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
