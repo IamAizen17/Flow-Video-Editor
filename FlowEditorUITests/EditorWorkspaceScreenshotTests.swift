@@ -153,6 +153,7 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         XCTAssertEqual(standaloneGraphHost.frame.height, transformHostFrame.height, accuracy: 3, "The standalone Easing Curve host must match the full Move & Transform panel height.")
         XCTAssertEqual(standaloneGraphHost.frame.width, transformHostFrame.width, accuracy: 3, "The standalone Easing Curve host must match the full Move & Transform panel width.")
         XCTAssertLessThan(standaloneGraphHost.frame.height, app.windows.firstMatch.frame.height * 0.85, "The standalone Easing Curve panel must not take over the screen.")
+        attachScreenshot(named: "Flow-Editor-Portrait-Standalone-Easing-Curve", from: app)
         app.buttons["Back to Editor"].tap()
         XCTAssertTrue(transformAction.waitForExistence(timeout: 5), "Returning from the standalone graph must restore the editor workspace.")
 
