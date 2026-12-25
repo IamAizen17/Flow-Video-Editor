@@ -41,6 +41,7 @@ final class PreviewFrameCache: ObservableObject {
         let completionTask: Task<Void, Never>
     }
     private var diskWriteTasks: [String: DiskWriteOperation] = [:]
+    private var completedDiskWriteCount = 0
     private var activeProjectID: UUID?
     private(set) var isDiskCacheEnabled = true
     private var diskCacheGeneration = UUID()
@@ -346,8 +347,7 @@ final class PreviewFrameCache: ObservableObject {
                   memory[key] != nil else { return nil }
             return metadata.frame
         }
-        let diskFrames: [Int]
-        if includeDisk,
+        if includeDisk, !diskIndexedPrecompositionKeys.contains(indexKey),
            let directory = precompositionDirectory(
                 projectID: projectID,
                 compositionID: compositionID,
@@ -365,10 +365,13 @@ final class PreviewFrameCache: ObservableObject {
                     return Int(url.deletingPathExtension().lastPathComponent)
                 }.filter { $0 >= 0 && $0 < frameCount }
             }.value
-            diskFrames = isDiskCacheEnabled ? scannedFrames : []
-        } else {
-            diskFrames = []
+            if isDiskCacheEnabled {
+                precompositionFrameIndex[indexKey] = Array(Set((precompositionFrameIndex[indexKey] ?? []) + scannedFrames)).sorted()
+                diskIndexedPrecompositionKeys.insert(indexKey)
+            }
         }
+        let indexedFrames = precompositionFrameIndex[indexKey] ?? []
+        let diskFrames = includeDisk ? indexedFrames.filter { $0 >= 0 && $0 < frameCount } : []
 
         var levels: [Int: PreviewFrameCacheLevel] = [:]
         for frame in diskFrames { levels[frame] = .disk }
@@ -387,10 +390,7 @@ final class PreviewFrameCache: ObservableObject {
                 ranges.append(PreviewFrameCacheRange(startFrame: frame, endFrame: frame + 1, level: level))
             }
         }
-        if includeDisk, isDiskCacheEnabled {
-            precompositionFrameIndex[indexKey] = Array(Set((precompositionFrameIndex[indexKey] ?? []) + diskFrames)).sorted()
-            diskIndexedPrecompositionKeys.insert(indexKey)
-        } else if !isDiskCacheEnabled {
+        if !isDiskCacheEnabled {
             precompositionFrameIndex[indexKey] = memoryFrames.sorted()
         }
         return ranges
@@ -613,6 +613,13 @@ final class PreviewFrameCache: ObservableObject {
                     try FileManager.default.moveItem(at: temporaryURL, to: destinationURL)
                 }
                 if self.activeProjectID == projectID { self.cachedFrameCount += 1 }
+                self.completedDiskWriteCount += 1
+                if self.completedDiskWriteCount.isMultiple(of: 32),
+                   let root = self.cacheRoot(projectID: projectID) {
+                    Task.detached(priority: .utility) {
+                        Self.trimDiskCache(at: root, maximumBytes: 768 * 1_024 * 1_024)
+                    }
+                }
             } catch {
                 try? FileManager.default.removeItem(at: temporaryURL)
             }
@@ -680,6 +687,33 @@ final class PreviewFrameCache: ObservableObject {
                 if !keepRange.contains(frame) { try? FileManager.default.removeItem(at: file) }
             }
         }.value
+    }
+
+    private static func trimDiskCache(at root: URL, maximumBytes: Int64) {
+        guard let enumerator = FileManager.default.enumerator(
+            at: root,
+            includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey],
+            options: [.skipsHiddenFiles]
+        ) else { return }
+        var entries: [(url: URL, size: Int64, modified: Date)] = []
+        var totalBytes: Int64 = 0
+        for case let url as URL in enumerator {
+            guard let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
+                  let size = values.fileSize, size > 0 else { continue }
+            let bytes = Int64(size)
+            totalBytes += bytes
+            entries.append((url, bytes, values.contentModificationDate ?? .distantPast))
+        }
+        guard totalBytes > maximumBytes else { return }
+        for entry in entries.sorted(by: { $0.modified < $1.modified }) {
+            guard totalBytes > maximumBytes else { break }
+            do {
+                try FileManager.default.removeItem(at: entry.url)
+                totalBytes -= entry.size
+            } catch {
+                continue
+            }
+        }
     }
 
     private func cacheRoot(projectID: UUID) -> URL? {
