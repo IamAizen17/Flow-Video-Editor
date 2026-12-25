@@ -591,3 +591,12 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Added pressure-driven decoder session/generator eviction and bounded playback pre-render batches/lead to reduce in-flight preview memory.
 - Added regression tests for composition timestamp mapping, higher-rate source-to-composition mapping, low-memory budgets, and playback pre-render limits.
 - Simulator and device verification are pending. No playback synchronization or resident-memory improvement is claimed until the iOS Simulator suite and on-device Instruments profiling complete.
+
+
+### 2026-12-25 - Preview cache capacity and idle composition coverage
+
+- Restored the previous low-memory device budgets: 40 MB preview frames, 24 MB decoded frames, and 32 MB Metal textures (96 MB combined); restored the previous 24-frame/64 MB decoded-frame ring and 3-session/2-concurrent decode limits. Higher-memory decoder limits are restored to 48 frames/128 MB and 4 sessions/3 concurrent decodes.
+- Restored the conservative memory profile and dynamic fallback budgets to their previous values. Warning/critical memory-pressure scaling remains active.
+- Idle composition pre-render continues from the playhead, wraps through the beginning, and covers the full active composition duration in bounded chunks. It now drains the queued disk writes before reporting idle-fill completion, so the full composition cache is persisted rather than leaving asynchronous writes outstanding when the editor task ends.
+- The whole composition is retained in the disk cache; RAM remains an LRU hot cache bounded by the restored budgets. This avoids attempting to pin an arbitrarily long/high-resolution composition in physical memory.
+- Simulator tests and device memory/cache-miss profiling are pending for this change.
