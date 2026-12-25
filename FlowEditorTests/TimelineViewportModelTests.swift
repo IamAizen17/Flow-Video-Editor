@@ -64,6 +64,30 @@ final class TimelineViewportModelTests: XCTestCase {
         XCTAssertEqual(viewport.playheadFrame, 900)
     }
 
+    func testSeekKeepsCenteredViewportAndTimelineContentAligned() {
+        var viewport = TimelineViewportModel(centerTime: 4, followMode: .centered)
+        viewport.updateGeometry(laneWidth: 360, frameRate: 30, duration: 120)
+
+        for frame in [90, 450, 1_200, 2_400] {
+            viewport.seek(to: frame, frameRate: 30)
+            let transform = viewport.makeTransform(frameRate: 30)
+            XCTAssertEqual(transform.x(forFrame: frame), 180, accuracy: 0.0001)
+            XCTAssertEqual(viewport.centerTime, Double(frame) / 30, accuracy: 0.0001)
+            XCTAssertEqual(transform.frame(atX: 180), frame)
+        }
+    }
+
+    func testSeekPreservesManualViewportWhenFollowIsOff() {
+        var viewport = TimelineViewportModel(centerTime: 20, followMode: .off)
+        viewport.updateGeometry(laneWidth: 360, frameRate: 30, duration: 120)
+        let originalOffset = viewport.offset
+
+        viewport.seek(to: 900, frameRate: 30)
+
+        XCTAssertEqual(viewport.offset, originalOffset, accuracy: 0.000001)
+        XCTAssertEqual(viewport.makeTransform(frameRate: 30).x(forFrame: 900), (30 - originalOffset) * viewport.pointsPerSecond, accuracy: 0.0001)
+    }
+
     func testZoomKeepsGestureAnchorTimeStable() {
         var viewport = TimelineViewportModel(centerTime: 30)
         viewport.updateGeometry(laneWidth: 400, frameRate: 30, duration: 120)
