@@ -2053,6 +2053,14 @@ struct EditorWorkspaceView: View {
         }
         .background(FlowTheme.background)
         .clipShape(RoundedRectangle(cornerRadius: showingGraphEditor ? 18 : 0, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(
+            showingGraphEditor
+                ? "editor.workspace.graphPanelHost"
+                : showingTransformSettings
+                    ? "editor.workspace.transformPanelHost"
+                    : "editor.workspace.propertyPanelHost"
+        )
     }
 
     @ViewBuilder
