@@ -58,7 +58,18 @@ final class PreviewFrameCache: ObservableObject {
     private(set) var isDiskCacheEnabled = true
     private var diskCacheGeneration = UUID()
     private var memoryWarningObserver: NSObjectProtocol?
-    private var mediaFrameKeys: [String: (projectID: UUID, mediaID: UUID, frame: Int)] = [:]
+    private struct MediaFrameIndexKey: Hashable {
+        let projectID: UUID
+        let mediaID: UUID
+    }
+    private struct MediaFrameMetadata {
+        let projectID: UUID
+        let mediaID: UUID
+        let frame: Int
+        let renderSize: CGSize
+    }
+    private var mediaFrameKeys: [String: MediaFrameMetadata] = [:]
+    private var mediaFrameKeysByMedia: [MediaFrameIndexKey: Set<String>] = [:]
     private var precompositionFrameKeys: [String: (projectID: UUID, compositionID: UUID, revision: Int, frame: Int, cacheVariant: String)] = [:]
     private struct PrecompositionIndexKey: Hashable {
         let projectID: UUID
@@ -151,7 +162,13 @@ final class PreviewFrameCache: ObservableObject {
             )
         } else {
             cacheMemory(image, forKey: key)
-            mediaFrameKeys[key] = (projectID, mediaID, sourceFrame)
+            setMediaFrameMetadata(
+                key: key,
+                projectID: projectID,
+                mediaID: mediaID,
+                frame: sourceFrame,
+                renderSize: size
+            )
         }
         return image
     }
@@ -207,7 +224,13 @@ final class PreviewFrameCache: ObservableObject {
         pixelBufferTransforms[key] = preferredTransform
         pixelBufferCosts[key] = max(CVPixelBufferGetDataSize(pixelBuffer), 1)
         touchMemoryKey(key)
-        mediaFrameKeys[key] = (projectID, mediaID, sourceFrame)
+        setMediaFrameMetadata(
+            key: key,
+            projectID: projectID,
+            mediaID: mediaID,
+            frame: sourceFrame,
+            renderSize: size
+        )
         trimMemory(to: memoryBudgetBytes)
     }
 
@@ -1233,7 +1256,13 @@ final class PreviewFrameCache: ObservableObject {
     ) async {
         let key = memoryKey(projectID: projectID, mediaID: mediaID, frame: frame, renderSize: renderSize)
         cacheMemory(image, forKey: key)
-        mediaFrameKeys[key] = (projectID, mediaID, frame)
+        setMediaFrameMetadata(
+            key: key,
+            projectID: projectID,
+            mediaID: mediaID,
+            frame: frame,
+            renderSize: renderSize
+        )
         guard persistToDisk, isDiskCacheEnabled,
               let url = frameURL(projectID: projectID, mediaID: mediaID, frame: frame, renderSize: renderSize) else { return }
 
