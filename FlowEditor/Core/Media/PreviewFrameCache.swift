@@ -261,12 +261,11 @@ final class PreviewFrameCache: ObservableObject {
 
     func invalidateMediaFrames(projectID: UUID, mediaID: UUID) async {
         let indexKey = MediaFrameIndexKey(projectID: projectID, mediaID: mediaID)
-        let staleKeys = (mediaFrameKeysByMedia[indexKey] ?? []).filter {
-            guard let metadata = mediaFrameKeys[$0] else { return true }
-            return metadata.frame >= 0
-        }
+        let staleKeys = Array(mediaFrameKeysByMedia[indexKey] ?? [])
+        let pendingWrites = staleKeys.compactMap { diskWriteTasks[$0] }
+        for operation in pendingWrites { operation.writeTask.cancel() }
+        for operation in pendingWrites { await operation.completionTask.value }
         for key in staleKeys {
-            diskWriteTasks[key]?.writeTask.cancel()
             diskWriteTasks.removeValue(forKey: key)
             removeMemoryObject(forKey: key)
             removeMediaFrameMetadata(forKey: key)
