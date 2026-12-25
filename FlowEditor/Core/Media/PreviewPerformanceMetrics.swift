@@ -33,15 +33,18 @@ final class PreviewPerformanceMetrics: ObservableObject {
 
     func recordCacheHit(disk: Bool = false) {
         if disk { diskHits += 1 } else { memoryHits += 1 }
+        refreshThermalState()
     }
 
     func recordCacheMiss() {
         misses += 1
+        refreshThermalState()
     }
 
     func recordRenderedFrame(duration: TimeInterval) {
         renderedFrames += 1
         lastRenderMilliseconds = max(duration, 0) * 1_000
+        refreshThermalState()
     }
 
     func recordDroppedFrame() {
@@ -55,7 +58,7 @@ final class PreviewPerformanceMetrics: ObservableObject {
 
     func updateDecodedFrameBytes(_ bytes: Int) {
         decodedFrameBytes = max(bytes, 0)
-        cacheBytes = previewCacheBytes + decodedFrameBytes
+        cacheBytes = previewCacheBytes + decodedFrameBytes + decoderRingBytes
     }
 
     func updateProducerLead(_ frames: Int) {
