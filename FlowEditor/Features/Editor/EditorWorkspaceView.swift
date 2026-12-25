@@ -2235,6 +2235,7 @@ struct EditorWorkspaceView: View {
                 initialSelectedKeyframeIDs: selectedTimelineKeyframeIDs,
                 layerStartFrame: layer.startFrame,
                 viewport: $timelineViewport,
+                backButtonTitle: "Back to Editor",
                 onSeekFrame: { frame in
                     let frameRate = activeComposition?.frameRate ?? project.frameRate
                     seekTimeline(to: TimelineTimebase.seconds(for: TimelineKeyframeEditing.compositionFrame(localFrame: frame, layerStartFrame: layer.startFrame), frameRate: frameRate))
