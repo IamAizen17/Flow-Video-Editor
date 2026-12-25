@@ -209,6 +209,10 @@ enum AlightMotionXMLImporter {
                 let parentID = layerIDs[node.value("parent")]
                 let transform = parseTransform(node.child("transform"), width: sceneWidth, height: sceneHeight)
                 let effects = parseEffects(node)
+                let mappedBlendMode = AlightMotionXMLImporter.blendMode(node.value("blending"))
+                if !node.value("blending").isEmpty && mappedBlendMode == nil {
+                    warnings.append("Unsupported blend mode on layer \\(label): \\(node.value("blending")).")
+                }
                 var layer: TimelineLayer
 
                 switch node.name {
@@ -234,7 +238,7 @@ enum AlightMotionXMLImporter {
                             sourceStartFrame: sourceStart, durationFrames: durationFrames, playbackRate: rate)
                         layer = TimelineLayer(id: layerID, name: label, trackIndex: track, source: .media,
                             sourceMediaID: mediaID, clips: [clip], transform: transform, startFrame: start,
-                            durationFrames: durationFrames, effects: effects, blendMode: AlightMotionXMLImporter.blendMode(node.value("blending")))
+                            durationFrames: durationFrames, effects: effects, blendMode: mappedBlendMode)
                     } else {
                         let fill = AlightMotionXMLImporter.color(node.child("fillColor")?.value("value") ?? "#FFFFFFFF", fallback: "#FFFFFF")
                         let shapeKind = AlightMotionXMLImporter.shapeKindForAM(node.value("s"))
@@ -292,7 +296,7 @@ enum AlightMotionXMLImporter {
                 let kind: TimelineEffectKind?
                 if identifier.contains("gaussianblur") || identifier.hasSuffix(".blur") { kind = .gaussianBlur }
                 else if identifier.contains("brightcont") { kind = .brightnessContrast }
-                else if identifier.contains("saturation") || identifier.contains("satvib") { kind = .saturation }
+                else if identifier.contains("saturation") { kind = .saturation }
                 else if identifier.contains("huesat") { kind = .hueShift }
                 else if identifier.contains("vignette") { kind = .vignette }
                 else if identifier.contains("invert") { kind = .colorInvert }
@@ -420,7 +424,7 @@ enum AlightMotionXMLImporter {
         switch value.lowercased() {
         case "multiply": return .multiply
         case "screen": return .screen
-        case "overlay", "soft-light": return .overlay
+        case "overlay": return .overlay
         case "darken": return .darken
         case "lighten": return .lighten
         case "difference": return .difference
