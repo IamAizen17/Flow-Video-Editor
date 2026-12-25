@@ -50,7 +50,7 @@ final class EditorWorkspaceSessionStateTests: XCTestCase {
             timelineViewport: TimelineViewportModel(),
             previewScale: .infinity,
             previewScaleMode: "fit",
-            previewPanOffset: CGSize(width: .nan, height: .infinity),
+            previewPanOffset: CGSize(width: CGFloat.nan, height: CGFloat.infinity),
             selectedTool: "select",
             workspaceMode: "Compact",
             activePanel: "none"
