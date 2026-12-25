@@ -3,6 +3,54 @@ import XCTest
 
 @MainActor
 final class PreviewWorkSchedulerTests: XCTestCase {
+    func testDirtyRangeIndexMergesAdjacentIntervalsAndLayerDependencies() {
+        let index = PreviewDirtyRangeIndex()
+        let compositionID = UUID()
+        let firstLayer = UUID()
+        let secondLayer = UUID()
+        index.markDirty(compositionID: compositionID, frames: 10..<20, affectedLayerIDs: [firstLayer])
+        index.markDirty(compositionID: compositionID, frames: 20..<25, affectedLayerIDs: [secondLayer])
+        index.markDirty(compositionID: compositionID, frames: 40..<45)
+
+        let ranges = index.ranges(for: compositionID)
+        XCTAssertEqual(ranges.count, 2)
+        XCTAssertEqual(ranges[0].frames, 10..<25)
+        XCTAssertEqual(ranges[0].affectedLayerIDs, [firstLayer, secondLayer])
+        XCTAssertEqual(index.consume(for: compositionID).count, 2)
+        XCTAssertTrue(index.ranges(for: compositionID).isEmpty)
+    }
+
+    func testPreviewLRUListPromotesAndEvictsInConstantTimeOrder() {
+        let lru = PreviewLRUList<String>()
+        lru.touch("a")
+        lru.touch("b")
+        lru.touch("c")
+        lru.touch("a")
+        XCTAssertEqual(lru.removeLeastRecent(), "b")
+        XCTAssertEqual(lru.removeLeastRecent(), "c")
+        XCTAssertEqual(lru.mostRecentKey, "a")
+    }
+
+    func testTypedFrameKeyHasStableVariantIdentity() {
+        let projectID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+        let compositionID = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
+        let first = PreviewFrameKey(
+            projectID: projectID,
+            owner: .composition(compositionID, revision: 7),
+            frame: 42,
+            variant: "auto-linear-srgb"
+        )
+        let second = PreviewFrameKey(
+            projectID: projectID,
+            owner: .composition(compositionID, revision: 7),
+            frame: 42,
+            variant: "auto-linear-srgb"
+        )
+        XCTAssertEqual(first, second)
+        XCTAssertEqual(first.storageKey, second.storageKey)
+        XCTAssertEqual(first.stableVariantFingerprint, second.stableVariantFingerprint)
+    }
+
     func testPlaybackProducerProducesSequentialRanges() throws {
         let producer = PreviewPlaybackProducer()
         let id = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
