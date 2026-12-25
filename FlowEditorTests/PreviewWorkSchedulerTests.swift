@@ -60,6 +60,7 @@ final class PreviewWorkSchedulerTests: XCTestCase {
             playheadFrame: 100,
             durationFrames: 1_000,
             maximumFrameCount: 24,
+            maximumLeadFrames: 200,
             loopEnabled: true
         ))
         XCTAssertEqual(first, 100..<124)
@@ -74,6 +75,7 @@ final class PreviewWorkSchedulerTests: XCTestCase {
             playheadFrame: 0,
             durationFrames: 1_000,
             maximumFrameCount: 20,
+            maximumLeadFrames: 200,
             loopEnabled: true
         )
         let next = try XCTUnwrap(producer.nextRange(
@@ -85,6 +87,51 @@ final class PreviewWorkSchedulerTests: XCTestCase {
             loopEnabled: true
         ))
         XCTAssertEqual(next, 80..<100)
+    }
+
+    func testPlaybackProducerPausesWhenItsLeadWindowIsFull() throws {
+        let producer = PreviewPlaybackProducer()
+        let id = UUID()
+        _ = producer.nextRange(
+            compositionID: id,
+            revision: 1,
+            playheadFrame: 0,
+            durationFrames: 1_000,
+            maximumFrameCount: 20,
+            maximumLeadFrames: 40,
+            loopEnabled: true
+        )
+        _ = producer.nextRange(
+            compositionID: id,
+            revision: 1,
+            playheadFrame: 0,
+            durationFrames: 1_000,
+            maximumFrameCount: 20,
+            maximumLeadFrames: 40,
+            loopEnabled: true
+        )
+        XCTAssertNil(producer.nextRange(
+            compositionID: id,
+            revision: 1,
+            playheadFrame: 0,
+            durationFrames: 1_000,
+            maximumFrameCount: 20,
+            maximumLeadFrames: 40,
+            loopEnabled: true
+        ))
+        XCTAssertFalse(producer.isFinished(durationFrames: 1_000, loopEnabled: true))
+        XCTAssertEqual(
+            try XCTUnwrap(producer.nextRange(
+                compositionID: id,
+                revision: 1,
+                playheadFrame: 25,
+                durationFrames: 1_000,
+                maximumFrameCount: 20,
+                maximumLeadFrames: 40,
+                loopEnabled: true
+            )),
+            40..<60
+        )
     }
 
     func testPlaybackProducerWrapsOnlyWhenLoopEnabled() throws {
@@ -115,6 +162,7 @@ final class PreviewWorkSchedulerTests: XCTestCase {
             playheadFrame: 90,
             durationFrames: 100,
             maximumFrameCount: 20,
+            maximumLeadFrames: 200,
             loopEnabled: false
         )
         XCTAssertNil(producer.nextRange(
