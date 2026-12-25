@@ -1,5 +1,6 @@
 import AVFoundation
 import Combine
+import CoreVideo
 import Foundation
 import ImageIO
 import UIKit
@@ -28,11 +29,13 @@ final class PreviewFrameCache: ObservableObject {
     @Published private(set) var cachedFrameCount = 0
 
     private var memory: [String: UIImage] = [:]
+    private var pixelBuffers: [String: CVPixelBuffer] = [:]
+    private var pixelBufferCosts: [String: Int] = [:]
     private var initialMemoryCostLimit = 72 * 1_024 * 1_024
     private var memoryCosts: [String: Int] = [:]
     private var memoryAccessOrder: [String] = []
     private var memoryBudgetBytes = 72 * 1_024 * 1_024
-    var memoryCostBytes: Int { memoryCosts.values.reduce(0, +) }
+    var memoryCostBytes: Int { memoryCosts.values.reduce(0, +) + pixelBufferCosts.values.reduce(0, +) }
     private var prefetchTask: Task<Void, Never>?
     private struct DiskWriteOperation {
         let projectID: UUID
@@ -219,6 +222,52 @@ final class PreviewFrameCache: ObservableObject {
 
         guard persistToDisk, isDiskCacheEnabled else { return }
         scheduleDiskWrite(image, projectID: projectID, key: key, destinationURL: url, compressionQuality: 0.82)
+    }
+
+    func cachePrecompositionPixelBuffer(
+        _ pixelBuffer: CVPixelBuffer,
+        projectID: UUID,
+        compositionID: UUID,
+        revision: Int,
+        frame: Int,
+        cacheVariant: String = "default"
+    ) {
+        let variant = normalizedCacheVariant(cacheVariant)
+        let key = precompositionKey(projectID, compositionID, revision, max(frame, 0), variant: variant)
+        removeMemoryObject(forKey: key)
+        let cost = max(CVPixelBufferGetDataSize(pixelBuffer), 1)
+        pixelBuffers[key] = pixelBuffer
+        pixelBufferCosts[key] = cost
+        touchMemoryKey(key)
+        precompositionFrameKeys[key] = (projectID, compositionID, revision, max(frame, 0), variant)
+        indexPrecompositionFrame(
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: revision,
+            frame: max(frame, 0),
+            cacheVariant: variant
+        )
+        trimMemory(to: memoryBudgetBytes)
+    }
+
+    func cachedPrecompositionPixelBuffer(
+        projectID: UUID,
+        compositionID: UUID,
+        revision: Int,
+        frame: Int,
+        cacheVariant: String = "default"
+    ) -> CVPixelBuffer? {
+        let key = precompositionKey(
+            projectID,
+            compositionID,
+            revision,
+            max(frame, 0),
+            variant: normalizedCacheVariant(cacheVariant)
+        )
+        guard let pixelBuffer = pixelBuffers[key] else { return nil }
+        touchMemoryKey(key)
+        PreviewPerformanceMetrics.shared.recordCacheHit()
+        return pixelBuffer
     }
 
     func cachedPrecompositionFrame(
@@ -510,8 +559,11 @@ final class PreviewFrameCache: ObservableObject {
 
     func clearMemory() {
         memory.removeAll()
+        pixelBuffers.removeAll()
         memoryCosts.removeAll()
+        pixelBufferCosts.removeAll()
         memoryAccessOrder.removeAll()
+        PreviewPerformanceMetrics.shared.updateCacheBytes(0)
     }
 
     func updateMemoryBudget(bytes: Int) {
@@ -526,7 +578,9 @@ final class PreviewFrameCache: ObservableObject {
         while memoryCostBytes > budget, !memoryAccessOrder.isEmpty {
             let oldestKey = memoryAccessOrder.removeFirst()
             memory.removeValue(forKey: oldestKey)
+            pixelBuffers.removeValue(forKey: oldestKey)
             memoryCosts.removeValue(forKey: oldestKey)
+            pixelBufferCosts.removeValue(forKey: oldestKey)
         }
         PreviewPerformanceMetrics.shared.updateCacheBytes(memoryCostBytes)
     }
@@ -538,6 +592,8 @@ final class PreviewFrameCache: ObservableObject {
 
 
     private func cacheMemory(_ image: UIImage, forKey key: String) {
+        pixelBuffers.removeValue(forKey: key)
+        pixelBufferCosts.removeValue(forKey: key)
         let cost = imageCost(image)
         memory[key] = image
         memoryCosts[key] = cost
@@ -548,7 +604,9 @@ final class PreviewFrameCache: ObservableObject {
 
     private func removeMemoryObject(forKey key: String) {
         memory.removeValue(forKey: key)
+        pixelBuffers.removeValue(forKey: key)
         memoryCosts.removeValue(forKey: key)
+        pixelBufferCosts.removeValue(forKey: key)
         memoryAccessOrder.removeAll { $0 == key }
     }
 
