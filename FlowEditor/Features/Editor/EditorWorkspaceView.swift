@@ -2559,7 +2559,7 @@ struct EditorWorkspaceView: View {
                 isRealTimePlayback: playbackDriver.isPlaying
             )
             if let rendered, compositionPreviewPump.isCurrent(generation), !Task.isCancelled {
-                if !playbackDriver.isPlaying, !isScrubbingPreview,
+                if !isScrubbingPreview,
                    let cachedStill = frameCompositor.previewCacheImage(from: rendered) {
                     await previewCache.cachePrecompositionFrame(
                         cachedStill,
@@ -2568,7 +2568,7 @@ struct EditorWorkspaceView: View {
                         revision: revision,
                         frame: frameToLoad,
                         cacheVariant: cacheVariant,
-                        persistToDisk: true
+                        persistToDisk: !playbackDriver.isPlaying
                     )
                 }
                 if let pixelBuffer = await frameCompositor.previewPixelBuffer(from: rendered) {
