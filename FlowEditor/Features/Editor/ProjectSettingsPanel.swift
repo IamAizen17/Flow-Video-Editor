@@ -472,9 +472,9 @@ private struct NumericEntry: View {
             .padding(.horizontal, 8).padding(.vertical, 7)
             .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 7))
             .onAppear { syncText() }
-            .onChange(of: value) { _ in if !isFocused { syncText() } }
-            .onChange(of: text) { newValue in if let parsed = Double(newValue), range.contains(parsed) { value = parsed } }
-            .onChange(of: isFocused) { focused in if !focused { commit() } }
+            .onChange(of: value) { if !isFocused { syncText() } }
+            .onChange(of: text) { _, newValue in if let parsed = Double(newValue), range.contains(parsed) { value = parsed } }
+            .onChange(of: isFocused) { _, focused in if !focused { commit() } }
             .onSubmit { commit(); isFocused = false }
                 }
 
