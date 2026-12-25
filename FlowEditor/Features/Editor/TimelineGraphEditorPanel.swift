@@ -245,7 +245,7 @@ struct TimelineGraphEditorPanel: View {
                     .frame(height: 32)
                     .background(FlowTheme.elevated, in: Capsule())
             }
-            .disabled(propertyKeyframes.isEmpty)
+            .disabled(selectedProperty.isEmpty)
             .accessibilityIdentifier("editor.graphEditor.addKeyframe")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
