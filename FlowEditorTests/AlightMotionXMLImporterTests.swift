@@ -12,8 +12,8 @@ final class AlightMotionXMLImporterTests: XCTestCase {
       <shape id="video-layer" label="Footage" startTime="1000" endTime="2000" fillType="media"
              fillVideo="am:clip.mp4" inTime="500" outTime="1500">
         <transform>
-          <location value="600,300,0"/>
-          <scale value="2,1.5"/>
+          <location value="600,300,0"><kf t="0.5" v="700,350,0"/></location>
+          <scale value="2,1.5"><kf t="0.5" v="3,2"/></scale>
           <opacity value="0.75"><kf t="0.5" v="1.0"/><kf t="1.5" v="0.5"/></opacity>
           <rotation value="15"/>
         </transform>
@@ -64,6 +64,10 @@ final class AlightMotionXMLImporterTests: XCTestCase {
         XCTAssertEqual(video.transform.scaleX, 200, accuracy: 0.001)
         XCTAssertEqual(video.transform.opacity, 75, accuracy: 0.001)
         XCTAssertEqual(video.keyframes.filter { $0.property == "opacity" }.map(\.frame), [15, 45])
+        let positionKeyframe = try XCTUnwrap(video.keyframes.first(where: { $0.property == "position" }))
+        XCTAssertEqual(positionKeyframe.values, [200, -100])
+        let scaleKeyframe = try XCTUnwrap(video.keyframes.first(where: { $0.property == "scale" }))
+        XCTAssertEqual(scaleKeyframe.values, [300, 200])
         XCTAssertNotNil(video.sourceMediaID)
         XCTAssertEqual(video.clips.first?.sourceStartFrame, 15)
 
