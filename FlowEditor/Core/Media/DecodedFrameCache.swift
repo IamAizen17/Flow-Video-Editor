@@ -8,7 +8,7 @@ final class DecodedFrameCache: ObservableObject {
 
     private var frames: [Int: CVPixelBuffer] = [:]
     private var frameCosts: [Int: Int] = [:]
-    private var frameAccessOrder: [Int] = []
+    private let frameAccessOrder = PreviewLRUList<Int>()
     private var memoryBudgetBytes: Int
 
     var memoryCostBytes: Int { frameCosts.values.reduce(0, +) }
@@ -43,13 +43,12 @@ final class DecodedFrameCache: ObservableObject {
     func trimMemory(to bytes: Int) {
         let budget = max(bytes, 0)
         memoryBudgetBytes = budget
-        while memoryCostBytes > budget, !frameAccessOrder.isEmpty {
-            let oldest = frameAccessOrder.removeFirst()
+        while memoryCostBytes > budget, let oldest = frameAccessOrder.removeLeastRecent() {
             frames.removeValue(forKey: oldest)
             frameCosts.removeValue(forKey: oldest)
         }
         if let latestFrameIndex, frames[latestFrameIndex] == nil {
-            self.latestFrameIndex = frameAccessOrder.last
+            self.latestFrameIndex = frameAccessOrder.mostRecentKey
         }
         PreviewPerformanceMetrics.shared.updateDecodedFrameBytes(memoryCostBytes)
     }
@@ -63,7 +62,6 @@ final class DecodedFrameCache: ObservableObject {
     }
 
     private func touchFrame(_ frame: Int) {
-        frameAccessOrder.removeAll { $0 == frame }
-        frameAccessOrder.append(frame)
+        frameAccessOrder.touch(frame)
     }
 }
