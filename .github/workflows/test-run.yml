@@ -36,6 +36,9 @@ jobs:
           test -s FlowEditorTests/TimelineGraphEngineTests.swift
           test -s FlowEditorTests/TimelineTimeRemapRegressionTests.swift
           test -s FlowEditorTests/TimelineProjectHistoryTests.swift
+          test -s FlowEditorTests/AlightMotionXMLImporterTests.swift
+          test -s Scripts/test-alight-motion-import.sh
+          bash -n Scripts/test-alight-motion-import.sh
           test -s FlowEditorTests/EffectPackageABIv2Tests.swift
           test -s FlowEditorTests/EffectPackageRenderPlanningTests.swift
           test -s FlowEditorTests/FlowVisionEngineTests.swift
