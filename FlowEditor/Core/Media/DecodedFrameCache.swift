@@ -59,6 +59,7 @@ final class DecodedFrameCache: ObservableObject {
         frameCosts.removeAll()
         frameAccessOrder.removeAll()
         latestFrameIndex = nil
+        PreviewPerformanceMetrics.shared.updateDecodedFrameBytes(0)
     }
 
     private func touchFrame(_ frame: Int) {
