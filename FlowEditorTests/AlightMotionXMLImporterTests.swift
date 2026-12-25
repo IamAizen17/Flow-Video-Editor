@@ -14,7 +14,7 @@ final class AlightMotionXMLImporterTests: XCTestCase {
         <transform>
           <location value="600,300,0"><kf t="0.5" v="700,350,0"/></location>
           <scale value="2,1.5"><kf t="0.5" v="3,2"/></scale>
-          <opacity value="0.75"><kf t="0.5" v="1.0"/><kf t="1.5" v="0.5"/></opacity>
+          <opacity value="0.75"><kf t="0.5" v="1.0" e="cubicBezier 0.2 0.1 0.8 0.9"/><kf t="1.5" v="0.5"/></opacity>
           <rotation value="15"/>
         </transform>
         <effect id="com.alightcreative.effects.brightcont2">
@@ -84,6 +84,7 @@ final class AlightMotionXMLImporterTests: XCTestCase {
         XCTAssertEqual(nestedReference.source, .precomposition)
         XCTAssertNotNil(project.compositions.first(where: { $0.id == nestedReference.precompositionID }))
         XCTAssertEqual(result.missingMediaCount, 1)
+        XCTAssertTrue(result.warnings.contains(where: { $0.contains("linearized") }))
     }
 
     func testUnsupportedEffectsAreReportedInsteadOfSilentlyMapped() throws {
