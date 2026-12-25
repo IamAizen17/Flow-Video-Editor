@@ -600,7 +600,7 @@ final class PreviewFrameCache: ObservableObject {
             }
             return
         }
-        let isDirty: (Int) -> Bool = { frame in
+        let isDirty: @Sendable (Int) -> Bool = { frame in
             dirtyRanges.contains { $0.contains(frame) }
         }
         let oldIndexKeys = precompositionFrameIndex.keys.filter {
@@ -616,8 +616,6 @@ final class PreviewFrameCache: ObservableObject {
         let pendingWrites = oldMetadata.compactMap { diskWriteTasks[$0.key] }
         for operation in pendingWrites { await operation.completionTask.value }
 
-        var variants = Set(oldIndexKeys.map(\.cacheVariant))
-        variants.formUnion(oldMetadata.map { $0.value.cacheVariant })
         let oldVersionRoot = cacheRoot(projectID: projectID)?
             .appendingPathComponent("Precomps/\(compositionID.uuidString)/v\(fromRevision)", isDirectory: true)
         let discovered = await Task.detached(priority: .utility) {
@@ -702,7 +700,8 @@ final class PreviewFrameCache: ObservableObject {
             }
             precompositionFrameIndex.removeValue(forKey: oldIndexKey)
             precompositionFrameIndex[newIndexKey] = Array(
-                precompositionMemoryFrameIndex[newIndexKey] ?? []
+                Set((precompositionFrameIndex[newIndexKey] ?? []) +
+                    Array(precompositionMemoryFrameIndex[newIndexKey] ?? []))
             ).sorted()
             precompositionDiskFrameIndex.removeValue(forKey: oldIndexKey)
             diskIndexedPrecompositionKeys.remove(oldIndexKey)
