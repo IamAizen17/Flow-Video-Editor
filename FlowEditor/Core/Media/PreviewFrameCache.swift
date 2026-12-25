@@ -972,21 +972,23 @@ final class PreviewFrameCache: ObservableObject {
         let upper = max(frames.upperBound, lower)
         guard lower < upper else { return }
         let variant = normalizedCacheVariant(cacheVariant)
-        let staleKeys = precompositionFrameKeys.compactMap { key, metadata -> String? in
-            guard metadata.projectID == projectID,
-                  metadata.compositionID == compositionID,
-                  metadata.revision == revision,
-                  metadata.cacheVariant == variant,
-                  lower <= metadata.frame,
-                  metadata.frame < upper else { return nil }
-            return key
+        let compositionKey = PrecompositionCompositionKey(
+            projectID: projectID,
+            compositionID: compositionID
+        )
+        let staleKeys = (precompositionFrameKeysByComposition[compositionKey] ?? []).filter { key in
+            guard let metadata = precompositionFrameKeys[key] else { return true }
+            return metadata.revision == revision &&
+                metadata.cacheVariant == variant &&
+                lower <= metadata.frame &&
+                metadata.frame < upper
         }
         let pendingWrites = staleKeys.compactMap { diskWriteTasks[$0] }
         for operation in pendingWrites { operation.writeTask.cancel() }
         for operation in pendingWrites { await operation.completionTask.value }
         for key in staleKeys {
             removeMemoryObject(forKey: key)
-            precompositionFrameKeys.removeValue(forKey: key)
+            removePrecompositionMetadata(forKey: key)
         }
         let indexKey = PrecompositionIndexKey(
             projectID: projectID,
@@ -1025,23 +1027,20 @@ final class PreviewFrameCache: ObservableObject {
         compositionID: UUID,
         keeping revision: Int
     ) async {
-        let pendingWrites = precompositionFrameKeys.compactMap { key, metadata -> DiskWriteOperation? in
-            guard metadata.projectID == projectID,
-                  metadata.compositionID == compositionID,
-                  metadata.revision != revision else { return nil }
-            return diskWriteTasks[key]
+        let compositionKey = PrecompositionCompositionKey(
+            projectID: projectID,
+            compositionID: compositionID
+        )
+        let indexedKeys = precompositionFrameKeysByComposition[compositionKey] ?? []
+        let staleKeys = indexedKeys.filter {
+            precompositionFrameKeys[$0]?.revision != revision
         }
+        let pendingWrites = staleKeys.compactMap { diskWriteTasks[$0] }
         for operation in pendingWrites { operation.writeTask.cancel() }
         for operation in pendingWrites { await operation.completionTask.value }
-
-        let staleKeys = precompositionFrameKeys.compactMap { key, metadata -> String? in
-            metadata.projectID == projectID &&
-            metadata.compositionID == compositionID &&
-            metadata.revision != revision ? key : nil
-        }
         for key in staleKeys {
             removeMemoryObject(forKey: key)
-            precompositionFrameKeys.removeValue(forKey: key)
+            removePrecompositionMetadata(forKey: key)
             diskWriteTasks.removeValue(forKey: key)
         }
         precompositionFrameIndex = precompositionFrameIndex.filter {
@@ -1076,7 +1075,6 @@ final class PreviewFrameCache: ObservableObject {
         prefetchTask?.cancel()
         prefetchTask = nil
         clearMemory()
-        precompositionFrameKeys.removeAll()
         precompositionFrameIndex = precompositionFrameIndex.filter { $0.key.projectID != projectID }
         precompositionDiskFrameIndex = precompositionDiskFrameIndex.filter { $0.key.projectID != projectID }
         diskIndexedPrecompositionKeys = Set(diskIndexedPrecompositionKeys.filter { $0.projectID != projectID })
@@ -1308,6 +1306,7 @@ final class PreviewFrameCache: ObservableObject {
         mediaFrameKeys.removeAll()
         mediaFrameKeysByMedia.removeAll()
         precompositionFrameKeys.removeAll()
+        precompositionFrameKeysByComposition.removeAll()
         precompositionFrameIndex.removeAll()
         precompositionDiskFrameIndex.removeAll()
         precompositionMemoryFrameIndex.removeAll()
