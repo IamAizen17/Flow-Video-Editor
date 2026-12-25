@@ -509,6 +509,7 @@ final class TimelineFrameCompositor {
         let scale = renderScaleOverride.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? previewScale
         let width = max(Int(CGFloat(composition.width) * scale), 1)
         let height = max(Int(CGFloat(composition.height) * scale), 1)
+        let resolutionIdentity = project.previewSettings.quality == "Auto" ? "auto" : "w\(width)-h\(height)"
         let soloVariant = soloLayerID.map { "-solo-\($0.uuidString)" } ?? ""
         let hiddenVariant = hiddenLayerID.map { "-hidden-\($0.uuidString)" } ?? ""
         let proxyDescriptor = project.previewSettings.useVideoProxies
