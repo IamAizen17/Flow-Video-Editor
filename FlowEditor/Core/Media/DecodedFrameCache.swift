@@ -51,9 +51,7 @@ final class DecodedFrameCache: ObservableObject {
         if let latestFrameIndex, frames[latestFrameIndex] == nil {
             self.latestFrameIndex = frameAccessOrder.last
         }
-        PreviewPerformanceMetrics.shared.updateCacheBytes(
-            memoryCostBytes + PreviewFrameCache.sharedMemoryCostBytes
-        )
+        PreviewPerformanceMetrics.shared.updateDecodedFrameBytes(memoryCostBytes)
     }
 
     func removeAll() {
