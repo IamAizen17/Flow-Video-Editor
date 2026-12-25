@@ -281,27 +281,20 @@ actor PreviewVideoFrameDecoder {
 
             let presentationTime = CMSampleBufferGetPresentationTimeStamp(sample)
             guard presentationTime.isNumeric,
-                  let sourceIndex = Self.sourceFrameIndex(
-                    for: presentationTime,
-                    trackStartTime: session.sourceStartTime,
-                    frameDuration: session.frameDuration
-                  ) else { continue }
-            decodedFrameIndex = sourceIndex
+                  let pixelBuffer = CMSampleBufferGetImageBuffer(sample) else { continue }
             sampleResult = sample
-            if let pixelBuffer = CMSampleBufferGetImageBuffer(sample) {
-                let frameKey = "\(key)#frame-\(decodedFrameIndex)"
-                let box = PreviewDecodedFrameBox(
-                    pixelBuffer: pixelBuffer,
-                    preferredTransform: session.preferredTransform
-                )
-                decodedFrameRing.insert(
-                    box,
-                    forKey: frameKey,
-                    cost: max(CVPixelBufferGetDataSize(pixelBuffer), 1)
-                )
-            }
+            let frameKey = "\(key)#frame-\(decodedFrameIndex)"
+            let box = PreviewDecodedFrameBox(
+                pixelBuffer: pixelBuffer,
+                preferredTransform: session.preferredTransform
+            )
+            decodedFrameRing.insert(
+                box,
+                forKey: frameKey,
+                cost: max(CVPixelBufferGetDataSize(pixelBuffer), 1)
+            )
             if decodedFrameIndex >= frame { break }
-            session.nextFrame = decodedFrameIndex + 1
+            decodedFrameIndex += 1
         }
 
         guard let sample = sampleResult,
