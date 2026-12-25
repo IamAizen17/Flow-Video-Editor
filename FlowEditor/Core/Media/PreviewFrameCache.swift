@@ -1250,6 +1250,7 @@ final class PreviewFrameCache: ObservableObject {
     private func removeDiskIndexEntry(for url: URL, projectID: UUID? = nil) {
         let components = url.pathComponents
         guard let precompsIndex = components.firstIndex(of: "Precomps"),
+              precompsIndex > 0,
               components.count > precompsIndex + 4,
               let resolvedProjectID = projectID ?? UUID(uuidString: components[precompsIndex - 1]),
               let compositionID = UUID(uuidString: components[precompsIndex + 1]),
