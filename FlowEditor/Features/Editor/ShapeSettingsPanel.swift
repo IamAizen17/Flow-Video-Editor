@@ -21,6 +21,7 @@ struct ShapeSettingsPanel: View {
     @State private var trimOffset: Double
     @State private var showingTrimGraph = false
     @State private var trimKeyframes: [TimelineKeyframe]
+    @State private var trimGraphViewportState = TimelineGraphViewportState()
     @State private var selectedTab = "geometry"
     @Environment(\.dismiss) private var dismiss
 
@@ -129,12 +130,13 @@ struct ShapeSettingsPanel: View {
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showingTrimGraph) {
             TimelineGraphEditorPanel(
-                keyframes: trimKeyframes,
+                keyframes: $trimKeyframes,
                 currentFrame: currentFrame,
                 frameRate: frameRate,
                 initialProperty: "trimStart",
                 layerStartFrame: layerStartFrame,
                 viewport: $viewport,
+                curveViewportState: $trimGraphViewportState,
                 onSeekFrame: onSeekFrame,
                 onPreviewChange: { updated in trimKeyframes = updated },
                 onApply: { updated in trimKeyframes = updated }
