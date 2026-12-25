@@ -158,7 +158,7 @@ extension TimelineFrameCompositor {
         if let cached = session.renderedLayers[cacheKey] { return cached }
 
         let localFrame = frame - target.startFrame
-        guard let source = await image(
+        guard let sourceImage = await image(
             for: target,
             localFrame: localFrame,
             composition: composition,
@@ -172,7 +172,7 @@ extension TimelineFrameCompositor {
             isRealTimePlayback: isRealTimePlayback,
             textureQuality: textureQuality,
             usePreviewProxies: usePreviewProxies
-        ), let sourceImage = coreImage(from: source) else {
+        ) else {
             return nil
         }
         return try await renderLayerWithEffects(
@@ -416,7 +416,7 @@ extension TimelineFrameCompositor {
                 }
                 let maximumLocalFrame = max(layer.durationFrames - 1, 0)
                 let localFrame = min(max(compositionFrame - layer.startFrame, 0), maximumLocalFrame)
-                guard let temporalImage = await self.image(
+                guard let converted = await self.image(
                     for: layer,
                     localFrame: localFrame,
                     composition: composition,
@@ -430,7 +430,7 @@ extension TimelineFrameCompositor {
                     isRealTimePlayback: isRealTimePlayback,
                     textureQuality: textureQuality,
                     usePreviewProxies: usePreviewProxies
-                ), let converted = self.coreImage(from: temporalImage) else {
+                ) else {
                     throw EffectPackageRenderPlanningError.missingTemporalFrame(offset: compositionFrame - frame)
                 }
                 return converted
