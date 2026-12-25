@@ -14,6 +14,11 @@ final class PreviewPerformanceMetrics: ObservableObject {
     @Published private(set) var cacheBytes = 0
     @Published private(set) var previewCacheBytes = 0
     @Published private(set) var decodedFrameBytes = 0
+    @Published private(set) var decoderSessionCount = 0
+    @Published private(set) var processMemoryBytes = 0
+    @Published private(set) var evictionCount = 0
+    @Published private(set) var evictedBytes = 0
+    @Published private(set) var diskEvictionCount = 0
     @Published private(set) var producerLeadFrames = 0
     @Published private(set) var lastRenderMilliseconds = 0.0
     @Published private(set) var thermalState = ProcessInfo.processInfo.thermalState
@@ -51,6 +56,23 @@ final class PreviewPerformanceMetrics: ObservableObject {
         producerLeadFrames = max(frames, 0)
     }
 
+    func updateDecoderSessionCount(_ count: Int) {
+        decoderSessionCount = max(count, 0)
+    }
+
+    func updateProcessMemory(_ bytes: Int) {
+        processMemoryBytes = max(bytes, 0)
+    }
+
+    func recordEviction(bytes: Int, disk: Bool = false) {
+        if disk {
+            diskEvictionCount += 1
+        } else {
+            evictionCount += 1
+            evictedBytes += max(bytes, 0)
+        }
+    }
+
     func refreshThermalState() {
         guard Date().timeIntervalSince(lastThermalSample) >= 1 else { return }
         lastThermalSample = Date()
@@ -64,6 +86,9 @@ final class PreviewPerformanceMetrics: ObservableObject {
         renderedFrames = 0
         droppedFrames = 0
         producerLeadFrames = 0
+        evictionCount = 0
+        evictedBytes = 0
+        diskEvictionCount = 0
         lastRenderMilliseconds = 0
         refreshThermalState()
     }
@@ -79,7 +104,8 @@ struct PreviewCacheDebugHUD: View {
             Text("RAM \(metrics.memoryHits)  DISK \(metrics.diskHits)  MISS \(metrics.misses)")
             Text("CACHE \(ByteCountFormatter.string(fromByteCount: Int64(metrics.cacheBytes), countStyle: .memory))")
             Text("RENDER \(metrics.lastRenderMilliseconds, specifier: "%.1f") ms  DROP \(metrics.droppedFrames)")
-            Text("LEAD \(metrics.producerLeadFrames)f  THERMAL \(metrics.thermalState.rawValue)")
+            Text("LEAD \(metrics.producerLeadFrames)f  DECODERS \(metrics.decoderSessionCount)")
+            Text("RSS \(ByteCountFormatter.string(fromByteCount: Int64(metrics.processMemoryBytes), countStyle: .memory))  THERMAL \(metrics.thermalState.rawValue)")
         }
         .font(.system(size: 8, weight: .medium, design: .monospaced))
         .foregroundStyle(.white)
