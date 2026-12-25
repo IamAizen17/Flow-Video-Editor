@@ -637,7 +637,7 @@ final class PreviewFrameCache: ObservableObject {
 
     func trimMemory(to bytes: Int) {
         let budget = max(bytes, 0)
-        
+        memoryBudgetBytes = budget
         while memoryCostBytes > budget, let oldestKey = memoryAccessOrder.removeLeastRecent() {
             memory.removeValue(forKey: oldestKey)
             pixelBuffers.removeValue(forKey: oldestKey)
