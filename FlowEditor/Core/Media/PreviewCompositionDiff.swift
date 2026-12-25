@@ -1,5 +1,41 @@
 import Foundation
 
+struct PreviewLayerSnapshot: Equatable, Sendable {
+    let id: UUID
+    let revision: Int
+    let startFrame: Int
+    let endFrame: Int
+    let precompositionID: UUID?
+}
+
+struct PreviewCompositionSnapshot: Sendable {
+    let id: UUID
+    let revision: Int
+    let width: Int
+    let height: Int
+    let frameRate: Int
+    let durationFrames: Int
+    let layers: [PreviewLayerSnapshot]
+
+    init(_ composition: TimelineComposition) {
+        id = composition.id
+        revision = composition.revision
+        width = composition.width
+        height = composition.height
+        frameRate = composition.frameRate
+        durationFrames = composition.durationFrames
+        layers = composition.layers.map {
+            PreviewLayerSnapshot(
+                id: $0.id,
+                revision: $0.revision,
+                startFrame: $0.startFrame,
+                endFrame: $0.endFrame,
+                precompositionID: $0.precompositionID
+            )
+        }
+    }
+}
+
 struct PreviewCompositionRevisionChange: Sendable {
     let compositionID: UUID
     let fromRevision: Int
@@ -10,8 +46,8 @@ struct PreviewCompositionRevisionChange: Sendable {
 @MainActor
 enum PreviewCompositionDiff {
     static func revisionChanges(
-        from previous: [UUID: TimelineComposition],
-        to current: [UUID: TimelineComposition]
+        from previous: [UUID: PreviewCompositionSnapshot],
+        to current: [UUID: PreviewCompositionSnapshot]
     ) -> [PreviewCompositionRevisionChange] {
         let changedIDs = Set(current.compactMap { id, composition -> UUID? in
             guard let old = previous[id] else { return nil }
