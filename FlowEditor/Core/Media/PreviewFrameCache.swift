@@ -713,11 +713,23 @@ final class PreviewFrameCache: ObservableObject {
     }
 
     private func memoryKey(projectID: UUID, mediaID: UUID, frame: Int, renderSize: CGSize) -> String {
-        "\(projectID.uuidString)-\(mediaID.uuidString)-\(Int(renderSize.width))x\(Int(renderSize.height))-\(max(frame, 0))"
+        PreviewFrameKey(
+            projectID: projectID,
+            owner: .media(mediaID),
+            frame: frame,
+            variant: "source",
+            width: Int(renderSize.width),
+            height: Int(renderSize.height)
+        ).storageKey
     }
 
     private func precompositionKey(_ projectID: UUID, _ compositionID: UUID, _ revision: Int, _ frame: Int, variant: String = "default") -> String {
-        "\(projectID.uuidString)-precomp-\(compositionID.uuidString)-v\(revision)-\(variant)-f\(frame)"
+        PreviewFrameKey(
+            projectID: projectID,
+            owner: .composition(compositionID, revision: revision),
+            frame: frame,
+            variant: variant
+        ).storageKey
     }
 
     private func imageCost(_ image: UIImage) -> Int {
