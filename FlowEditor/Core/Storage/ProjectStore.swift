@@ -137,6 +137,53 @@ final class ProjectStore: ObservableObject {
         }
     }
 
+    func relinkMissingMedia(from urls: [URL], in project: EditorProject) async -> String? {
+        var updated = project
+        var relinked = 0
+        var failures: [String] = []
+        let mediaDirectory: URL
+        do {
+            mediaDirectory = try repository.mediaDirectory(for: project.id)
+        } catch {
+            lastError = "Unable to prepare media storage: \(error.localizedDescription)"
+            return nil
+        }
+
+        for url in urls {
+            guard let index = updated.media.firstIndex(where: {
+                $0.relativePath.isEmpty && $0.originalName.localizedCaseInsensitiveCompare(url.lastPathComponent) == .orderedSame
+            }) else {
+                failures.append("\(url.lastPathComponent): no matching missing media reference")
+                continue
+            }
+            do {
+                let imported = try await importer.importFile(from: url, to: mediaDirectory)
+                var replacement = imported
+                replacement.id = updated.media[index].id
+                replacement.originalName = updated.media[index].originalName
+                updated.media[index] = replacement
+                relinked += 1
+            } catch {
+                failures.append("\(url.lastPathComponent): \(error.localizedDescription)")
+            }
+        }
+
+        guard relinked > 0 else {
+            lastError = failures.isEmpty ? "No missing media files were selected." : failures.joined(separator: "\n")
+            return nil
+        }
+        updated.modifiedAt = Date()
+        do {
+            try await repository.save(updated)
+            updateSavedProject(updated)
+            lastError = failures.isEmpty ? nil : failures.joined(separator: "\n")
+            return "Relinked \(relinked) media file(s)." + (failures.isEmpty ? "" : " \(failures.count) file(s) were not matched or failed.")
+        } catch {
+            lastError = "Unable to save relinked media: \(error.localizedDescription)"
+            return nil
+        }
+    }
+
     func importAlightMotionXML(data: Data, fileName: String) async -> String? {
         lastError = nil
         do {
