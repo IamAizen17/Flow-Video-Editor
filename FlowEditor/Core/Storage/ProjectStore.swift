@@ -194,9 +194,7 @@ final class ProjectStore: ObservableObject {
             project.name = availableName(for: project.name)
             project.createdAt = Date()
             project.modifiedAt = project.createdAt
-            try await Task.detached(priority: .utility) {
-                try ProjectRepository().save(project)
-            }.value
+            try repository.save(project)
             projects.insert(project, at: 0)
             lastError = nil
             var details = "\(project.media.count) media reference(s) need relinking."
@@ -204,7 +202,7 @@ final class ProjectStore: ObservableObject {
                 details += " \(result.unsupportedEffectCount) unsupported effect(s) were skipped."
             }
             if !result.warnings.isEmpty {
-                details += " Review the import report for \(result.warnings.count) warning(s)."
+                details += " Warnings: " + result.warnings.prefix(3).joined(separator: " ")
             }
             return "Alight Motion project imported as an editable Flow project. " + details
         } catch {
