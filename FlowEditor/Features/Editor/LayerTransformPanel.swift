@@ -42,7 +42,7 @@ struct LayerTransformPanel: View {
     @State private var skewLinked = false
     @State private var showingGraphEditor = false
     @State private var graphViewportState = TimelineGraphViewportState()
-        @State private var useRotationDial = false
+    @State private var useRotationDial = false
     @State private var lastMoveTapTime: TimeInterval?
     @State private var moveTapStartedInAnchor = false
     @State private var didCommit = false
