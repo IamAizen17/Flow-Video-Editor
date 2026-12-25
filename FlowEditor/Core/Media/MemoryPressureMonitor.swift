@@ -215,6 +215,7 @@ final class MemoryPressureMonitor: ObservableObject {
         guard result == KERN_SUCCESS else { return }
         let resident = Int(info.resident_size)
         appResidentMemoryBytes = resident
+        PreviewPerformanceMetrics.shared.updateProcessMemory(resident)
         sessionPeakMemoryBytes = max(sessionPeakMemoryBytes, resident)
         if isPreparingForExport { exportPeakMemoryBytes = max(exportPeakMemoryBytes, resident) }
     }
