@@ -108,8 +108,10 @@ final class PreviewFrameCache: ObservableObject {
         let key = memoryKey(projectID: projectID, mediaID: mediaID, frame: sourceFrame, renderSize: size)
         if let image = memory[key] {
             touchMemoryKey(key)
+            PreviewPerformanceMetrics.shared.recordCacheHit()
             return image
         }
+        PreviewPerformanceMetrics.shared.recordCacheMiss()
         guard isDiskCacheEnabled, let url = frameURL(projectID: projectID, mediaID: mediaID, frame: sourceFrame, renderSize: size) else { return nil }
         let image = await Self.decodeImage(at: url, priority: .userInitiated)
         guard let image else { return nil }
@@ -145,7 +147,12 @@ final class PreviewFrameCache: ObservableObject {
         let size = normalizedRenderSize(renderSize)
         let key = memoryKey(projectID: projectID, mediaID: mediaID, frame: sourceFrame, renderSize: size)
         let image = memory[key]
-        if image != nil { touchMemoryKey(key) }
+        if image != nil {
+            touchMemoryKey(key)
+            PreviewPerformanceMetrics.shared.recordCacheHit()
+        } else {
+            PreviewPerformanceMetrics.shared.recordCacheMiss()
+        }
         return image
     }
 
@@ -223,7 +230,12 @@ final class PreviewFrameCache: ObservableObject {
     ) -> UIImage? {
         let key = precompositionKey(projectID, compositionID, revision, frame, variant: normalizedCacheVariant(cacheVariant))
         let image = memory[key]
-        if image != nil { touchMemoryKey(key) }
+        if image != nil {
+            touchMemoryKey(key)
+            PreviewPerformanceMetrics.shared.recordCacheHit()
+        } else {
+            PreviewPerformanceMetrics.shared.recordCacheMiss()
+        }
         return image
     }
 
@@ -245,13 +257,16 @@ final class PreviewFrameCache: ObservableObject {
         let key = precompositionKey(projectID, compositionID, revision, normalizedFrame, variant: variant)
         if let image = memory[key] {
             touchMemoryKey(key)
+            PreviewPerformanceMetrics.shared.recordCacheHit()
             return image
         }
+        PreviewPerformanceMetrics.shared.recordCacheMiss()
         guard isDiskCacheEnabled,
               let directory = precompositionDirectory(projectID: projectID, compositionID: compositionID, revision: revision, cacheVariant: variant) else { return nil }
         let url = directory.appendingPathComponent("\(normalizedFrame).jpg")
         let image = await Self.decodeImage(at: url, priority: .userInitiated)
         guard let image else { return nil }
+        PreviewPerformanceMetrics.shared.recordCacheHit(disk: true)
         cacheMemory(image, forKey: key)
         precompositionFrameKeys[key] = (projectID, compositionID, revision, normalizedFrame, variant)
         indexPrecompositionFrame(projectID: projectID, compositionID: compositionID, revision: revision, frame: normalizedFrame, cacheVariant: variant)
@@ -513,6 +528,7 @@ final class PreviewFrameCache: ObservableObject {
             memory.removeValue(forKey: oldestKey)
             memoryCosts.removeValue(forKey: oldestKey)
         }
+        PreviewPerformanceMetrics.shared.updateCacheBytes(memoryCostBytes)
     }
 
     private func touchMemoryKey(_ key: String) {
@@ -527,6 +543,7 @@ final class PreviewFrameCache: ObservableObject {
         memoryCosts[key] = cost
         touchMemoryKey(key)
         trimMemory(to: memoryBudgetBytes)
+        PreviewPerformanceMetrics.shared.updateCacheBytes(memoryCostBytes)
     }
 
     private func removeMemoryObject(forKey key: String) {
