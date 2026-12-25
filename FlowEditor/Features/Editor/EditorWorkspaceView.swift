@@ -2513,73 +2513,95 @@ struct EditorWorkspaceView: View {
             hiddenLayerID: hidden
         )
         var result: (frame: Int, pixelBuffer: CVPixelBuffer)?
-        let exactCachedFrame: UIImage?
-        if playbackDriver.isPlaying {
-            exactCachedFrame = previewCache.cachedPrecompositionFrame(
-                projectID: projectID,
-                compositionID: compositionID,
-                revision: revision,
-                frame: frameToLoad,
-                cacheVariant: cacheVariant
-            )
+        if let cachedBuffer = previewCache.cachedPrecompositionPixelBuffer(
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: revision,
+            frame: frameToLoad,
+            cacheVariant: cacheVariant
+        ) {
+            result = (frameToLoad, cachedBuffer)
         } else {
-            exactCachedFrame = await previewCache.precompositionFrame(
-                projectID: projectID,
-                compositionID: compositionID,
-                revision: revision,
-                frame: frameToLoad,
-                cacheVariant: cacheVariant
-            )
-        }
-        if let exact = exactCachedFrame,
-           let cachedImage = CIImage(image: exact) ?? exact.cgImage.map({ CIImage(cgImage: $0) }),
-           let cachedPixelBuffer = await frameCompositor.previewPixelBuffer(from: cachedImage) {
-            result = (frameToLoad, cachedPixelBuffer.pixelBuffer)
-        } else {
-            // Foreground requests are independently scheduled. Do not cancel the
-            // sequential look-ahead task on every playback tick or it can never fill
-            // more than the first frame of its cache window.
-            let renderScale = frameCompositor.previewRenderScale(
-                for: snapshot,
-                project: projectSnapshot,
-                soloLayerID: solo,
-                hiddenLayerID: hidden
-            )
-            let renderStartedAt = ProcessInfo.processInfo.systemUptime
-            let rendered = await frameCompositor.renderPreviewCIImage(
-                composition: snapshot,
-                project: projectSnapshot,
-                repository: repository,
-                cache: previewCache,
-                frame: frameToLoad,
-                depth: 0,
-                outputSize: CGSize(
-                    width: CGFloat(snapshot.width) * renderScale,
-                    height: CGFloat(snapshot.height) * renderScale
-                ),
-                renderScaleOverride: renderScale,
-                soloLayerID: solo,
-                hiddenLayerID: hidden,
-                isRealTimePlayback: playbackDriver.isPlaying
-            )
-            PreviewPerformanceMetrics.shared.recordRenderedFrame(
-                duration: ProcessInfo.processInfo.systemUptime - renderStartedAt
-            )
-            if let rendered, compositionPreviewPump.isCurrent(generation), !Task.isCancelled {
-                if !isScrubbingPreview,
-                   let cachedStill = frameCompositor.previewCacheImage(from: rendered) {
-                    await previewCache.cachePrecompositionFrame(
-                        cachedStill,
+            let exactCachedFrame: UIImage?
+            if playbackDriver.isPlaying {
+                exactCachedFrame = previewCache.cachedPrecompositionFrame(
+                    projectID: projectID,
+                    compositionID: compositionID,
+                    revision: revision,
+                    frame: frameToLoad,
+                    cacheVariant: cacheVariant
+                )
+            } else {
+                exactCachedFrame = await previewCache.precompositionFrame(
+                    projectID: projectID,
+                    compositionID: compositionID,
+                    revision: revision,
+                    frame: frameToLoad,
+                    cacheVariant: cacheVariant
+                )
+            }
+            if let exact = exactCachedFrame,
+               let cachedImage = CIImage(image: exact) ?? exact.cgImage.map({ CIImage(cgImage: $0) }),
+               let cachedPixelBuffer = await frameCompositor.previewPixelBuffer(from: cachedImage) {
+                result = (frameToLoad, cachedPixelBuffer.pixelBuffer)
+                previewCache.cachePrecompositionPixelBuffer(
+                    cachedPixelBuffer.pixelBuffer,
+                    projectID: projectID,
+                    compositionID: compositionID,
+                    revision: revision,
+                    frame: frameToLoad,
+                    cacheVariant: cacheVariant
+                )
+            } else {
+                let renderScale = frameCompositor.previewRenderScale(
+                    for: snapshot,
+                    project: projectSnapshot,
+                    soloLayerID: solo,
+                    hiddenLayerID: hidden
+                )
+                let renderStartedAt = ProcessInfo.processInfo.systemUptime
+                let rendered = await frameCompositor.renderPreviewCIImage(
+                    composition: snapshot,
+                    project: projectSnapshot,
+                    repository: repository,
+                    cache: previewCache,
+                    frame: frameToLoad,
+                    depth: 0,
+                    outputSize: CGSize(
+                        width: CGFloat(snapshot.width) * renderScale,
+                        height: CGFloat(snapshot.height) * renderScale
+                    ),
+                    renderScaleOverride: renderScale,
+                    soloLayerID: solo,
+                    hiddenLayerID: hidden,
+                    isRealTimePlayback: playbackDriver.isPlaying
+                )
+                PreviewPerformanceMetrics.shared.recordRenderedFrame(
+                    duration: ProcessInfo.processInfo.systemUptime - renderStartedAt
+                )
+                if let rendered, compositionPreviewPump.isCurrent(generation), !Task.isCancelled,
+                   let pixelBuffer = await frameCompositor.previewPixelBuffer(from: rendered) {
+                    result = (frameToLoad, pixelBuffer.pixelBuffer)
+                    if !playbackDriver.isPlaying, !isScrubbingPreview,
+                       let cachedStill = frameCompositor.previewCacheImage(from: rendered) {
+                        await previewCache.cachePrecompositionFrame(
+                            cachedStill,
+                            projectID: projectID,
+                            compositionID: compositionID,
+                            revision: revision,
+                            frame: frameToLoad,
+                            cacheVariant: cacheVariant,
+                            persistToDisk: true
+                        )
+                    }
+                    previewCache.cachePrecompositionPixelBuffer(
+                        pixelBuffer.pixelBuffer,
                         projectID: projectID,
                         compositionID: compositionID,
                         revision: revision,
                         frame: frameToLoad,
-                        cacheVariant: cacheVariant,
-                        persistToDisk: !playbackDriver.isPlaying
+                        cacheVariant: cacheVariant
                     )
-                }
-                if let pixelBuffer = await frameCompositor.previewPixelBuffer(from: rendered) {
-                    result = (frameToLoad, pixelBuffer.pixelBuffer)
                 }
             }
         }
