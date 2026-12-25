@@ -72,3 +72,4 @@ jobs:
           gh api --method POST "/repos/${REPOSITORY}/actions/workflows/manual-ipa.yml/dispatches" -f ref=main -f 'inputs[configuration]=Release'
           echo "Dispatched one complete FlowEditor unit/UI test run and one current Release IPA build for main."
           echo "Validation target commit: ${GITHUB_SHA}"
+          echo "The Release archive uses the same main ref as the full simulator suite."
