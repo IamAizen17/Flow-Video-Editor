@@ -398,6 +398,14 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - The implementation pass is complete. The post-implementation test and simulator verification pass is now authorized; no P3 completion claim is made until it passes.
 
 ## Execution log
+### 2026-12-25 - Graph Editor outgoing handle interaction correction
+
+- Raised Bézier handles above the curve stroke and expanded each touch target to 44 points while retaining the compact visible handle.
+- Replaced the named-coordinate drag read with a stable local drag origin plus translation, preventing the outgoing handle from being mapped through a mismatched coordinate space as it moves.
+- Exposed editable controls for Linear, Ease In, Ease Out and Ease In-Out presets using their standard cubic control points; the first manual edit converts that segment to custom Bézier metadata. Non-cubic advanced presets remain engine-defined.
+- Added accessibility identifiers for both handles and a UI regression that drags the outgoing handle and asserts that its position changes.
+- Simulator test execution and visual verification are pending; P3 remains open until those checks pass.
+
 
 ### 2026-12-24 - New plan established
 
