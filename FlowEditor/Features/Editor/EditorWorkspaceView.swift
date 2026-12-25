@@ -4149,6 +4149,16 @@ struct EditorWorkspaceView: View {
                         )
                         try? await Task.sleep(nanoseconds: 20_000_000)
                     }
+                    guard !Task.isCancelled,
+                          compositionPrefetchGeneration == prefetchGeneration,
+                          previewIdleCacheFiller.canFill(
+                            isPlaying: playbackDriver.isPlaying,
+                            isExporting: exportService.isExporting,
+                            sceneIsActive: scenePhase == .active,
+                            thermalState: ProcessInfo.processInfo.thermalState,
+                            isLowPowerModeEnabled: ProcessInfo.processInfo.isLowPowerModeEnabled
+                          ) else { break }
+                    await previewCache.waitForPendingWrites()
                 } else {
                     let frameCount = composition.id == active.id
                         ? 1
