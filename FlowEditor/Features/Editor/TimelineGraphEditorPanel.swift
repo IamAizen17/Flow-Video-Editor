@@ -313,7 +313,7 @@ struct TimelineGraphEditorPanel: View {
                         .stroke(FlowTheme.accent, style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round))
                     endpoint(p0, label: "0")
                     endpoint(p3, label: "1")
-                    if selectedPreset == .custom {
+                    if canEditHandles(segment) {
                         handle(p1, label: "OUT") { location in
                             updateHandle(.outgoing, location: location, in: plot)
                         }
@@ -465,7 +465,40 @@ struct TimelineGraphEditorPanel: View {
         var path = Path()
         let start = plotPoint(x: 0, y: 0, in: rect)
         let end = plotPoint(x: 1, y: 1, in: rect)
-        if selectedPreset == .custom {
+        if let preset = segment.start.easingPreset, preset != .custom {
+            for index in 0...96 {
+                let t = Double(index) / 96
+                let value = TimelineGraphEngine.easingValue(preset, progress: t)
+                let y = allowOvershoot ? value : min(max(value, 0), 1)
+                let point = plotPoint(x: t, y: y, in: rect)
+                if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+            }
+        } else if segment.start.legacyInterpolation != nil || segment.start.isHold {
+            for index in 0...96 {
+                let t = Double(index) / 96
+                let frame = Double(segment.start.frame) + Double(segment.end.frame - segment.start.frame) * t
+                let progress: Double
+                if isSpatialSegment(segment) {
+                    progress = TimelineGraphEngine.spatialProgress(from: segment.start, to: segment.end, at: frame)
+                } else {
+                    let values = TimelineGraphEngine.evaluate(
+                        keyframes: keyframes,
+                        property: selectedProperty,
+                        at: frame,
+                        fallback: segment.start.values
+                    )
+                    let startValue = segment.start.values.indices.contains(selectedDimension) ? segment.start.values[selectedDimension] : 0
+                    let endValue = segment.end.values.indices.contains(selectedDimension) ? segment.end.values[selectedDimension] : startValue
+                    let currentValue = values.indices.contains(selectedDimension) ? values[selectedDimension] : startValue
+                    progress = abs(endValue - startValue) > 0.0000001
+                        ? (currentValue - startValue) / (endValue - startValue)
+                        : t
+                }
+                let y = allowOvershoot ? progress : min(max(progress, 0), 1)
+                let point = plotPoint(x: t, y: y, in: rect)
+                if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+            }
+        } else {
             let controls = controlPoints(for: segment)
             path.move(to: start)
             path.addCurve(
@@ -473,14 +506,6 @@ struct TimelineGraphEditorPanel: View {
                 control1: plotPoint(x: controls.x1, y: controls.y1, in: rect),
                 control2: plotPoint(x: controls.x2, y: controls.y2, in: rect)
             )
-        } else {
-            for index in 0...96 {
-                let t = Double(index) / 96
-                let value = TimelineGraphEngine.easingValue(selectedPreset, progress: t)
-                let y = allowOvershoot ? value : min(max(value, 0), 1)
-                let point = plotPoint(x: t, y: y, in: rect)
-                if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
-            }
         }
         return path
     }
@@ -553,6 +578,12 @@ struct TimelineGraphEditorPanel: View {
     private func isSpatialSegment(_ segment: CurveSegment) -> Bool {
         TimelineGraphEngine.isSpatialProperty(segment.start.property)
             && TimelineGraphEngine.usesSpatialPath(from: segment.start, to: segment.end)
+    }
+
+    private func canEditHandles(_ segment: CurveSegment) -> Bool {
+        guard segment.start.easingPreset == nil || segment.start.easingPreset == .custom else { return false }
+        guard !segment.start.isHold, segment.start.interpolation != .hold else { return false }
+        return !isSpatialSegment(segment) || segment.start.legacyInterpolation == nil
     }
 
     private func controlPoints(for segment: CurveSegment) -> (x1: Double, y1: Double, x2: Double, y2: Double) {
