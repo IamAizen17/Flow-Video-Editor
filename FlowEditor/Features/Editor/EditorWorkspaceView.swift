@@ -3830,7 +3830,6 @@ struct EditorWorkspaceView: View {
         commitExplicitTimelineTransaction(from: historySnapshot)
         store.save(project)
         let newRevision = project.compositions.first(where: { $0.id == compositionID })?.revision ?? 0
-        previewCache.invalidatePrecomposition(projectID: project.id, compositionID: compositionID, keeping: newRevision)
         let parentID = activeCompositionID ?? project.rootCompositionID
         selectedAssetIDs = Set(project.compositions.first(where: { $0.id == parentID })?.layers.filter { $0.precompositionID == compositionID }.map(\.id) ?? [])
         selectedAssetID = primarySelectedAssetID
@@ -4066,7 +4065,7 @@ struct EditorWorkspaceView: View {
                 if Task.isCancelled { break }
                 let composition = target.0
                 let startFrame = min(max(target.1, 0), max(composition.durationFrames - 1, 0))
-                previewCache.invalidatePrecomposition(projectID: projectID, compositionID: composition.id, keeping: composition.revision)
+                await previewCache.invalidatePrecomposition(projectID: projectID, compositionID: composition.id, keeping: composition.revision)
                 if composition.id == active.id && playbackDriver.isPlaying {
                     let maximumCount = min(
                         max(composition.frameRate / 2, 12),
