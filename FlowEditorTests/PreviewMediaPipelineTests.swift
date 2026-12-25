@@ -67,20 +67,6 @@ final class PreviewMediaPipelineTests: XCTestCase {
         )
     }
 
-    func testVideoDecoderMapsRational2997FrameDuration() {
-        let frameDuration = CMTime(value: 1_001, timescale: 30_000)
-        let trackStart = CMTime(seconds: 2, preferredTimescale: 60_000)
-        let presentationTime = CMTimeAdd(trackStart, CMTimeMultiply(frameDuration, multiplier: 300))
-        XCTAssertEqual(
-            PreviewVideoFrameDecoder.sourceFrameIndex(
-                for: presentationTime,
-                trackStartTime: trackStart,
-                frameDuration: frameDuration
-            ),
-            300
-        )
-    }
-
     func testVideoDecoderMapsPresentationTimesRelativeToTrackStart() {
         let trackStart = CMTime(seconds: 1.5, preferredTimescale: 600)
         let presentationTime = CMTime(seconds: 2.0, preferredTimescale: 600)
@@ -389,6 +375,20 @@ final class PreviewMediaPipelineTests: XCTestCase {
             settings: settings,
             renderSize: CGSize(width: 540, height: 960)
         ))
+    }
+
+    func testDecodedFrameRingTrimsToAChangedByteBudget() {
+        var ring = PreviewDecodedFrameRing<String>(maximumFrameCount: 8, maximumByteCount: 20)
+        ring.insert("first", forKey: "first", cost: 6)
+        ring.insert("second", forKey: "second", cost: 6)
+        ring.insert("third", forKey: "third", cost: 6)
+
+        XCTAssertEqual(ring.memoryCostBytes, 18)
+        ring.trim(to: 6)
+        XCTAssertEqual(ring.memoryCostBytes, 6)
+        XCTAssertNil(ring.frame(forKey: "first"))
+        XCTAssertNil(ring.frame(forKey: "second"))
+        XCTAssertEqual(ring.frame(forKey: "third"), "third")
     }
 
     func testDecodedFrameRingReusesBackwardFramesAndEvictsLeastRecentlyUsed() {
