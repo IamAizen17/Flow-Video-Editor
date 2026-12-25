@@ -67,6 +67,20 @@ final class PreviewMediaPipelineTests: XCTestCase {
         )
     }
 
+    func testVideoDecoderMapsRational2997FrameDuration() {
+        let frameDuration = CMTime(value: 1_001, timescale: 30_000)
+        let trackStart = CMTime(seconds: 2, preferredTimescale: 60_000)
+        let presentationTime = CMTimeAdd(trackStart, CMTimeMultiply(frameDuration, multiplier: 300))
+        XCTAssertEqual(
+            PreviewVideoFrameDecoder.sourceFrameIndex(
+                for: presentationTime,
+                trackStartTime: trackStart,
+                frameDuration: frameDuration
+            ),
+            300
+        )
+    }
+
     func testVideoDecoderMapsPresentationTimesRelativeToTrackStart() {
         let trackStart = CMTime(seconds: 1.5, preferredTimescale: 600)
         let presentationTime = CMTime(seconds: 2.0, preferredTimescale: 600)
