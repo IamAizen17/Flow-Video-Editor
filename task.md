@@ -190,7 +190,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 # P3 - Easing Curve Editor
 
-> **P3 implementation status:** The previous 2,034-line multi-mode Graph Editor was replaced with a dedicated Easing Curve editor. Easing Curve is the only graph surface in this phase; value and speed graphs are intentionally excluded. The new editor is hosted inside the existing Move & Transform panel rather than presented as a full-screen sheet, so it inherits the same workspace footprint. It binds directly to the layer's canonical keyframe array and edits the selected property segment, supports scalar/vector dimensions and shared spatial-path progress, constrained Bézier handles, engine-defined easing presets, curve clipboard operations, segment navigation, overshoot-aware handle bounds, arbitrated pan/pinch/fit controls, and preview/history callbacks. Implementation is complete and targeted unit/UI regression coverage has been added; execution and simulator verification are pending. Elastic Steps is not exposed because the current engine has no Elastic Steps evaluator.
+> **P3 implementation status:** The previous 2,034-line multi-mode Graph Editor was replaced with a dedicated Easing Curve editor. Easing Curve is the only graph surface in this phase; value and speed graphs are intentionally excluded. The editor is hosted inside the existing Move & Transform panel for the transform-rail entry point; the standalone workspace entry point uses the same panel dimensions. Neither entry point is full-screen. It binds directly to the layer's canonical keyframe array and edits the selected property segment, supports scalar/vector dimensions and shared spatial-path progress, constrained Bézier handles, engine-defined easing presets, curve clipboard operations, segment navigation, overshoot-aware handle bounds, arbitrated pan/pinch/fit controls, and preview/history callbacks. Implementation is complete and targeted unit/UI regression coverage has been added; execution and simulator verification are pending. Elastic Steps is not exposed because the current engine has no Elastic Steps evaluator.
 
 - [~] **FLOW-P3-001** Replace the legacy graph surface with a dedicated Easing Curve editor tied to the selected property channel.
 - [~] **FLOW-P3-002** Make Easing Curve the only graph mode in this phase; value and speed graphs are intentionally deferred.
@@ -200,7 +200,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - [~] **FLOW-P3-006** Implement overshoot-aware curve bounds and constrain custom handles unless overshoot is enabled; preserve the engine's defined preset output.
 - [~] **FLOW-P3-007** Implement segment-level copy, paste, and paste-to-all while preserving outgoing and incoming tangent data.
 - [~] **FLOW-P3-008** Implement curve pan, pinch zoom, fit/reset, segment navigation, and isolated handle dragging.
-- [~] **FLOW-P3-009** Preserve property/segment selection and viewport state while switching between Move & Transform and Easing Curve within the same panel.
+- [~] **FLOW-P3-009** Preserve property/segment selection and shared curve viewport state while entering/leaving either Easing Curve entry point.
 - [~] **FLOW-P3-010** Add deterministic curve evaluation, serialization, gesture arbitration, and UI interaction tests; execution and simulator verification are pending.
 
 ### P3 completion gate
