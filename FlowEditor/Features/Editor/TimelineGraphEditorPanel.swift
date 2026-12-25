@@ -159,6 +159,7 @@ struct TimelineGraphEditorPanel: View {
             selectedSegmentID = segments.first?.id
             curveZoom = 1
             curvePan = 0
+            curvePanY = 0
             publishSelection()
         }
         .onChange(of: selectedSegmentID) { _ in publishSelection() }
@@ -404,8 +405,8 @@ struct TimelineGraphEditorPanel: View {
         HStack(spacing: 8) {
             Button {
                 if let segment = selectedSegment {
-                copiedCurve = (start: segment.start, end: segment.end)
-            }
+                    copiedCurve = (start: segment.start, end: segment.end)
+                }
             } label: {
                 Label("Copy", systemImage: "doc.on.doc")
                     .font(.system(size: 10, weight: .semibold))
@@ -772,7 +773,7 @@ struct TimelineGraphEditorPanel: View {
         guard !selectedProperty.isEmpty else { return }
         let fallback = propertyKeyframes.first?.values ?? [0]
         let targetFrame = propertyKeyframes.count == 1 && propertyKeyframes.first?.frame == currentLocalFrame
-            ? currentLocalFrame + 1
+            ? (currentLocalFrame == Int.max ? Int.max : currentLocalFrame + 1)
             : currentLocalFrame
         onHistoryTransactionChanged(true)
         keyframes = TimelineGraphEngine.addKeyframe(
