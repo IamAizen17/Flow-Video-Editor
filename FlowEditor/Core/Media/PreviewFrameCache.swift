@@ -1184,6 +1184,7 @@ final class PreviewFrameCache: ObservableObject {
         removePrecompositionMemoryIndex(forKey: key)
         memory.removeValue(forKey: key)
         pixelBuffers.removeValue(forKey: key)
+        pixelBufferTransforms.removeValue(forKey: key)
         memoryCosts.removeValue(forKey: key)
         pixelBufferCosts.removeValue(forKey: key)
         memoryAccessOrder.remove(key)
