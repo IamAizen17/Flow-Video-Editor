@@ -111,7 +111,7 @@ actor PreviewVideoFrameDecoder {
     private let maximumDecodedFrameBytes: Int
     private var decodedFrameRing: PreviewDecodedFrameRing<PreviewDecodedFrameBox>
     private(set) var decodedFrameCacheHitCount = 0
-    private let context = CIContext(options: [.cacheIntermediates: false])
+    private let context = TimelineFrameCompositor.previewPixelBufferContext
 
     init() {
         let lowMemoryDevice = ProcessInfo.processInfo.physicalMemory <= 4 * 1_024 * 1_024 * 1_024
