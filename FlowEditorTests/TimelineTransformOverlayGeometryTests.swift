@@ -124,4 +124,16 @@ final class TimelineTransformOverlayGeometryTests: XCTestCase {
         XCTAssertEqual(point.x, 0.5, accuracy: 0.0001)
         XCTAssertEqual(point.y, 0.5, accuracy: 0.0001)
     }
+
+    func testTransformedCornersRemainFiniteForInvalidSourceAndCompositionDimensions() {
+        let corners = TimelineTransformOverlayGeometry.transformedCorners(
+            for: .identity,
+            sourceSize: CGSize(width: .nan, height: 0),
+            compositionSize: .zero
+        )
+
+        XCTAssertEqual(corners.count, 4)
+        XCTAssertTrue(corners.allSatisfy { $0.x.isFinite && $0.y.isFinite })
+    }
+
 }
