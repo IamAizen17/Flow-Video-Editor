@@ -77,21 +77,20 @@ jobs:
           require "yaml"
           require "open3"
           Dir[".github/workflows/*.yml"].each do |workflow_path|
-            YAML.load_file(workflow_path)
+            workflow = YAML.load_file(workflow_path)
             puts "YAML valid: #{workflow_path}"
-          end
-          path = ".github/workflows/test-run.yml"
-          workflow = YAML.load_file(path)
-          workflow.fetch("jobs").each do |job_name, job|
-            Array(job["steps"]).each_with_index do |step, index|
-              next unless step["run"]
-              _, stderr, status = Open3.capture3("bash", "-n", stdin_data: step["run"])
-              unless status.success?
-                warn "#{path}: #{job_name} step #{index}: #{stderr}"
-                exit 1
+            workflow.fetch("jobs", {}).each do |job_name, job|
+              Array(job["steps"]).each_with_index do |step, index|
+                next unless step["run"]
+                _, stderr, status = Open3.capture3("bash", "-n", stdin_data: step["run"])
+                unless status.success?
+                  warn "#{workflow_path}: #{job_name} step #{index}: #{stderr}"
+                  exit 1
+                end
               end
             end
           end
+          workflow = YAML.load_file(".github/workflows/test-run.yml")
           build_step = workflow.fetch("jobs").fetch("ios-simulator").fetch("steps").find { |step| step["name"] == "Build and test" }
           abort "simulator build step is missing" unless build_step
           abort "simulator IDs must be extracted from UUID tokens" unless build_step.fetch("run").include?("length(candidate) == 36")
