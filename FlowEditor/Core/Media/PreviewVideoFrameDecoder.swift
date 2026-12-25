@@ -4,6 +4,11 @@ import CoreVideo
 import Foundation
 import UIKit
 
+struct PreviewDecodedFrame: @unchecked Sendable {
+    let pixelBuffer: CVPixelBuffer
+    let preferredTransform: CGAffineTransform
+}
+
 private final class PreviewDecodedFrameBox: NSObject {
     let pixelBuffer: CVPixelBuffer
     let preferredTransform: CGAffineTransform
@@ -174,18 +179,41 @@ actor PreviewVideoFrameDecoder {
     }
 
     func image(at url: URL, frame: Int, frameRate: Int, maximumSize: CGSize) async -> UIImage? {
+        if let decoded = await decodedFrame(at: url, frame: frame, frameRate: frameRate, maximumSize: maximumSize) {
+            let box = PreviewDecodedFrameBox(
+                pixelBuffer: decoded.pixelBuffer,
+                preferredTransform: decoded.preferredTransform
+            )
+            return image(from: box, maximumSize: maximumSize)
+        }
+        return await imageUsingGenerator(
+            url: url,
+            key: decoderKey(url: url, frameRate: frameRate, maximumSize: maximumSize),
+            frame: frame,
+            frameRate: frameRate,
+            maximumSize: maximumSize
+        )
+    }
+
+    func decodedFrame(
+        at url: URL,
+        frame: Int,
+        frameRate: Int,
+        maximumSize: CGSize
+    ) async -> PreviewDecodedFrame? {
         guard frame >= 0, frameRate > 0,
               maximumSize.width.isFinite, maximumSize.height.isFinite,
               maximumSize.width > 0, maximumSize.height > 0 else { return nil }
 
-        let width = max(Int(maximumSize.width.rounded(.up)), 1)
-        let height = max(Int(maximumSize.height.rounded(.up)), 1)
-        let key = "\(url.standardizedFileURL.path)#\(frameRate)#\(width)x\(height)"
+        let key = decoderKey(url: url, frameRate: frameRate, maximumSize: maximumSize)
         let cachedFrameKey = "\(key)#frame-\(frame)"
         defer { publishDecoderMetrics() }
-        if let cached = decodedFrameRing.frame(forKey: cachedFrameKey as String) {
+        if let cached = decodedFrameRing.frame(forKey: cachedFrameKey) {
             decodedFrameCacheHitCount += 1
-            return image(from: cached, maximumSize: maximumSize)
+            return PreviewDecodedFrame(
+                pixelBuffer: cached.pixelBuffer,
+                preferredTransform: cached.preferredTransform
+            )
         }
 
         let sourceKey = url.standardizedFileURL.path
@@ -196,25 +224,12 @@ actor PreviewVideoFrameDecoder {
             releaseSourcePermit(sourceKey)
         }
         guard !Task.isCancelled else { return nil }
-        if let cached = decodedFrameRing.frame(forKey: cachedFrameKey as String) {
+        if let cached = decodedFrameRing.frame(forKey: cachedFrameKey) {
             decodedFrameCacheHitCount += 1
-            return image(from: cached, maximumSize: maximumSize)
-        }
-
-        if let generator = transformedGenerators[key] {
-            generator.maximumSize = maximumSize
-            let sourceStart = sourceStartTimes[key] ?? .zero
-            let duration = frameDurations[key] ?? CMTime(value: 1, timescale: Int32(frameRate))
-            let requestedTime = CMTimeAdd(sourceStart, CMTimeMultiply(duration, multiplier: Int32(min(frame, Int(Int32.max)))))
-            guard !Task.isCancelled, let generated = try? await withTaskCancellationHandler(
-                operation: { try await generator.image(at: requestedTime) },
-                onCancel: { generator.cancelAllCGImageGeneration() }
-            ) else {
-                return nil
-            }
-            touchTransformedGenerator(key)
-            let image = UIImage(cgImage: generated.image)
-            return image
+            return PreviewDecodedFrame(
+                pixelBuffer: cached.pixelBuffer,
+                preferredTransform: cached.preferredTransform
+            )
         }
 
         var session = sessions[key]
@@ -226,7 +241,12 @@ actor PreviewVideoFrameDecoder {
             session?.reader.cancelReading()
             sessions.removeValue(forKey: key)
             accessOrder.removeAll { $0 == key }
-            session = try? await makeSession(url: url, frame: frame, frameRate: frameRate, maximumSize: maximumSize)
+            session = try? await makeSession(
+                url: url,
+                frame: frame,
+                frameRate: frameRate,
+                maximumSize: maximumSize
+            )
             if let session {
                 sourceStartTimes[key] = session.sourceStartTime
                 frameDurations[key] = session.frameDuration
@@ -242,53 +262,88 @@ actor PreviewVideoFrameDecoder {
                 touch(key)
             }
         }
-        guard let session else {
-            return await imageUsingGenerator(url: url, key: key, frame: frame, frameRate: frameRate, maximumSize: maximumSize)
-        }
+        guard let session else { return nil }
+
         var sampleResult: CMSampleBuffer?
-        var decodedFrame = session.nextFrame
-        while decodedFrame <= frame {
-            // A superseded preview request should stop consuming samples but keep a
-            // healthy reader alive for the next nearby frame request.
+        var decodedFrameIndex = session.nextFrame
+        while decodedFrameIndex <= frame {
             guard !Task.isCancelled else { return nil }
             guard session.reader.status == .reading,
                   let sample = session.output.copyNextSampleBuffer() else {
                 session.reader.cancelReading()
                 sessions.removeValue(forKey: key)
                 accessOrder.removeAll { $0 == key }
-                return await imageUsingGenerator(url: url, key: key, frame: frame, frameRate: frameRate, maximumSize: maximumSize)
+                return nil
             }
 
-            let seconds = CMTimeGetSeconds(CMSampleBufferGetPresentationTimeStamp(sample))
-            guard seconds.isFinite else { continue }
-            guard let frameIndex = Self.sourceFrameIndex(
-                for: CMSampleBufferGetPresentationTimeStamp(sample),
-                trackStartTime: session.sourceStartTime,
-                frameDuration: session.frameDuration
-            ) else { continue }
-            decodedFrame = frameIndex
+            let presentationTime = CMSampleBufferGetPresentationTimeStamp(sample)
+            guard presentationTime.isNumeric,
+                  let sourceIndex = Self.sourceFrameIndex(
+                    for: presentationTime,
+                    trackStartTime: session.sourceStartTime,
+                    frameDuration: session.frameDuration
+                  ) else { continue }
+            decodedFrameIndex = sourceIndex
             sampleResult = sample
             if let pixelBuffer = CMSampleBufferGetImageBuffer(sample) {
-                let frameKey = "\(key)#frame-\(decodedFrame)" as NSString
-                let box = PreviewDecodedFrameBox(pixelBuffer: pixelBuffer, preferredTransform: session.preferredTransform)
-                decodedFrameRing.insert(box, forKey: frameKey as String, cost: max(CVPixelBufferGetDataSize(pixelBuffer), 1))
+                let frameKey = "\(key)#frame-\(decodedFrameIndex)"
+                let box = PreviewDecodedFrameBox(
+                    pixelBuffer: pixelBuffer,
+                    preferredTransform: session.preferredTransform
+                )
+                decodedFrameRing.insert(
+                    box,
+                    forKey: frameKey,
+                    cost: max(CVPixelBufferGetDataSize(pixelBuffer), 1)
+                )
             }
-            if decodedFrame >= frame { break }
-            session.nextFrame = decodedFrame + 1
+            if decodedFrameIndex >= frame { break }
+            session.nextFrame = decodedFrameIndex + 1
         }
 
-        guard let sample = sampleResult, abs(decodedFrame - frame) <= 1,
-              let buffer = CMSampleBufferGetImageBuffer(sample) else {
+        guard let sample = sampleResult,
+              abs(decodedFrameIndex - frame) <= 1,
+              let pixelBuffer = CMSampleBufferGetImageBuffer(sample) else {
             session.reader.cancelReading()
             sessions.removeValue(forKey: key)
             accessOrder.removeAll { $0 == key }
-            return await imageUsingGenerator(url: url, key: key, frame: frame, frameRate: frameRate, maximumSize: maximumSize)
+            return nil
         }
-        session.nextFrame = decodedFrame + 1
-        let box = PreviewDecodedFrameBox(pixelBuffer: buffer, preferredTransform: session.preferredTransform)
-        let actualFrameKey = "\(key)#frame-\(decodedFrame)" as NSString
-        decodedFrameRing.insert(box, forKey: actualFrameKey as String, cost: max(CVPixelBufferGetDataSize(buffer), 1))
-        return image(from: box, maximumSize: maximumSize)
+        session.nextFrame = decodedFrameIndex + 1
+        let box = PreviewDecodedFrameBox(
+            pixelBuffer: pixelBuffer,
+            preferredTransform: session.preferredTransform
+        )
+        decodedFrameRing.insert(
+            box,
+            forKey: "\(key)#frame-\(decodedFrameIndex)",
+            cost: max(CVPixelBufferGetDataSize(pixelBuffer), 1)
+        )
+        return PreviewDecodedFrame(
+            pixelBuffer: pixelBuffer,
+            preferredTransform: session.preferredTransform
+        )
+    }
+
+    func fallbackImage(
+        at url: URL,
+        frame: Int,
+        frameRate: Int,
+        maximumSize: CGSize
+    ) async -> UIImage? {
+        await imageUsingGenerator(
+            url: url,
+            key: decoderKey(url: url, frameRate: frameRate, maximumSize: maximumSize),
+            frame: frame,
+            frameRate: frameRate,
+            maximumSize: maximumSize
+        )
+    }
+
+    private func decoderKey(url: URL, frameRate: Int, maximumSize: CGSize) -> String {
+        let width = max(Int(maximumSize.width.rounded(.up)), 1)
+        let height = max(Int(maximumSize.height.rounded(.up)), 1)
+        return "\(url.standardizedFileURL.path)#\(frameRate)#\(width)x\(height)"
     }
 
     private func publishDecoderMetrics() {
