@@ -186,6 +186,7 @@ final class PreviewWorkSchedulerTests: XCTestCase {
             playheadFrame: 80,
             durationFrames: 1_000,
             maximumFrameCount: 20,
+            maximumLeadFrames: 200,
             loopEnabled: true
         ))
         XCTAssertEqual(next, 80..<100)
@@ -254,6 +255,7 @@ final class PreviewWorkSchedulerTests: XCTestCase {
             playheadFrame: 90,
             durationFrames: 100,
             maximumFrameCount: 20,
+            maximumLeadFrames: 200,
             loopEnabled: true
         )
         let wrapped = try XCTUnwrap(producer.nextRange(
@@ -262,6 +264,7 @@ final class PreviewWorkSchedulerTests: XCTestCase {
             playheadFrame: 95,
             durationFrames: 100,
             maximumFrameCount: 20,
+            maximumLeadFrames: 200,
             loopEnabled: true
         ))
         XCTAssertEqual(wrapped, 0..<20)
@@ -282,6 +285,7 @@ final class PreviewWorkSchedulerTests: XCTestCase {
             playheadFrame: 95,
             durationFrames: 100,
             maximumFrameCount: 20,
+            maximumLeadFrames: 200,
             loopEnabled: false
         ))
     }
