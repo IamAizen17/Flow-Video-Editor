@@ -18,6 +18,7 @@ struct TimelineGraphEditorPanel: View {
     private let onClose: (() -> Void)?
     private let onHistoryTransactionChanged: (Bool) -> Void
     private let onSeekFrame: ((Int) -> Void)?
+    private let backButtonTitle: String
     private let currentFrame: Int
     private let layerStartFrame: Int
     private let initialProperty: String?
@@ -47,6 +48,7 @@ struct TimelineGraphEditorPanel: View {
         initialSelectedKeyframeIDs: Set<UUID> = [],
         layerStartFrame: Int = 0,
         viewport: Binding<TimelineViewportModel>,
+        backButtonTitle: String = "Back to Move and Transform",
         onSeekFrame: ((Int) -> Void)? = nil,
         onPreviewChange: @escaping ([TimelineKeyframe]) -> Void = { _ in },
         onSelectionChange: @escaping (String, Set<UUID>) -> Void = { _, _ in },
@@ -64,6 +66,7 @@ struct TimelineGraphEditorPanel: View {
         self.onClose = onClose
         self.onHistoryTransactionChanged = onHistoryTransactionChanged
         self.onSeekFrame = onSeekFrame
+        self.backButtonTitle = backButtonTitle
         self.currentFrame = max(currentFrame, 0)
         self.layerStartFrame = max(layerStartFrame, 0)
         self.initialProperty = initialProperty
@@ -185,7 +188,7 @@ struct TimelineGraphEditorPanel: View {
                     .frame(width: 32, height: 32)
                     .background(FlowTheme.elevated, in: RoundedRectangle(cornerRadius: 8))
             }
-            .accessibilityLabel("Back to Move and Transform")
+            .accessibilityLabel(backButtonTitle)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Easing Curve")
                     .font(.system(size: 14, weight: .semibold))
