@@ -292,7 +292,7 @@ actor PreviewVideoFrameDecoder {
 
             let presentationTime = CMSampleBufferGetPresentationTimeStamp(sample)
             guard presentationTime.isNumeric,
-                  let pixelBuffer = CMSampleBufferGetImageBuffer(sample),
+                  CMSampleBufferGetImageBuffer(sample) != nil,
                   let sampleFrameIndex = Self.sourceFrameIndex(
                     for: presentationTime,
                     trackStartTime: session.sourceStartTime,
