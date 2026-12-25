@@ -195,9 +195,7 @@ struct TimelineGraphEditorPanel: View {
                   let requested = initialProperty,
                   updated.contains(where: { $0.property == requested }) else { return }
             selectedProperty = requested
-            selectedSegmentID = TimelineKeyframeEditing.canonicalized(
-                updated.filter { $0.property == requested }
-            ).first?.id
+            selectedSegmentID = segmentStartID(for: requested)
         }
         .onChange(of: selectedProperty) { _ in
             curveViewportState.selectedDimension = 0
