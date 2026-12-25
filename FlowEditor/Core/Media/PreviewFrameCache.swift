@@ -1159,12 +1159,41 @@ final class PreviewFrameCache: ObservableObject {
     }
 
     private func pruneMediaFrameMetadataWithoutDiskFiles() {
-        let staleKeys = mediaFrameKeys.compactMap { key, metadata -> String? in
-            guard diskWriteTasks[key] == nil, !hasDiskFrame(metadata) else { return nil }
-            return key
+        let candidates = mediaFrameKeys.compactMap { key, metadata -> (String, URL?, URL?)? in
+            guard diskWriteTasks[key] == nil else { return nil }
+            return (
+                key,
+                frameURL(
+                    projectID: metadata.projectID,
+                    mediaID: metadata.mediaID,
+                    frame: metadata.frame,
+                    renderSize: metadata.renderSize
+                ),
+                legacyFrameURL(
+                    projectID: metadata.projectID,
+                    mediaID: metadata.mediaID,
+                    frame: metadata.frame,
+                    renderSize: metadata.renderSize
+                )
+            )
         }
-        for key in staleKeys {
-            removeMediaFrameMetadata(forKey: key)
+        Task { @MainActor [weak self] in
+            let staleKeys = await Task.detached(priority: .utility) {
+                candidates.compactMap { key, currentURL, legacyURL -> String? in
+                    let hasCurrent = currentURL.map { FileManager.default.fileExists(atPath: $0.path) } == true
+                    let hasLegacy = legacyURL.map { FileManager.default.fileExists(atPath: $0.path) } == true
+                    return hasCurrent || hasLegacy ? nil : key
+                }
+            }.value
+            guard let self else { return }
+            for key in staleKeys {
+                guard let metadata = self.mediaFrameKeys[key],
+                      self.memory[key] == nil,
+                      self.pixelBuffers[key] == nil,
+                      self.diskWriteTasks[key] == nil,
+                      !self.hasDiskFrame(metadata) else { continue }
+                self.removeMediaFrameMetadata(forKey: key)
+            }
         }
     }
 
