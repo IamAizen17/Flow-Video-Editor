@@ -697,8 +697,9 @@ final class PreviewFrameCache: ObservableObject {
             let versionRoot = cacheRoot(projectID: projectID)?
                 .appendingPathComponent("Precomps/\(compositionID.uuidString)/v\(toRevision)", isDirectory: true)
             let diskVariants = await Task.detached(priority: .utility) {
-                (try? FileManager.default.contentsOfDirectory(
-                    at: versionRoot ?? URL(fileURLWithPath: "/"),
+                guard let versionRoot else { return [] }
+                return (try? FileManager.default.contentsOfDirectory(
+                    at: versionRoot,
                     includingPropertiesForKeys: nil,
                     options: [.skipsHiddenFiles]
                 ))?.map(\.lastPathComponent) ?? []
