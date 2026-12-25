@@ -74,7 +74,7 @@ struct TimelineKeyframeLaneView: View {
                         .font(.system(size: 6, weight: .medium, design: .monospaced))
                         .foregroundStyle(FlowTheme.secondaryText.opacity(0.8))
                 }
-                .frame(width: 148, height: 22, alignment: .leading)
+                .frame(width: 124, height: 22, alignment: .leading)
                 .padding(.leading, 12)
                 .padding(.trailing, 6)
                 .contentShape(Rectangle())
