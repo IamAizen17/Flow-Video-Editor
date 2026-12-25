@@ -164,7 +164,13 @@ struct TimelineGraphEditorPanel: View {
         .background(FlowTheme.background)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("editor.graphEditor.panel")
-        .onAppear { publishSelection() }
+        .onAppear {
+            curveViewportState.selectedDimension = min(
+                max(curveViewportState.selectedDimension, 0),
+                max(dimensionCount - 1, 0)
+            )
+            publishSelection()
+        }
         .onChange(of: keyframes) { updated in
             guard selectedProperty.isEmpty,
                   let requested = initialProperty,
