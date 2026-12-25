@@ -245,7 +245,16 @@ extension TimelineFrameCompositor {
         )
         var resolvedMediaLayerIDs = Set<UUID>()
         var resolvedMediaImages: [UUID: CIImage] = [:]
-        let mediaLayers = activeLayers.filter { $0.source == .media }
+        var mediaLayers = activeLayers.filter { $0.source == .media }
+        let matteMediaLayers = composition.layers.filter {
+            matteLayerIDs.contains($0.id) &&
+            $0.source == .media &&
+            frame >= $0.startFrame &&
+            frame < $0.endFrame
+        }
+        for layer in matteMediaLayers where !mediaLayers.contains(where: { $0.id == layer.id }) {
+            mediaLayers.append(layer)
+        }
         if !mediaLayers.isEmpty {
             let maximumConcurrentSources = ProcessInfo.processInfo.physicalMemory <= 4 * 1_024 * 1_024 * 1_024 ? 2 : 3
             var nextIndex = 0
