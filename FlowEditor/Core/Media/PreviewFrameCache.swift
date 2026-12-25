@@ -537,9 +537,10 @@ final class PreviewFrameCache: ObservableObject {
                   metadata.frame < upper else { return nil }
             return key
         }
+        let pendingWrites = staleKeys.compactMap { diskWriteTasks[$0] }
+        for operation in pendingWrites { operation.writeTask.cancel() }
+        for operation in pendingWrites { await operation.completionTask.value }
         for key in staleKeys {
-            diskWriteTasks[key]?.writeTask.cancel()
-            diskWriteTasks.removeValue(forKey: key)
             removeMemoryObject(forKey: key)
             precompositionFrameKeys.removeValue(forKey: key)
         }
@@ -818,32 +819,6 @@ final class PreviewFrameCache: ObservableObject {
                       ] as CFDictionary) else { return nil as UIImage? }
                 try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: url.path)
                 return UIImage(cgImage: cgImage)
-            }
-        }.value
-    }
-
-    private func prune(projectID: UUID, mediaID: UUID, keeping range: ClosedRange<Int>, pruneDisk: Bool = true) async {
-        let staleKeys = mediaFrameKeys.compactMap { key, metadata in
-            metadata.projectID == projectID && metadata.mediaID == mediaID && !range.contains(metadata.frame) ? key : nil
-        }
-        for key in staleKeys {
-            diskWriteTasks[key]?.writeTask.cancel()
-            diskWriteTasks.removeValue(forKey: key)
-            removeMemoryObject(forKey: key)
-            mediaFrameKeys.removeValue(forKey: key)
-        }
-        guard pruneDisk,
-              let directory = cacheRoot(projectID: projectID)?.appendingPathComponent("MediaNV12/\(mediaID.uuidString)", isDirectory: true) else { return }
-        let keepRange = range
-        await Task.detached(priority: .utility) {
-            guard let enumerator = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: nil) else { return }
-            while let file = enumerator.nextObject() as? URL {
-                guard file.pathExtension.lowercased() == "jpg" else { continue }
-                guard let frame = Int(file.deletingPathExtension().lastPathComponent) else {
-                    try? FileManager.default.removeItem(at: file)
-                    continue
-                }
-                if !keepRange.contains(frame) { try? FileManager.default.removeItem(at: file) }
             }
         }.value
     }
