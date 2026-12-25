@@ -165,12 +165,27 @@ enum AlightMotionXMLImporter {
             for child in node.children { collectMedia(in: child) }
         }
 
+        private func resolveMediaID(uri: String, filename: String, fallbackKind: MediaKind) -> UUID? {
+            guard !uri.isEmpty else { return nil }
+            if let existing = mediaByURI[uri] { return existing }
+            let id = UUID()
+            mediaByURI[uri] = id
+            mediaAssets.append(MediaAsset(
+                id: id,
+                originalName: AlightMotionXMLImporter.safeFilename(filename.isEmpty ? URL(string: uri)?.lastPathComponent ?? "Missing media" : filename),
+                relativePath: "",
+                kind: fallbackKind
+            ))
+            warnings.append("Media reference \(filename.isEmpty ? uri : filename) had no media declaration; a replaceable placeholder was created.")
+            return id
+        }
+
         func makeComposition(from scene: Node, id: UUID, name: String) throws -> TimelineComposition {
             let sceneWidth = AlightMotionXMLImporter.integer(scene.value("width"), fallback: width, range: 1...3840)
             let sceneHeight = AlightMotionXMLImporter.integer(scene.value("height"), fallback: height, range: 1...3840)
             let sceneFPS = AlightMotionXMLImporter.integer(scene.value("fps"), fallback: frameRate, range: 1...120)
             let duration = max(AlightMotionXMLImporter.frame(milliseconds: AlightMotionXMLImporter.number(scene.value("totalTime"), fallback: 1_000), fps: sceneFPS), 1)
-            let candidates = scene.children.filter { ["shape", "text", "audio", "nullobj", "embedScene"].contains($0.name) }
+            let candidates = scene.children.filter { ["shape", "text", "audio", "nullobj", "embedScene", "camera"].contains($0.name) }
             var layerIDs: [String: UUID] = [:]
             for node in candidates {
                 let sourceID = node.value("id")
@@ -199,8 +214,8 @@ enum AlightMotionXMLImporter {
                 switch node.name {
                 case "audio":
                     let uri = node.value("src")
-                    guard let mediaID = mediaByURI[uri] else {
-                        warnings.append("Audio layer \(label) references an undeclared media item.")
+                    guard let mediaID = resolveMediaID(uri: uri, filename: label, fallbackKind: .audio) else {
+                        warnings.append("Audio layer \(label) has no media URI.")
                         continue
                     }
                     let clip = TimelineClip(mediaID: mediaID, trackIndex: track, startFrame: start,
@@ -212,7 +227,7 @@ enum AlightMotionXMLImporter {
                         audioSettings: TimelineAudioSettings(volume: AlightMotionXMLImporter.number(node.value("volume"), fallback: 1)))
                 case "shape":
                     let uri = node.value("fillVideo")
-                    if node.value("fillType") == "media", let mediaID = mediaByURI[uri] {
+                    if node.value("fillType") == "media", let mediaID = resolveMediaID(uri: uri, filename: label, fallbackKind: .video) {
                         let sourceStart = AlightMotionXMLImporter.frame(milliseconds: AlightMotionXMLImporter.number(node.value("inTime"), fallback: 0), fps: sceneFPS)
                         let rate = max(AlightMotionXMLImporter.number(node.value("speed"), fallback: 1), 0.05)
                         let clip = TimelineClip(mediaID: mediaID, trackIndex: track, startFrame: start,
@@ -246,6 +261,9 @@ enum AlightMotionXMLImporter {
                         startFrame: start, durationFrames: durationFrames, effects: effects, textStyle: style)
                 case "nullobj":
                     layer = TimelineLayer(id: layerID, name: label, trackIndex: track, source: .null,
+                        transform: transform, startFrame: start, durationFrames: durationFrames, effects: effects)
+                case "camera":
+                    layer = TimelineLayer(id: layerID, name: label, trackIndex: track, source: .camera,
                         transform: transform, startFrame: start, durationFrames: durationFrames, effects: effects)
                 case "embedScene":
                     guard let nestedID = compositionIDsBySourceID[sourceID] else { continue }
