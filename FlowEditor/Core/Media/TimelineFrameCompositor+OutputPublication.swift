@@ -275,7 +275,7 @@ extension TimelineFrameCompositor {
             }
             guard requestCoordinator.isCurrent(activeRequestID), !Task.isCancelled else { return nil }
 
-            guard let sourceImage = coreImage(from: rendered) else { return nil }
+            let sourceImage = rendered
             let effectSignpostID = OSSignpostID(log: Self.performanceLog)
             os_signpost(.begin, log: Self.performanceLog, name: "CompositionLayerEffects", signpostID: effectSignpostID,
                         "layer=%{public}@ builtIn=%d package=%d",
@@ -338,8 +338,7 @@ extension TimelineFrameCompositor {
                         isRealTimePlayback: isRealTimePlayback,
                         textureQuality: textureQuality,
                         usePreviewProxies: usePreviewProxies
-                      ),
-                      let matteCGImage = matteImage.cgImage else {
+                      ) else {
                     os_signpost(.end, log: Self.performanceLog, name: "CompositionLayerTransformBlend", signpostID: compositeSignpostID)
                     return nil
                 }
@@ -348,7 +347,7 @@ extension TimelineFrameCompositor {
                     return nil
                 }
                 let matteLayerImage = makeCompositionLayerImage(
-                    CIImage(cgImage: matteCGImage),
+                    matteImage,
                     for: matteLayer,
                     composition: composition,
                     frame: frame,
