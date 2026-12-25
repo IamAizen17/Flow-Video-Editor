@@ -863,7 +863,7 @@ final class PreviewFrameCache: ObservableObject {
                               !isDirty(frame) else { continue }
                         let destination = newDirectory.appendingPathComponent(file.lastPathComponent)
                         if !FileManager.default.fileExists(atPath: destination.path) {
-                            try? FileManager.default.copyItem(at: file, to: destination)
+                            try? FileManager.default.moveItem(at: file, to: destination)
                         }
                     }
                     try? FileManager.default.removeItem(at: oldDirectory)
