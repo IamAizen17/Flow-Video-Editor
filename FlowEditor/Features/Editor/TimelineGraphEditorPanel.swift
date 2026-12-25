@@ -633,7 +633,7 @@ struct TimelineGraphEditorPanel: View {
             keyframes,
             property: selectedProperty,
             frame: currentLocalFrame,
-            value: .components(TimelineGraphEngine.evaluate(
+            value: TimelineKeyframeValue(property: selectedProperty, components: TimelineGraphEngine.evaluate(
                 keyframes: keyframes,
                 property: selectedProperty,
                 at: Double(currentLocalFrame),
