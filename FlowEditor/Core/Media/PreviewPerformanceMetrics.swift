@@ -97,6 +97,7 @@ final class PreviewPerformanceMetrics: ObservableObject {
     }
 }
 
+@MainActor
 struct PreviewCacheDebugHUD: View {
     @ObservedObject private var metrics = PreviewPerformanceMetrics.shared
 
