@@ -3982,7 +3982,8 @@ struct EditorWorkspaceView: View {
                         revision: composition.revision,
                         playheadFrame: activeFrame,
                         durationFrames: composition.durationFrames,
-                        maximumFrameCount: maximumCount
+                        maximumFrameCount: maximumCount,
+                        loopEnabled: loopEnabled
                     ) else { continue }
                     await compositor.preRender(
                         composition: composition,
@@ -3996,7 +3997,7 @@ struct EditorWorkspaceView: View {
                         isRealTimePlayback: true
                     )
                 } else if composition.id == active.id && cacheEnabled && idle {
-                    let chunkSize = max(composition.frameRate * 2, 24)
+                    let chunkSize = max(min(composition.frameRate, 120) * 2, 24)
                     let ranges = previewIdleCacheFiller.ranges(
                         startingAt: startFrame,
                         durationFrames: composition.durationFrames,
