@@ -128,7 +128,7 @@ final class TimelineTransformOverlayGeometryTests: XCTestCase {
     func testTransformedCornersRemainFiniteForInvalidSourceAndCompositionDimensions() {
         let corners = TimelineTransformOverlayGeometry.transformedCorners(
             for: .identity,
-            sourceSize: CGSize(width: .nan, height: 0),
+            sourceSize: CGSize(width: CGFloat.nan, height: 0),
             compositionSize: .zero
         )
 
