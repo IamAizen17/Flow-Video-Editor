@@ -99,10 +99,7 @@ final class TimelineFrameCompositor {
     let previewQualityController = PreviewQualityController()
     let previewScaleLock = NSLock()
     var lastPreviewScale: (projectID: UUID, compositionID: UUID, revision: Int, quality: String, soloLayerID: UUID?, hiddenLayerID: UUID?, scale: CGFloat)?
-    let context: CIContext = {
-        let lowMemoryDevice = ProcessInfo.processInfo.physicalMemory <= 4 * 1_024 * 1_024 * 1_024
-        return CIContext(options: [.cacheIntermediates: !lowMemoryDevice])
-    }()
+    let context: CIContext = TimelineFrameCompositor.previewPixelBufferContext
     let requestCoordinator = RenderRequestCoordinator()
     let packageCacheLock = NSLock()
     let mediaDimensionsLock = NSLock()
