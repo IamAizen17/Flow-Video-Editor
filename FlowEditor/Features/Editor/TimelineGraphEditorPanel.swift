@@ -757,23 +757,13 @@ struct TimelineGraphEditorPanel: View {
         guard !targetSegments.isEmpty else { return }
         onHistoryTransactionChanged(true)
         for segment in targetSegments {
-            guard let startIndex = keyframes.firstIndex(where: { $0.id == segment.start.id }),
-                  let endIndex = keyframes.firstIndex(where: { $0.id == segment.end.id }) else { continue }
-            let sourceStart = copiedCurve.start
-            let sourceEnd = copiedCurve.end
-            keyframes[startIndex].easingPreset = sourceStart.easingPreset
-            keyframes[startIndex].easeOutSpeed = sourceStart.easeOutSpeed
-            keyframes[startIndex].easeOutInfluence = sourceStart.easeOutInfluence
-            keyframes[startIndex].isHold = sourceStart.isHold
-            keyframes[startIndex].legacyInterpolation = sourceStart.legacyInterpolation
-            keyframes[startIndex].spatialEaseOutSpeed = sourceStart.spatialEaseOutSpeed
-            keyframes[startIndex].spatialEaseOutInfluence = sourceStart.spatialEaseOutInfluence
-            keyframes[endIndex].easeInSpeed = sourceEnd.easeInSpeed
-            keyframes[endIndex].easeInInfluence = sourceEnd.easeInInfluence
-            keyframes[endIndex].spatialEaseInSpeed = sourceEnd.spatialEaseInSpeed
-            keyframes[endIndex].spatialEaseInInfluence = sourceEnd.spatialEaseInInfluence
-            keyframes[startIndex].temporalBezierMode = .independent
-            keyframes[endIndex].temporalBezierMode = .independent
+            keyframes = TimelineKeyframeEditing.applyingEasingCurve(
+                from: copiedCurve.start,
+                to: copiedCurve.end,
+                in: keyframes,
+                targetStartID: segment.start.id,
+                targetEndID: segment.end.id
+            )
         }
         onPreviewChange(keyframes)
         onHistoryTransactionChanged(false)
