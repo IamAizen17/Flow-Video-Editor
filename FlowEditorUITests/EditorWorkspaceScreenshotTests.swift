@@ -104,6 +104,34 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
             ).firstMatch.exists
         )
         attachScreenshot(named: "Flow-Editor-Portrait-Transform-Inspector", from: app)
+
+        let transformPanelFrame = transformPanel.frame
+        let graphEntry = element("editor.layerTransform.graph", in: app)
+        XCTAssertTrue(graphEntry.waitForExistence(timeout: 5), "The Easing Curve entry point is missing.")
+        graphEntry.tap()
+
+        let graphPanel = element("editor.graphEditor.panel", in: app)
+        XCTAssertTrue(graphPanel.waitForExistence(timeout: 5), "The Easing Curve panel did not open.")
+        XCTAssertTrue(app.staticTexts["Easing Curve"].exists, "Easing Curve must be the only graph surface.")
+        XCTAssertEqual(graphPanel.frame.height, transformPanelFrame.height, accuracy: 3, "Easing Curve must occupy the same panel height as Move & Transform.")
+        XCTAssertEqual(graphPanel.frame.width, transformPanelFrame.width, accuracy: 3, "Easing Curve must occupy the same panel width as Move & Transform.")
+        XCTAssertLessThan(graphPanel.frame.height, app.windows.firstMatch.frame.height * 0.85, "Easing Curve must not take over the full screen.")
+        attachScreenshot(named: "Flow-Editor-Portrait-Easing-Curve", from: app)
+
+        let addGraphKey = element("editor.graphEditor.addKeyframe", in: app)
+        if addGraphKey.waitForExistence(timeout: 2), addGraphKey.isEnabled {
+            addGraphKey.tap()
+        }
+        let easeInPreset = element("editor.graphEditor.preset.easeIn", in: app)
+        XCTAssertTrue(easeInPreset.waitForExistence(timeout: 5), "The engine-backed Ease In preset is missing.")
+        easeInPreset.tap()
+
+        let graphBack = app.buttons["Back to Move and Transform"]
+        XCTAssertTrue(graphBack.waitForExistence(timeout: 5), "The Easing Curve back action is missing.")
+        graphBack.tap()
+        XCTAssertTrue(transformPanel.waitForExistence(timeout: 5), "Returning from Easing Curve must restore Move & Transform in place.")
+        XCTAssertEqual(transformPanel.frame.height, transformPanelFrame.height, accuracy: 3)
+
         app.buttons["Close transform panel"].tap()
         XCTAssertTrue(transformAction.waitForExistence(timeout: 5), "Closing the inspector must preserve the selected layer.")
 
