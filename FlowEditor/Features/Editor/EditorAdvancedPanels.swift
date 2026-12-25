@@ -14,6 +14,7 @@ struct AudioLayerSettingsPanel: View {
     @Environment(\.dismiss) private var dismiss
     @State private var volume: Double
     @State private var volumeKeyframes: [TimelineKeyframe]
+    @State private var gainGraphViewportState = TimelineGraphViewportState()
     @State private var effects: [AudioEffectPackage]
     @State private var showingGainGraph = false
     @State private var isMuted: Bool
@@ -221,12 +222,13 @@ struct AudioLayerSettingsPanel: View {
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showingGainGraph) {
             TimelineGraphEditorPanel(
-                keyframes: volumeKeyframes,
+                keyframes: $volumeKeyframes,
                 currentFrame: currentFrame,
                 frameRate: frameRate,
                 initialProperty: "audioVolume",
                 layerStartFrame: layerStartFrame,
                 viewport: $viewport,
+                curveViewportState: $gainGraphViewportState,
                 onSeekFrame: onSeekFrame,
                 onPreviewChange: { updated in
                     volumeKeyframes = updated
