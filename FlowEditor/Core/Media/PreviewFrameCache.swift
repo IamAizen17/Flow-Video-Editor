@@ -70,12 +70,24 @@ final class PreviewFrameCache: ObservableObject {
     }
     private var mediaFrameKeys: [String: MediaFrameMetadata] = [:]
     private var mediaFrameKeysByMedia: [MediaFrameIndexKey: Set<String>] = [:]
-    private var precompositionFrameKeys: [String: (projectID: UUID, compositionID: UUID, revision: Int, frame: Int, cacheVariant: String)] = [:]
+    private typealias PrecompositionMetadata = (
+        projectID: UUID,
+        compositionID: UUID,
+        revision: Int,
+        frame: Int,
+        cacheVariant: String
+    )
+    private var precompositionFrameKeys: [String: PrecompositionMetadata] = [:]
+    private var precompositionFrameKeysByComposition: [PrecompositionCompositionKey: Set<String>] = [:]
     private struct PrecompositionIndexKey: Hashable {
         let projectID: UUID
         let compositionID: UUID
         let revision: Int
         let cacheVariant: String
+    }
+    private struct PrecompositionCompositionKey: Hashable {
+        let projectID: UUID
+        let compositionID: UUID
     }
     private var precompositionFrameIndex: [PrecompositionIndexKey: [Int]] = [:]
     private var precompositionDiskFrameIndex: [PrecompositionIndexKey: Set<Int>] = [:]
