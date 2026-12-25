@@ -226,7 +226,7 @@ final class TimelinePanelInteractionTests: XCTestCase {
         preview[0].setEase(dimension: 0, outgoingSpeed: 4, outgoingInfluence: 0.2)
         transaction.updatePreview(preview)
 
-        XCTAssertNotEqual(transaction.previewValue, original)
+        XCTAssertNotEqual(transaction.previewValue, Optional(original))
         XCTAssertEqual(transaction.cancel(), original)
         XCTAssertFalse(transaction.isActive)
         XCTAssertNil(transaction.previewValue)
