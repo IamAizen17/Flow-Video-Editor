@@ -202,14 +202,18 @@ final class TimelineFrameCompositor {
         effectRenderer.updateMemoryBudget(maximumPooledBytes: metalPoolBytes)
     }
 
-    func reduceForMemoryPressure(metalPoolBytes: Int) {
+    func reduceForMemoryPressure(metalPoolBytes: Int, decodedFrameBytes: Int? = nil) {
         updateMemoryBudget(metalPoolBytes: metalPoolBytes)
         effectTemporalFrameCache.removeAll()
         previewPixelBufferPool.flush()
         rasterLayerCache.removeAllObjects()
         textGlyphLayoutCache.removeAllObjects()
         context.clearCaches()
-        Task { await videoFrameDecoder.cancelAll() }
+        if let decodedFrameBytes {
+            Task { await videoFrameDecoder.trimMemory(to: decodedFrameBytes) }
+        } else {
+            Task { await videoFrameDecoder.cancelAll() }
+        }
         previewQualityController.reduceForMemoryPressure()
     }
 
