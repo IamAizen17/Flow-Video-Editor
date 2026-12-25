@@ -110,6 +110,15 @@ final class PreviewWorkSchedulerTests: XCTestCase {
             maximumLeadFrames: 40,
             loopEnabled: true
         )
+        _ = producer.nextRange(
+            compositionID: id,
+            revision: 1,
+            playheadFrame: 0,
+            durationFrames: 1_000,
+            maximumFrameCount: 20,
+            maximumLeadFrames: 40,
+            loopEnabled: true
+        )
         XCTAssertNil(producer.nextRange(
             compositionID: id,
             revision: 1,
@@ -130,7 +139,7 @@ final class PreviewWorkSchedulerTests: XCTestCase {
                 maximumLeadFrames: 40,
                 loopEnabled: true
             )),
-            40..<60
+            60..<80
         )
     }
 
