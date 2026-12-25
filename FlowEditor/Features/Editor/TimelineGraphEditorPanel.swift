@@ -315,18 +315,14 @@ struct TimelineGraphEditorPanel: View {
                     let p3 = plotPoint(x: 1, y: 1, in: plot)
                     let p1 = plotPoint(x: controls.x1, y: controls.y1, in: plot)
                     let p2 = plotPoint(x: controls.x2, y: controls.y2, in: plot)
-                    Path { path in
-                        path.move(to: p0)
-                        path.addLine(to: p1)
-                        path.move(to: p3)
-                        path.addLine(to: p2)
-                    }
-                    .stroke(FlowTheme.secondaryText.opacity(0.75), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                    curvePath(for: segment, in: plot)
-                        .stroke(FlowTheme.accent, style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round))
-                    endpoint(p0, label: "0")
-                    endpoint(p3, label: "1")
                     if canEditHandles(segment) {
+                        Path { path in
+                            path.move(to: p0)
+                            path.addLine(to: p1)
+                            path.move(to: p3)
+                            path.addLine(to: p2)
+                        }
+                        .stroke(FlowTheme.secondaryText.opacity(0.75), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                         handle(p1, label: "OUT") { location in
                             updateHandle(.outgoing, location: location, in: plot)
                         }
@@ -334,6 +330,10 @@ struct TimelineGraphEditorPanel: View {
                             updateHandle(.incoming, location: location, in: plot)
                         }
                     }
+                    curvePath(for: segment, in: plot)
+                        .stroke(FlowTheme.accent, style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round))
+                    endpoint(p0, label: "0")
+                    endpoint(p3, label: "1")
                 }
             }
             .contentShape(Rectangle())
