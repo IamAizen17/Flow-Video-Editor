@@ -234,9 +234,15 @@ struct LayerTransformPanel: View {
                 onPreviewChange(committedTransform, keyframes)
                 updateAnchorPointOverlay(for: transform)
             },
-            onSelectionChange: { property, ids in
-                if !property.isEmpty { selectedTab = property == "position" ? "move" : property }
-                _ = ids
+            onSelectionChange: { property, _ in
+                switch property {
+                case "position": selectedTab = "move"
+                case "rotation": selectedTab = "rotate"
+                case "scale": selectedTab = "scale"
+                case "skew": selectedTab = "skew"
+                case "anchor": selectedTab = "anchor"
+                default: break
+                }
             },
             onClose: { showingGraphEditor = false },
             onHistoryTransactionChanged: { editing in
