@@ -239,9 +239,12 @@ enum AlightMotionXMLImporter {
                         let rate = max(AlightMotionXMLImporter.number(node.value("speed"), fallback: 1), 0.05)
                         let clip = TimelineClip(mediaID: mediaID, trackIndex: track, startFrame: start,
                             sourceStartFrame: sourceStart, durationFrames: durationFrames, playbackRate: rate)
-                        layer = TimelineLayer(id: layerID, name: label, trackIndex: track, source: .media,
+                        let gainDB = AlightMotionXMLImporter.number(node.child("gain")?.value("value"), fallback: 0)
+                    let volume = pow(10, gainDB / 20)
+                    layer = TimelineLayer(id: layerID, name: label, trackIndex: track, source: .media,
                             sourceMediaID: mediaID, clips: [clip], transform: transform, startFrame: start,
-                            durationFrames: durationFrames, effects: effects, blendMode: mappedBlendMode)
+                            durationFrames: durationFrames, effects: effects, blendMode: mappedBlendMode,
+                            audioSettings: TimelineAudioSettings(volume: volume))
                     } else {
                         let fill = AlightMotionXMLImporter.color(node.child("fillColor")?.value("value") ?? "#FFFFFFFF", fallback: "#FFFFFF")
                         let shapeKind = AlightMotionXMLImporter.shapeKindForAM(node.value("s"))
@@ -281,6 +284,10 @@ enum AlightMotionXMLImporter {
                     continue
                 }
                 layer.keyframes = parseTransformKeyframes(node.child("transform"), fps: sceneFPS, width: sceneWidth, height: sceneHeight)
+                layer.shadow = parseShadow(node.child("shadow"))
+                if node.child("shadow") != nil {
+                    warnings.append("Shadow on layer \\(label) was imported using Flow's default shadow style and exported offset.")
+                }
                 layer.parentLayerID = parentID
                 layers.append(layer)
             }
@@ -328,6 +335,12 @@ enum AlightMotionXMLImporter {
                 mapped.append(TimelineEffect(kind: kind, parameters: parameters))
             }
             return mapped
+        }
+
+        private func parseShadow(_ node: Node?) -> TimelineLayerShadow? {
+            guard let node else { return nil }
+            let offset = AlightMotionXMLImporter.vector(node.child("offset")?.value("value")) ?? [0, 0]
+            return TimelineLayerShadow(offsetX: offset[0], offsetY: offset[1])
         }
 
         private func parseTransformKeyframes(_ node: Node?, fps: Int, width: Int, height: Int) -> [TimelineKeyframe] {
