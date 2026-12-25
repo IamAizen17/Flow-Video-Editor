@@ -188,24 +188,27 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 ---
 
-# P3 - Graph Editor and easing
+# P3 - Easing Curve Editor
 
-- [ ] **FLOW-P3-001** Implement a dedicated Graph Editor surface tied to the selected property channel.
-- [ ] **FLOW-P3-002** Support value graph and speed/easing graph where mathematically meaningful.
-- [ ] **FLOW-P3-003** Implement draggable Bézier handles with constrained, predictable hit targets.
-- [ ] **FLOW-P3-004** Implement easing presets and per-segment curve editing.
-- [ ] **FLOW-P3-005** Implement Bounce, Elastic, Cyclic, Random, Steps, and Elastic Steps only where engine evaluation is defined.
-- [ ] **FLOW-P3-006** Implement overshoot toggle and documented boundary behaviour.
-- [ ] **FLOW-P3-007** Implement copy curve, paste curve, and paste to all keyframe segments.
-- [ ] **FLOW-P3-008** Support trackpad-style/precision gestures: pan, pinch zoom, fit-to-keys, and controlled handle dragging.
-- [ ] **FLOW-P3-009** Preserve selected channel, selected segment, and viewport when entering/leaving the Graph Editor.
-- [ ] **FLOW-P3-010** Add deterministic curve evaluation, serialization, and interaction tests.
+> **P3 implementation status:** The previous 2,034-line multi-mode Graph Editor was replaced with a dedicated Easing Curve editor. Easing Curve is the only graph surface in this phase; value and speed graphs are intentionally excluded. The new editor is hosted inside the existing Move & Transform panel rather than presented as a full-screen sheet, so it inherits the same workspace footprint. It edits the selected property segment's actual keyframes, supports scalar/vector dimensions and shared spatial-path progress, constrained Bézier handles, engine-defined easing presets, curve clipboard operations, segment navigation, overshoot-aware handle bounds, pan/pinch/fit controls, and preview/history callbacks. Verification and tests are intentionally deferred until the implementation pass is complete, as requested. Elastic Steps is not exposed because the current engine has no Elastic Steps evaluator.
+
+- [~] **FLOW-P3-001** Replace the legacy graph surface with a dedicated Easing Curve editor tied to the selected property channel.
+- [~] **FLOW-P3-002** Make Easing Curve the only graph mode in this phase; value and speed graphs are intentionally deferred.
+- [~] **FLOW-P3-003** Implement draggable outgoing/incoming Bézier handles with bounded hit targets and ordered time handles.
+- [~] **FLOW-P3-004** Implement engine-backed easing presets and per-segment curve editing.
+- [~] **FLOW-P3-005** Expose engine-defined Bounce, Elastic, Back, Spring, Cyclic, Random, Steps, Hold, and Linear presets. Elastic Steps remains unavailable until its evaluator exists.
+- [~] **FLOW-P3-006** Implement overshoot-aware curve bounds and constrain custom handles unless overshoot is enabled; preserve the engine's defined preset output.
+- [~] **FLOW-P3-007** Implement segment-level copy, paste, and paste-to-all while preserving outgoing and incoming tangent data.
+- [~] **FLOW-P3-008** Implement curve pan, pinch zoom, fit/reset, segment navigation, and isolated handle dragging.
+- [~] **FLOW-P3-009** Preserve property/segment selection and viewport state while switching between Move & Transform and Easing Curve within the same panel.
+- [ ] **FLOW-P3-010** Add deterministic curve evaluation, serialization, gesture arbitration, and UI interaction tests during the post-implementation verification pass.
 
 ### P3 completion gate
 
-- [ ] Graph Editor modifies the exact same keyframes as the timeline/property inspector.
+- [ ] Easing Curve edits modify the same keyframes used by the timeline/property inspector.
 - [ ] Per-segment curves render consistently in preview and export.
 - [ ] Gesture navigation and tangent editing do not conflict.
+- [ ] Compact iPhone layout remains the same size as Move & Transform and does not become a full-screen presentation.
 
 ---
 
@@ -310,6 +313,15 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - [ ] No known critical editor interaction or data-loss regression remains.
 
 ---
+
+### 2026-12-25 - P3 Easing Curve rebuild
+
+- Replaced the legacy multi-mode Graph Editor implementation with a purpose-built Easing Curve editor. Value and speed graphs are removed from the current UI by design.
+- Moved the Easing Curve editor into the existing Move & Transform panel host. It now uses the same panel bounds instead of opening a full-screen sheet.
+- Added segment selection/navigation, scalar/vector channel selection, constrained outgoing/incoming Bézier handles, spatial progress editing, engine-backed presets, overshoot-aware editing bounds, curve copy/paste/paste-all, and curve pan/pinch/fit controls.
+- Connected live preview, semantic history transaction callbacks, property selection, and apply/close behavior to the existing Move & Transform mutation path.
+- Kept Elastic Steps unavailable because no evaluator exists in the current engine. No unsupported interpolation behavior was invented.
+- Per user instruction, test authoring and execution are deferred until the P3 implementation pass is complete. P3 tasks remain implementation-pending-verification; the completion gate is not closed.
 
 ## Execution log
 
