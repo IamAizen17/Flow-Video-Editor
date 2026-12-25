@@ -2134,8 +2134,8 @@ struct EditorWorkspaceView: View {
                 layerStartFrame: layer.startFrame,
                 viewport: $timelineViewport,
                 graphViewportState: $graphViewportState,
-                onSeekFrame: { localFrame in
-                    seekTimeline(to: TimelineTimebase.seconds(for: TimelineKeyframeEditing.compositionFrame(localFrame: localFrame, layerStartFrame: layer.startFrame), frameRate: composition.frameRate))
+                onSeekFrame: { compositionFrame in
+                    seekTimeline(to: TimelineTimebase.seconds(for: compositionFrame, frameRate: composition.frameRate))
                 },
                 compositionSize: CGSize(width: CGFloat(composition.width), height: CGFloat(composition.height)),
                 layerName: layer.name,
