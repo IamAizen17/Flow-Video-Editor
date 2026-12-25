@@ -329,6 +329,7 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - Extended the editor workspace UI test to open Easing Curve, add a second keyframe, apply an engine-backed preset, return to Move & Transform, and assert the graph panel uses the exact same dimensions rather than a full-screen sheet.
 - Added stable accessibility identifiers for the Graph entry point and the empty-state Add Keyframe action.
 - Changed the editor to bind directly to the layer's canonical keyframe array, preventing stale duplicate state when external keyframe updates arrive. Spatial handle edits now use the engine's shared spatial progress evaluator.
+- Back and Done both commit the current curve before returning to Move & Transform. Curve clipboard paste preserves incoming/outgoing tangent values and makes pasted handles independent from neighboring auto-handle modes.
 - The implementation pass is complete. The post-implementation test and simulator verification pass is now authorized; no P3 completion claim is made until it passes.
 
 ## Execution log
