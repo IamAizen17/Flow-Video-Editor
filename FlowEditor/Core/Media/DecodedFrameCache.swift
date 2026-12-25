@@ -45,7 +45,8 @@ final class DecodedFrameCache: ObservableObject {
         memoryBudgetBytes = budget
         while memoryCostBytes > budget, let oldest = frameAccessOrder.removeLeastRecent() {
             frames.removeValue(forKey: oldest)
-            frameCosts.removeValue(forKey: oldest)
+            let removedBytes = frameCosts.removeValue(forKey: oldest) ?? 0
+            PreviewPerformanceMetrics.shared.recordEviction(bytes: removedBytes, reason: "decoded-budget")
         }
         if let latestFrameIndex, frames[latestFrameIndex] == nil {
             self.latestFrameIndex = frameAccessOrder.mostRecentKey
