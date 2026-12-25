@@ -168,6 +168,7 @@ struct EditorWorkspaceView: View {
     @State private var showingEffectsPanel = false
     @State private var anchorPointCrosshair: CGPoint?
     @State private var showingGraphEditor = false
+    @State private var graphViewportState = TimelineGraphViewportState()
     @State private var showingTimeRemapEditor = false
     @State private var showingAudioSettings = false
     @State private var showingSpeedSettings = false
@@ -2243,6 +2244,7 @@ struct EditorWorkspaceView: View {
                 initialSelectedKeyframeIDs: selectedTimelineKeyframeIDs,
                 layerStartFrame: layer.startFrame,
                 viewport: $timelineViewport,
+                curveViewportState: $graphViewportState,
                 backButtonTitle: "Back to Editor",
                 onSeekFrame: { frame in
                     let frameRate = activeComposition?.frameRate ?? project.frameRate
