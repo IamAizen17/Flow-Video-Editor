@@ -761,6 +761,8 @@ struct TimelineGraphEditorPanel: View {
             keyframes[endIndex].easeInInfluence = sourceEnd.easeInInfluence
             keyframes[endIndex].spatialEaseInSpeed = sourceEnd.spatialEaseInSpeed
             keyframes[endIndex].spatialEaseInInfluence = sourceEnd.spatialEaseInInfluence
+            keyframes[startIndex].temporalBezierMode = .independent
+            keyframes[endIndex].temporalBezierMode = .independent
         }
         onPreviewChange(keyframes)
         onHistoryTransactionChanged(false)
