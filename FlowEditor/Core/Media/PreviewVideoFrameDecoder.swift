@@ -373,6 +373,14 @@ actor PreviewVideoFrameDecoder {
                   let timeRange = try? await track.load(.timeRange) else { return nil }
             sourceStartTime = timeRange.start
             sourceStartTimes[key] = sourceStartTime
+            let loadedFrameDuration = try? await track.load(.minFrameDuration)
+            if let loadedFrameDuration,
+               loadedFrameDuration.isNumeric,
+               CMTimeCompare(loadedFrameDuration, .zero) > 0 {
+                frameDurations[key] = loadedFrameDuration
+            } else {
+                frameDurations[key] = CMTime(value: 1, timescale: Int32(max(frameRate, 1)))
+            }
         }
 
         let generator: AVAssetImageGenerator
@@ -383,7 +391,7 @@ actor PreviewVideoFrameDecoder {
             generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
             generator.appliesPreferredTrackTransform = true
             generator.maximumSize = maximumSize
-            let frameTolerance = CMTime(value: 1, timescale: Int32(max(frameRate, 1)))
+            let frameTolerance = frameDurations[key] ?? CMTime(value: 1, timescale: Int32(max(frameRate, 1)))
             generator.requestedTimeToleranceBefore = frameTolerance
             generator.requestedTimeToleranceAfter = frameTolerance
             if transformedGenerators.count >= maximumSessionCount,
