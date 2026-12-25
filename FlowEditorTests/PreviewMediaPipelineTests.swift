@@ -49,6 +49,24 @@ final class PreviewMediaPipelineTests: XCTestCase {
             Double(bytes[3]) / 255
         ]
     }
+    func testVideoDecoderMapsRational2997FrameDuration() {
+        let frameDuration = CMTime(value: 1_001, timescale: 30_000)
+        let trackStart = CMTime(seconds: 2, preferredTimescale: 60_000)
+        let presentationTime = CMTimeAdd(
+            trackStart,
+            CMTimeMultiply(frameDuration, multiplier: 300)
+        )
+
+        XCTAssertEqual(
+            PreviewVideoFrameDecoder.sourceFrameIndex(
+                for: presentationTime,
+                trackStartTime: trackStart,
+                frameDuration: frameDuration
+            ),
+            300
+        )
+    }
+
     func testVideoDecoderMapsPresentationTimesRelativeToTrackStart() {
         let trackStart = CMTime(seconds: 1.5, preferredTimescale: 600)
         let presentationTime = CMTime(seconds: 2.0, preferredTimescale: 600)
@@ -137,6 +155,26 @@ final class PreviewMediaPipelineTests: XCTestCase {
         } else {
             XCTAssertEqual(controller.dimension(), initial)
         }
+    }
+
+    func testAutoPreviewCacheVariantRemainsStableWhenRenderScaleChanges() throws {
+        var project = EditorProject.make(name: "Auto Preview Cache Identity")
+        let composition = try XCTUnwrap(project.compositions.first)
+        project.previewSettings.quality = "Auto"
+
+        let lowerResolution = TimelineFrameCompositor.cacheVariant(
+            for: composition,
+            project: project,
+            renderScaleOverride: 0.25
+        )
+        let higherResolution = TimelineFrameCompositor.cacheVariant(
+            for: composition,
+            project: project,
+            renderScaleOverride: 0.5
+        )
+
+        XCTAssertEqual(lowerResolution, higherResolution)
+        XCTAssertTrue(lowerResolution.hasPrefix("auto-"))
     }
 
     func testSixteenthQualityUsesDistinctCacheVariantDimensions() throws {
