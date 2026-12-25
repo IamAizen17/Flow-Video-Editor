@@ -3923,7 +3923,8 @@ struct EditorWorkspaceView: View {
             return
         }
         let cacheEnabled = cacheFramesWhenIdle
-        if !cacheEnabled && idle {
+        let isIdleFill = idle && !playbackDriver.isPlaying
+        if !cacheEnabled && isIdleFill {
             if !playbackDriver.isPlaying { scheduleActiveCompositionPreviewFrameLoad() }
             return
         }
@@ -3940,14 +3941,14 @@ struct EditorWorkspaceView: View {
         let prefetchGeneration = UUID()
         compositionPrefetchGeneration = prefetchGeneration
 
-        compositionPrefetchTask = Task(priority: idle ? .utility : .userInitiated) { @MainActor in
-            let coalescingDelay = idle && cacheEnabled ? PreviewIdleCacheFiller.startDelayNanoseconds : 0
+        compositionPrefetchTask = Task(priority: isIdleFill ? .utility : .userInitiated) { @MainActor in
+            let coalescingDelay = isIdleFill && cacheEnabled ? PreviewIdleCacheFiller.startDelayNanoseconds : 0
             try? await Task.sleep(nanoseconds: coalescingDelay)
             guard !Task.isCancelled, compositionPrefetchGeneration == prefetchGeneration, project.id == projectID else {
                 if compositionPrefetchGeneration == prefetchGeneration { compositionPrefetchTask = nil }
                 return
             }
-            if idle && cacheEnabled && !previewIdleCacheFiller.canFill(
+            if isIdleFill && cacheEnabled && !previewIdleCacheFiller.canFill(
                 isPlaying: playbackDriver.isPlaying,
                 isExporting: exportService.isExporting,
                 sceneIsActive: scenePhase == .active,
@@ -4051,7 +4052,7 @@ struct EditorWorkspaceView: View {
                             isRealTimePlayback: true
                         )
                     }
-                } else if composition.id == active.id && cacheEnabled && idle {
+                } else if composition.id == active.id && cacheEnabled && isIdleFill {
                     let chunkSize = max(min(composition.frameRate, 120) * 2, 24)
                     let ranges = previewIdleCacheFiller.ranges(
                         startingAt: startFrame,
@@ -4084,7 +4085,7 @@ struct EditorWorkspaceView: View {
                 } else {
                     let frameCount = composition.id == active.id
                         ? 1
-                        : (cacheEnabled ? (idle ? 8 : 2) : 1)
+                        : (cacheEnabled ? (isIdleFill ? 8 : 2) : 1)
                     await compositor.preRender(
                         composition: composition,
                         project: snapshot,
