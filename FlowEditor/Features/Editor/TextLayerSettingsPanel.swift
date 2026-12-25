@@ -21,6 +21,7 @@ struct TextLayerSettingsPanel: View {
     @State private var textAnimators: [TimelineTextAnimator]
     @State private var selectedAnimatorID: UUID?
     @State private var showingAnimatorGraph = false
+    @State private var animatorGraphViewportState = TimelineGraphViewportState()
     @State private var showingFontPicker = false
     @State private var showingFontImporter = false
     @State private var importError: String?
@@ -184,12 +185,18 @@ struct TextLayerSettingsPanel: View {
         .sheet(isPresented: $showingAnimatorGraph) {
             if let animator = selectedAnimator {
                 TimelineGraphEditorPanel(
-                    keyframes: animator.keyframes ?? [],
+                    keyframes: Binding(
+                        get: { selectedAnimator?.keyframes ?? [] },
+                        set: { updated in
+                            updateSelectedAnimator { $0.keyframes = updated.isEmpty ? nil : updated }
+                        }
+                    ),
                     currentFrame: currentFrame,
                     frameRate: frameRate,
                     initialProperty: animator.keyframes?.first?.property ?? "position",
                     layerStartFrame: layerStartFrame,
                     viewport: $viewport,
+                    curveViewportState: $animatorGraphViewportState,
                     onSeekFrame: onSeekFrame,
                     onPreviewChange: { updated in
                         updateSelectedAnimator { $0.keyframes = updated.isEmpty ? nil : updated }
