@@ -24,7 +24,7 @@ The graph is tied to the active property track and one adjacent keyframe interva
 2. TimelineGraphEngine owns interpolation and evaluation. The view does not implement a second renderer-side easing function.
 3. Built-in preset curves are sampled from TimelineGraphEngine.easingValue. Legacy interpolation curves are sampled through the canonical evaluator. Custom curves use the same Bezier segment controls consumed by evaluation.
 4. Spatial paths use TimelineGraphEngine.spatialProgress and spatialProgressSegment; path geometry and temporal progress remain separate.
-5. Curve edits write to the same bound keyframe array used by Move & Transform, preview, history, persistence and export.
+5. Curve edits write to the same bound keyframe array used by Move & Transform, preview, history, persistence and export. Preview composition and CompositionExportService both use TimelineFrameCompositor, whose evaluated transform path uses TimelineGraphEngine.compiledEvaluator.
 6. Curve mutations are grouped into semantic history transactions. Cancelled handle drags restore their original keyframe snapshot.
 
 ## Presets and boundaries
@@ -44,6 +44,6 @@ Copy stores the source interval's start and end keyframe easing metadata. Paste 
 
 ## Verification
 
-Unit coverage checks deterministic preset samples, custom scalar tangent serialization and evaluation, shared spatial progress serialization and evaluation, curve clipboard mutation, gesture ownership and cancellation rollback. The editor workspace UI test opens Easing Curve from Move & Transform, adds a second keyframe, applies an engine preset, returns to Move & Transform, and checks that both graph entry points have the same dimensions as the Move & Transform panel rather than full-screen dimensions.
+Unit coverage checks deterministic preset samples, custom scalar tangent serialization and evaluation, shared spatial progress serialization and evaluation, compiled evaluator parity across serialized segments, overshoot preset behavior, curve clipboard mutation, gesture ownership and cancellation rollback. The editor workspace UI test opens Easing Curve from Move & Transform, adds a second keyframe, applies an engine preset, returns to Move & Transform, and checks that both graph entry points have the same dimensions as the Move & Transform panel rather than full-screen dimensions.
 
 The final acceptance gate requires a successful iOS Simulator build/test run and visual inspection of the compact-panel screenshot on the supported phone simulator.
