@@ -21,6 +21,7 @@ struct SettingsView: View {
     @AppStorage("flow.export.autoSaveToPhotos") private var autoSaveRendersToPhotos = true
     @AppStorage("flow.preview.cacheWhenIdle") private var cacheFramesWhenIdle = true
     @AppStorage("flow.preview.diskCacheEnabled") private var diskCacheEnabled = true
+    @AppStorage("flow.debug.previewHUD") private var previewDebugHUDEnabled = false
     @AppStorage("flow.editing.showAllLayersWhenSelected") private var showAllLayersWhenSelected = true
     @AppStorage("flow.editing.trackpadSnapping") private var trackpadSnappingEnabled = true
     @AppStorage("flow.feedback.enabled") private var taskFeedbackEnabled = true
@@ -302,7 +303,7 @@ struct SettingsView: View {
                             Text("Cache Frames When Idle")
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(FlowTheme.primaryText)
-                            Text("Decode upcoming preview frames in the background, reuse them while scrubbing, and discard frames outside the active window.")
+                            Text("Build a bounded sequential look-ahead while playing, fill the timeline while idle, and retain reusable frames until budget pressure or an explicit edit invalidation.")
                                 .font(.system(size: 10))
                                 .foregroundStyle(FlowTheme.secondaryText)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -325,6 +326,20 @@ struct SettingsView: View {
                     .tint(FlowTheme.accent)
                     .accessibilityLabel("Persistent disk cache")
                     divider
+                    Toggle(isOn: $previewDebugHUDEnabled) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Preview Diagnostics HUD")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(FlowTheme.primaryText)
+                            Text("Show cache hits, memory occupancy, decoder sessions, producer lead and GPU wait timings over the editor preview.")
+                                .font(.system(size: 10))
+                                .foregroundStyle(FlowTheme.secondaryText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .tint(FlowTheme.accent)
+                    .accessibilityLabel("Preview diagnostics HUD")
+                    divider
                     settingRow("Memory Pressure", detail: "Proactive iOS memory-pressure monitoring") {
                         Text(memoryMonitor.pressureLevel.rawValue.capitalized)
                             .font(.system(size: 11, weight: .semibold))
@@ -343,7 +358,7 @@ struct SettingsView: View {
                             .foregroundStyle(FlowTheme.primaryText)
                     }
                     divider
-                    settingRow("Decoded Frame Cache", detail: "Decoded video pixel buffers") {
+                    settingRow("Decoded Frame Cache", detail: "Decoded source and preview pixel buffers, including the sequential decoder ring") {
                         Text(formattedSize(Int64(memoryMonitor.cacheUsage.decodedFrameBytes)))
                             .font(.system(size: 11, weight: .semibold, design: .monospaced))
                             .foregroundStyle(FlowTheme.primaryText)
@@ -355,7 +370,7 @@ struct SettingsView: View {
                             .foregroundStyle(FlowTheme.primaryText)
                     }
                     divider
-                    settingRow("Tracked Engine Cache", detail: "Sum of registered preview, decoded-frame and Metal cache usage") {
+                    settingRow("Tracked Engine Cache", detail: "Sum of registered preview, decoded source, decoded-frame and Metal cache usage") {
                         Text(formattedSize(Int64(memoryMonitor.cacheUsage.totalBytes)))
                             .font(.system(size: 12, weight: .bold, design: .monospaced))
                             .foregroundStyle(FlowTheme.accent)
