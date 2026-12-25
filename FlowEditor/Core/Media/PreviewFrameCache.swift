@@ -6,6 +6,14 @@ import ImageIO
 import UIKit
 import os
 
+enum PreviewCacheEvictionReason: String {
+    case budget
+    case memoryWarning
+    case criticalPressure
+    case export
+    case manual
+}
+
 enum PreviewFrameCacheLevel: Int, Equatable {
     case disk
     case memory
@@ -68,7 +76,10 @@ final class PreviewFrameCache: ObservableObject {
         memoryWarningObserver = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.trimMemory(to: max(self.memoryBudgetBytes / 3, 2 * 1_024 * 1_024))
+                self.trimMemory(
+                    to: max(self.memoryBudgetBytes / 3, 2 * 1_024 * 1_024),
+                    reason: .memoryWarning
+                )
             }
         }
     }
@@ -635,14 +646,18 @@ final class PreviewFrameCache: ObservableObject {
         trimMemory(to: budget)
     }
 
-    func trimMemory(to bytes: Int) {
+    func trimMemory(to bytes: Int, reason: PreviewCacheEvictionReason = .budget) {
         let budget = max(bytes, 0)
         memoryBudgetBytes = budget
         while memoryCostBytes > budget, let oldestKey = memoryAccessOrder.removeLeastRecent() {
+            let removedBytes = memoryCosts.removeValue(forKey: oldestKey)
+                ?? pixelBufferCosts.removeValue(forKey: oldestKey)
+                ?? 0
             memory.removeValue(forKey: oldestKey)
             pixelBuffers.removeValue(forKey: oldestKey)
             memoryCosts.removeValue(forKey: oldestKey)
             pixelBufferCosts.removeValue(forKey: oldestKey)
+            PreviewPerformanceMetrics.shared.recordEviction(bytes: removedBytes, reason: reason.rawValue)
         }
         PreviewPerformanceMetrics.shared.updateCacheBytes(memoryCostBytes)
     }
@@ -758,7 +773,7 @@ final class PreviewFrameCache: ObservableObject {
                         }.value
                         guard let self else { return }
                         for url in removedURLs {
-                            PreviewPerformanceMetrics.shared.recordEviction(bytes: 0, disk: true)
+                            PreviewPerformanceMetrics.shared.recordEviction(bytes: 0, reason: "disk-lru", disk: true)
                             self.removeDiskIndexEntry(for: url, projectID: projectID)
                         }
                     }
