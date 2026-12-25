@@ -66,6 +66,7 @@ final class PreviewFrameCache: ObservableObject {
         let cacheVariant: String
     }
     private var precompositionFrameIndex: [PrecompositionIndexKey: [Int]] = [:]
+    private var precompositionDiskFrameIndex: [PrecompositionIndexKey: Set<Int>] = [:]
     private var precompositionMemoryFrameIndex: [PrecompositionIndexKey: Set<Int>] = [:]
     private var diskIndexedPrecompositionKeys: Set<PrecompositionIndexKey> = []
     private let fileManager = FileManager.default
@@ -342,6 +343,7 @@ final class PreviewFrameCache: ObservableObject {
                 cacheVariant: variant
             )
             precompositionFrameIndex[indexKey]?.removeAll { $0 == normalizedFrame }
+            precompositionDiskFrameIndex[indexKey]?.remove(normalizedFrame)
             return nil
         }
         PreviewPerformanceMetrics.shared.recordCacheHit(disk: true)
@@ -453,12 +455,14 @@ final class PreviewFrameCache: ObservableObject {
                 }.filter { $0 >= 0 && $0 < frameCount }
             }.value
             if isDiskCacheEnabled {
+                precompositionDiskFrameIndex[indexKey] = Set(scannedFrames)
                 precompositionFrameIndex[indexKey] = Array(Set((precompositionFrameIndex[indexKey] ?? []) + scannedFrames)).sorted()
                 diskIndexedPrecompositionKeys.insert(indexKey)
             }
         }
-        let indexedFrames = precompositionFrameIndex[indexKey] ?? []
-        let diskFrames = includeDisk ? indexedFrames.filter { $0 >= 0 && $0 < frameCount } : []
+        let diskFrames = includeDisk
+            ? Array(precompositionDiskFrameIndex[indexKey] ?? []).filter { $0 >= 0 && $0 < frameCount }
+            : []
 
         var levels: [Int: PreviewFrameCacheLevel] = [:]
         for frame in diskFrames { levels[frame] = .disk }
@@ -481,6 +485,22 @@ final class PreviewFrameCache: ObservableObject {
             precompositionFrameIndex[indexKey] = memoryFrames.sorted()
         }
         return ranges
+    }
+
+    private func markPrecompositionDiskFrame(
+        projectID: UUID,
+        compositionID: UUID,
+        revision: Int,
+        frame: Int,
+        cacheVariant: String
+    ) {
+        let indexKey = PrecompositionIndexKey(
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: revision,
+            cacheVariant: cacheVariant
+        )
+        precompositionDiskFrameIndex[indexKey, default: []].insert(frame)
     }
 
     private func markPrecompositionMemoryFrame(
@@ -582,6 +602,10 @@ final class PreviewFrameCache: ObservableObject {
             cacheVariant: variant
         )
         precompositionFrameIndex[indexKey]?.removeAll { lower <= $0 && $0 < upper }
+        precompositionDiskFrameIndex[indexKey]?.subtract(lower..<upper)
+        precompositionMemoryFrameIndex[indexKey] = Set(
+            (precompositionMemoryFrameIndex[indexKey] ?? []).filter { !(lower <= $0 && $0 < upper) }
+        )
         guard pruneDisk,
               let directory = precompositionDirectory(
                 projectID: projectID,
@@ -614,6 +638,12 @@ final class PreviewFrameCache: ObservableObject {
             precompositionFrameKeys.removeValue(forKey: key)
         }
         precompositionFrameIndex = precompositionFrameIndex.filter {
+            $0.key.projectID != projectID || $0.key.compositionID != compositionID || $0.key.revision == revision
+        }
+        precompositionDiskFrameIndex = precompositionDiskFrameIndex.filter {
+            $0.key.projectID != projectID || $0.key.compositionID != compositionID || $0.key.revision == revision
+        }
+        precompositionMemoryFrameIndex = precompositionMemoryFrameIndex.filter {
             $0.key.projectID != projectID || $0.key.compositionID != compositionID || $0.key.revision == revision
         }
         diskIndexedPrecompositionKeys = Set(diskIndexedPrecompositionKeys.filter {
@@ -732,6 +762,7 @@ final class PreviewFrameCache: ObservableObject {
         mediaFrameKeys.removeAll()
         precompositionFrameKeys.removeAll()
         precompositionFrameIndex.removeAll()
+        precompositionDiskFrameIndex.removeAll()
         precompositionMemoryFrameIndex.removeAll()
         diskIndexedPrecompositionKeys.removeAll()
         cachedFrameCount = 0
@@ -800,6 +831,15 @@ final class PreviewFrameCache: ObservableObject {
                     try FileManager.default.moveItem(at: temporaryURL, to: destinationURL)
                 }
                 if self.activeProjectID == projectID { self.cachedFrameCount += 1 }
+                if let metadata = self.precompositionFrameKeys[key] {
+                    self.markPrecompositionDiskFrame(
+                        projectID: metadata.projectID,
+                        compositionID: metadata.compositionID,
+                        revision: metadata.revision,
+                        frame: metadata.frame,
+                        cacheVariant: metadata.cacheVariant
+                    )
+                }
                 self.completedDiskWriteCount += 1
                 if self.completedDiskWriteCount.isMultiple(of: 32),
                    let root = self.cacheRoot(projectID: projectID) {
@@ -907,6 +947,7 @@ final class PreviewFrameCache: ObservableObject {
         let key = precompositionKey(indexKey.projectID, compositionID, revision, frame, variant: variant)
         guard memory[key] == nil, pixelBuffers[key] == nil else { return }
         precompositionFrameIndex[indexKey]?.removeAll { $0 == frame }
+        precompositionDiskFrameIndex[indexKey]?.remove(frame)
     }
 
     private func cacheRoot(projectID: UUID) -> URL? {
