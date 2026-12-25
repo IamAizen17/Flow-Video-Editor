@@ -278,18 +278,15 @@ final class MemoryPressureMonitor: ObservableObject {
         pressureLevel = level
         pressureRecoveryTask?.cancel()
         pressureRecoveryTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 4_000_000_000)
-            guard let self, !Task.isCancelled else { return }
-            self.refreshMemoryAvailability()
-            if self.pressureLevel != .normal {
-                self.pressureRecoveryTask = Task { @MainActor [weak self] in
-                    try? await Task.sleep(nanoseconds: 4_000_000_000)
-                    guard let self, !Task.isCancelled else { return }
-                    let available = Int(os_proc_available_memory())
-                    if available >= 512 * 1_024 * 1_024 {
-                        self.pressureLevel = .normal
-                        self.refreshMemoryAvailability()
-                    }
+            for _ in 0..<8 {
+                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                guard let self, !Task.isCancelled else { return }
+                let available = Int(os_proc_available_memory())
+                if available >= 512 * 1_024 * 1_024 {
+                    self.pressureLevel = .normal
+                    self.refreshMemoryAvailability()
+                    self.pressureRecoveryTask = nil
+                    return
                 }
             }
         }
