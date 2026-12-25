@@ -14,7 +14,7 @@ final class AlightMotionXMLImporterTests: XCTestCase {
         <transform>
           <location value="600,300,0"/>
           <scale value="2,1.5"/>
-          <opacity value="0.75"/>
+          <opacity value="0.75"><kf t="0.5" v="1.0"/><kf t="1.5" v="0.5"/></opacity>
           <rotation value="15"/>
         </transform>
         <effect id="com.alightcreative.effects.brightcont2">
@@ -63,6 +63,7 @@ final class AlightMotionXMLImporterTests: XCTestCase {
         XCTAssertEqual(video.transform.positionY, -50, accuracy: 0.001)
         XCTAssertEqual(video.transform.scaleX, 200, accuracy: 0.001)
         XCTAssertEqual(video.transform.opacity, 75, accuracy: 0.001)
+        XCTAssertEqual(video.keyframes.filter { $0.property == "opacity" }.map(\.frame), [15, 45])
         XCTAssertNotNil(video.sourceMediaID)
         XCTAssertEqual(video.clips.first?.sourceStartFrame, 15)
 
