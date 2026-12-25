@@ -581,3 +581,13 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 
 - The updated app target compiled past the previously reported application-source errors. The test target then failed to compile because `CGSize(width: .nan, height: 0)` left the NaN type ambiguous in `TimelineTransformOverlayGeometryTests`.
 - Made the invalid-dimension fixture explicit with `CGFloat.nan`. The simulator suite must be rerun before any XCTest pass or P1-P3 verification is claimed.
+
+
+### 2026-12-25 - Preview playback and memory stabilization implementation
+
+- Corrected sequential video decoding to seek by composition-frame timestamps and map returned sample presentation timestamps back onto the composition timebase. Source minimum frame duration is no longer treated as the composition frame duration, preventing high-frame-rate source footage from advancing the preview at the wrong rate.
+- Cached decoded samples under the requested composition frame identity rather than incrementing a source-sample counter as though it were a composition-frame counter.
+- Reduced low-memory-device decoder concurrency/session retention and tightened the conservative cache profile from 96 MB to 56 MB across preview frames, decoded frames, and pooled Metal textures.
+- Added pressure-driven decoder session/generator eviction and bounded playback pre-render batches/lead to reduce in-flight preview memory.
+- Added regression tests for composition timestamp mapping, higher-rate source-to-composition mapping, low-memory budgets, and playback pre-render limits.
+- Simulator and device verification are pending. No playback synchronization or resident-memory improvement is claimed until the iOS Simulator suite and on-device Instruments profiling complete.

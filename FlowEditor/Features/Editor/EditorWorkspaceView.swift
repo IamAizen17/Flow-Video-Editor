@@ -4076,11 +4076,15 @@ struct EditorWorkspaceView: View {
                 let startFrame = min(max(target.1, 0), max(composition.durationFrames - 1, 0))
                 await previewCache.invalidatePrecomposition(projectID: projectID, compositionID: composition.id, keeping: composition.revision)
                 if composition.id == active.id && playbackDriver.isPlaying {
-                    let maximumCount = min(
-                        max(composition.frameRate / 2, 12),
-                        ProcessInfo.processInfo.physicalMemory <= 4 * 1_024 * 1_024 * 1_024 ? 12 : 26
+                    let physicalMemory = ProcessInfo.processInfo.physicalMemory
+                    let maximumCount = PreviewPlaybackBufferPolicy.frameCount(
+                        frameRate: composition.frameRate,
+                        physicalMemory: physicalMemory
                     )
-                    let maximumLead = max(min(composition.frameRate, 120) * 2, maximumCount)
+                    let maximumLead = PreviewPlaybackBufferPolicy.maximumLeadFrames(
+                        frameRate: composition.frameRate,
+                        physicalMemory: physicalMemory
+                    )
                     while playbackDriver.isPlaying,
                           !Task.isCancelled,
                           compositionPrefetchGeneration == prefetchGeneration,

@@ -122,10 +122,10 @@ actor PreviewVideoFrameDecoder {
 
     init() {
         let lowMemoryDevice = ProcessInfo.processInfo.physicalMemory <= 4 * 1_024 * 1_024 * 1_024
-        maximumSessionCount = lowMemoryDevice ? 3 : 4
-        maximumConcurrentDecodeCount = lowMemoryDevice ? 2 : 3
-        maximumDecodedFrameCount = lowMemoryDevice ? 24 : 48
-        maximumDecodedFrameBytes = lowMemoryDevice ? 64 * 1_024 * 1_024 : 128 * 1_024 * 1_024
+        maximumSessionCount = lowMemoryDevice ? 1 : 2
+        maximumConcurrentDecodeCount = lowMemoryDevice ? 1 : 2
+        maximumDecodedFrameCount = lowMemoryDevice ? 8 : 16
+        maximumDecodedFrameBytes = lowMemoryDevice ? 24 * 1_024 * 1_024 : 48 * 1_024 * 1_024
         decodedFrameRing = PreviewDecodedFrameRing(
             maximumFrameCount: maximumDecodedFrameCount,
             maximumByteCount: maximumDecodedFrameBytes
@@ -159,6 +159,17 @@ actor PreviewVideoFrameDecoder {
         let frameValue = elapsed / duration
         guard frameValue.isFinite, frameValue >= -1, frameValue < Double(Int.max) else { return nil }
         return max(Int(frameValue.rounded()), 0)
+    }
+
+    nonisolated static func compositionPresentationTime(
+        for frame: Int,
+        trackStartTime: CMTime,
+        frameRate: Int
+    ) -> CMTime? {
+        guard frame >= 0, frameRate > 0, trackStartTime.isNumeric else { return nil }
+        let frameTime = CMTime(value: Int64(frame), timescale: Int32(frameRate))
+        let presentationTime = CMTimeAdd(trackStartTime, frameTime)
+        return presentationTime.isNumeric ? presentationTime : nil
     }
 
     private func acquireSourcePermit(_ key: String) async {
@@ -268,8 +279,8 @@ actor PreviewVideoFrameDecoder {
         guard let session else { return nil }
 
         var sampleResult: CMSampleBuffer?
-        var decodedFrameIndex = session.nextFrame
-        while decodedFrameIndex <= frame {
+        var decodedFrameIndex: Int?
+        while sampleResult == nil {
             guard !Task.isCancelled else { return nil }
             guard session.reader.status == .reading,
                   let sample = session.output.copyNextSampleBuffer() else {
@@ -281,38 +292,36 @@ actor PreviewVideoFrameDecoder {
 
             let presentationTime = CMSampleBufferGetPresentationTimeStamp(sample)
             guard presentationTime.isNumeric,
-                  let pixelBuffer = CMSampleBufferGetImageBuffer(sample) else { continue }
+                  let pixelBuffer = CMSampleBufferGetImageBuffer(sample),
+                  let sampleFrameIndex = Self.sourceFrameIndex(
+                    for: presentationTime,
+                    trackStartTime: session.sourceStartTime,
+                    frameRate: frameRate
+                  ) else { continue }
+            guard sampleFrameIndex >= frame else { continue }
+            guard sampleFrameIndex - frame <= 1 else { break }
             sampleResult = sample
-            let frameKey = "\(key)#frame-\(decodedFrameIndex)"
-            let box = PreviewDecodedFrameBox(
-                pixelBuffer: pixelBuffer,
-                preferredTransform: session.preferredTransform
-            )
-            decodedFrameRing.insert(
-                box,
-                forKey: frameKey,
-                cost: max(CVPixelBufferGetDataSize(pixelBuffer), 1)
-            )
-            if decodedFrameIndex >= frame { break }
-            decodedFrameIndex += 1
+            decodedFrameIndex = sampleFrameIndex
         }
 
         guard let sample = sampleResult,
-              abs(decodedFrameIndex - frame) <= 1,
+              let decodedFrameIndex,
+              decodedFrameIndex >= frame,
+              decodedFrameIndex - frame <= 1,
               let pixelBuffer = CMSampleBufferGetImageBuffer(sample) else {
             session.reader.cancelReading()
             sessions.removeValue(forKey: key)
             accessOrder.removeAll { $0 == key }
             return nil
         }
-        session.nextFrame = decodedFrameIndex + 1
+        session.nextFrame = frame + 1
         let box = PreviewDecodedFrameBox(
             pixelBuffer: pixelBuffer,
             preferredTransform: session.preferredTransform
         )
         decodedFrameRing.insert(
             box,
-            forKey: "\(key)#frame-\(decodedFrameIndex)",
+            forKey: cachedFrameKey,
             cost: max(CVPixelBufferGetDataSize(pixelBuffer), 1)
         )
         return PreviewDecodedFrame(
@@ -355,7 +364,33 @@ actor PreviewVideoFrameDecoder {
     }
 
     func trimMemory(to bytes: Int) {
-        decodedFrameRing.trim(to: bytes)
+        let budget = max(bytes, 0)
+        decodedFrameRing.trim(to: budget)
+
+        let targetSessionCount = budget <= 2 * 1_024 * 1_024
+            ? 0
+            : (budget <= 8 * 1_024 * 1_024 ? 1 : maximumSessionCount)
+        while sessions.count > targetSessionCount {
+            guard let oldest = accessOrder.first ?? sessions.keys.first else { break }
+            sessions.removeValue(forKey: oldest)?.reader.cancelReading()
+            accessOrder.removeAll { $0 == oldest }
+            if transformedGenerators[oldest] == nil {
+                sourceStartTimes.removeValue(forKey: oldest)
+                frameDurations.removeValue(forKey: oldest)
+            }
+        }
+
+        if budget <= 2 * 1_024 * 1_024 {
+            for generator in transformedGenerators.values {
+                generator.cancelAllCGImageGeneration()
+            }
+            transformedGenerators.removeAll()
+            transformedGeneratorAccessOrder.removeAll()
+            if sessions.isEmpty {
+                sourceStartTimes.removeAll()
+                frameDurations.removeAll()
+            }
+        }
         publishDecoderMetrics()
     }
 
@@ -427,14 +462,7 @@ actor PreviewVideoFrameDecoder {
                   let timeRange = try? await track.load(.timeRange) else { return nil }
             sourceStartTime = timeRange.start
             sourceStartTimes[key] = sourceStartTime
-            let loadedFrameDuration = try? await track.load(.minFrameDuration)
-            if let loadedFrameDuration,
-               loadedFrameDuration.isNumeric,
-               CMTimeCompare(loadedFrameDuration, .zero) > 0 {
-                frameDurations[key] = loadedFrameDuration
-            } else {
-                frameDurations[key] = CMTime(value: 1, timescale: Int32(max(frameRate, 1)))
-            }
+            frameDurations[key] = CMTime(value: 1, timescale: Int32(max(frameRate, 1)))
         }
 
         let generator: AVAssetImageGenerator
@@ -459,11 +487,12 @@ actor PreviewVideoFrameDecoder {
             transformedGenerators[key] = generator
         }
 
-        let duration = frameDurations[key] ?? CMTime(value: 1, timescale: Int32(frameRate))
-        let presentationTime = CMTimeAdd(
-            sourceStartTime,
-            CMTimeMultiply(duration, multiplier: Int32(min(frame, Int(Int32.max))))
+        let presentationTime = Self.compositionPresentationTime(
+            for: frame,
+            trackStartTime: sourceStartTime,
+            frameRate: frameRate
         )
+        guard let presentationTime else { return nil }
         guard let generated = try? await withTaskCancellationHandler(
             operation: { try await generator.image(at: presentationTime) },
             onCancel: { generator.cancelAllCGImageGeneration() }
@@ -504,15 +533,14 @@ actor PreviewVideoFrameDecoder {
             throw PreviewVideoDecodeError.invalidDuration
         }
         let sourceStartTime = trackTimeRange.start
-        let loadedFrameDuration = try await track.load(.minFrameDuration)
-        guard !Task.isCancelled else { throw CancellationError() }
-        let frameDuration = loadedFrameDuration.isNumeric && CMTimeCompare(loadedFrameDuration, .zero) > 0
-            ? loadedFrameDuration
-            : CMTime(value: 1, timescale: Int32(frameRate))
-        let start = CMTimeAdd(
-            sourceStartTime,
-            CMTimeMultiply(frameDuration, multiplier: Int32(min(frame, Int(Int32.max))))
-        )
+        let frameDuration = CMTime(value: 1, timescale: Int32(frameRate))
+        guard let start = Self.compositionPresentationTime(
+            for: frame,
+            trackStartTime: sourceStartTime,
+            frameRate: frameRate
+        ) else {
+            throw PreviewVideoDecodeError.invalidDuration
+        }
         let remaining = CMTimeSubtract(CMTimeRangeGetEnd(trackTimeRange), start)
         guard CMTimeCompare(remaining, .zero) > 0 else { throw PreviewVideoDecodeError.invalidDuration }
 

@@ -296,6 +296,18 @@ final class PreviewWorkSchedulerTests: XCTestCase {
         ))
     }
 
+    func testPlaybackBufferPolicyBoundsLowMemoryPrefetch() {
+        let lowMemory = UInt64(4) * 1_024 * 1_024 * 1_024
+        XCTAssertEqual(PreviewPlaybackBufferPolicy.frameCount(frameRate: 30, physicalMemory: lowMemory), 4)
+        XCTAssertEqual(PreviewPlaybackBufferPolicy.maximumLeadFrames(frameRate: 30, physicalMemory: lowMemory), 15)
+    }
+
+    func testPlaybackBufferPolicyKeepsLargerButBoundedLeadOnHigherMemoryDevices() {
+        let highMemory = UInt64(6) * 1_024 * 1_024 * 1_024
+        XCTAssertEqual(PreviewPlaybackBufferPolicy.frameCount(frameRate: 30, physicalMemory: highMemory), 7)
+        XCTAssertEqual(PreviewPlaybackBufferPolicy.maximumLeadFrames(frameRate: 30, physicalMemory: highMemory), 30)
+    }
+
     func testIdleFillerStartsAtPlayheadThenWraps() {
         let filler = PreviewIdleCacheFiller()
         XCTAssertEqual(

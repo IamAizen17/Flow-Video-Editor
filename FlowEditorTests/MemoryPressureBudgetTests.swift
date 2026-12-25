@@ -9,9 +9,13 @@ final class MemoryPressureBudgetTests: XCTestCase {
 
     func testFallbackPreservesExistingDeviceClassBudgets() {
         let lowMemory = MemoryCacheBudgets.fallback(physicalMemory: 4 * 1_024 * 1_024 * 1_024)
-        XCTAssertEqual(lowMemory.previewFrameBytes, 40 * megabyte)
-        XCTAssertEqual(lowMemory.decodedFrameBytes, 24 * megabyte)
-        XCTAssertEqual(lowMemory.metalTextureBytes, 32 * megabyte)
+        XCTAssertEqual(lowMemory.previewFrameBytes, 24 * megabyte)
+        XCTAssertEqual(lowMemory.decodedFrameBytes, 16 * megabyte)
+        XCTAssertEqual(lowMemory.metalTextureBytes, 16 * megabyte)
+        XCTAssertEqual(
+            lowMemory.previewFrameBytes + lowMemory.decodedFrameBytes + lowMemory.metalTextureBytes,
+            56 * megabyte
+        )
 
         let highMemory = MemoryCacheBudgets.fallback(physicalMemory: 6 * 1_024 * 1_024 * 1_024)
         XCTAssertEqual(highMemory.previewFrameBytes, 72 * megabyte)

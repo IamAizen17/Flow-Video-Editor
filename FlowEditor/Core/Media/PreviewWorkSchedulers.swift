@@ -106,3 +106,22 @@ final class PreviewIdleCacheFiller {
         }
     }
 }
+
+
+enum PreviewPlaybackBufferPolicy {
+    static func frameCount(frameRate: Int, physicalMemory: UInt64) -> Int {
+        let fps = min(max(frameRate, 1), 120)
+        let lowMemoryDevice = physicalMemory <= 4 * 1_024 * 1_024 * 1_024
+        return min(max(fps / 4, 2), lowMemoryDevice ? 4 : 8)
+    }
+
+    static func maximumLeadFrames(frameRate: Int, physicalMemory: UInt64) -> Int {
+        let fps = min(max(frameRate, 1), 120)
+        let lowMemoryDevice = physicalMemory <= 4 * 1_024 * 1_024 * 1_024
+        let leadDuration = lowMemoryDevice ? 0.5 : 1.0
+        return max(Int((Double(fps) * leadDuration).rounded(.up)), frameCount(
+            frameRate: fps,
+            physicalMemory: physicalMemory
+        ))
+    }
+}

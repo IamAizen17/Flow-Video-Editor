@@ -95,6 +95,42 @@ final class PreviewMediaPipelineTests: XCTestCase {
         )
     }
 
+    func testCompositionFrameTimestampUsesCompositionRateNotSourceMinimumDuration() {
+        let trackStart = CMTime(seconds: 2, preferredTimescale: 60_000)
+        let compositionTarget = PreviewVideoFrameDecoder.compositionPresentationTime(
+            for: 30,
+            trackStartTime: trackStart,
+            frameRate: 30
+        )
+
+        XCTAssertEqual(compositionTarget, CMTime(seconds: 3, preferredTimescale: 60_000))
+        XCTAssertEqual(
+            PreviewVideoFrameDecoder.sourceFrameIndex(
+                for: compositionTarget ?? .invalid,
+                trackStartTime: trackStart,
+                frameRate: 30
+            ),
+            30
+        )
+    }
+
+    func testPresentationTimestampMapsHigherRateSourceIntoCompositionFrames() {
+        let trackStart = CMTime(seconds: 1.25, preferredTimescale: 90_000)
+        let sourcePresentationTime = CMTimeAdd(
+            trackStart,
+            CMTime(value: 3, timescale: 90)
+        )
+
+        XCTAssertEqual(
+            PreviewVideoFrameDecoder.sourceFrameIndex(
+                for: sourcePresentationTime,
+                trackStartTime: trackStart,
+                frameRate: 30
+            ),
+            1
+        )
+    }
+
     @MainActor
     func testClosingProjectPreservesDiskBackedMediaFrames() async throws {
         let cache = PreviewFrameCache()
