@@ -1,5 +1,6 @@
 import Foundation
 import Metal
+import os
 
 enum MetalExecutionError: LocalizedError {
     case deviceUnavailable
@@ -322,6 +323,10 @@ final class MetalBufferPool {
 }
 
 final class MetalComputeDispatcher {
+    private static let performanceLog = OSLog(
+        subsystem: Bundle.main.bundleIdentifier ?? "com.flow.editor",
+        category: "PreviewGPU"
+    )
     private let commandQueue: MTLCommandQueue
 
     init(commandQueue: MTLCommandQueue) {
@@ -354,6 +359,7 @@ final class MetalComputeDispatcher {
         guard let commandBuffer = commandQueue.makeCommandBuffer() else {
             throw MetalExecutionError.commandBufferUnavailable
         }
+        Task { @MainActor in PreviewPerformanceMetrics.shared.recordGPUCommandBuffer() }
         return commandBuffer
     }
 
@@ -380,8 +386,16 @@ final class MetalComputeDispatcher {
     }
 
     func waitForCompletion(_ commandBuffer: MTLCommandBuffer) throws {
+        let startedAt = ProcessInfo.processInfo.systemUptime
+        let signpostID = OSSignpostID(log: Self.performanceLog)
+        os_signpost(.begin, log: Self.performanceLog, name: "MetalWait", signpostID: signpostID)
         commandBuffer.waitUntilCompleted()
+        let duration = ProcessInfo.processInfo.systemUptime - startedAt
+        os_signpost(.end, log: Self.performanceLog, name: "MetalWait", signpostID: signpostID,
+                    "duration_ms=%.3f status=%d", duration * 1_000, commandBuffer.status.rawValue)
+        Task { @MainActor in PreviewPerformanceMetrics.shared.recordGPUWait(duration: duration) }
         if commandBuffer.status == .error {
+            Task { @MainActor in PreviewPerformanceMetrics.shared.recordGPUError() }
             throw MetalExecutionError.commandExecutionFailed(
                 commandBuffer.error?.localizedDescription ?? "Unknown GPU error."
             )
@@ -389,9 +403,13 @@ final class MetalComputeDispatcher {
     }
 
     func commitAndWaitAsync(_ commandBuffer: MTLCommandBuffer) async throws {
+        let startedAt = ProcessInfo.processInfo.systemUptime
+        let signpostID = OSSignpostID(log: Self.performanceLog)
+        os_signpost(.begin, log: Self.performanceLog, name: "MetalWaitAsync", signpostID: signpostID)
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             commandBuffer.addCompletedHandler { buffer in
                 if buffer.status == .error {
+                    Task { @MainActor in PreviewPerformanceMetrics.shared.recordGPUError() }
                     continuation.resume(throwing: MetalExecutionError.commandExecutionFailed(
                         buffer.error?.localizedDescription ?? "Unknown GPU error."
                     ))
@@ -401,5 +419,9 @@ final class MetalComputeDispatcher {
             }
             commandBuffer.commit()
         }
+        let duration = ProcessInfo.processInfo.systemUptime - startedAt
+        os_signpost(.end, log: Self.performanceLog, name: "MetalWaitAsync", signpostID: signpostID,
+                    "duration_ms=%.3f status=%d", duration * 1_000, commandBuffer.status.rawValue)
+        Task { @MainActor in PreviewPerformanceMetrics.shared.recordGPUWait(duration: duration) }
     }
 }
