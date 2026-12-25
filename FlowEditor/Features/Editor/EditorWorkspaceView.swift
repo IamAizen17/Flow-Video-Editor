@@ -1077,9 +1077,9 @@ struct EditorWorkspaceView: View {
                 previewPump.cancelAll()
                 compositor.cancelActiveRender()
                 previewFrames.cancelPrefetch()
-                previewFrames.clearMemory()
-                decodedFrames.removeAll()
-                compositor.releaseResources()
+                previewFrames.trimMemory(to: max(monitor.currentBudgets.previewFrameBytes / 4, 2 * 1_024 * 1_024))
+                decodedFrames.trimMemory(to: max(monitor.currentBudgets.decodedFrameBytes / 4, 2 * 1_024 * 1_024))
+                compositor.reduceForMemoryPressure(metalPoolBytes: max(monitor.currentBudgets.metalTextureBytes / 4, 2 * 1_024 * 1_024))
             },
             prepareForExport: {
                 previewPump.cancelAll()
