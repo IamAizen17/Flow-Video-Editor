@@ -944,10 +944,11 @@ final class PreviewFrameCache: ObservableObject {
             revision: revision,
             cacheVariant: variant
         )
-        let key = precompositionKey(indexKey.projectID, compositionID, revision, frame, variant: variant)
-        guard memory[key] == nil, pixelBuffers[key] == nil else { return }
-        precompositionFrameIndex[indexKey]?.removeAll { $0 == frame }
+        let key = precompositionKey(projectID, compositionID, revision, frame, variant: variant)
         precompositionDiskFrameIndex[indexKey]?.remove(frame)
+        if memory[key] == nil && pixelBuffers[key] == nil {
+            precompositionFrameIndex[indexKey]?.removeAll { $0 == frame }
+        }
     }
 
     private func cacheRoot(projectID: UUID) -> URL? {
