@@ -22,6 +22,7 @@ struct TimelineGraphEditorPanel: View {
     private let layerStartFrame: Int
 
     @Binding private var keyframes: [TimelineKeyframe]
+    @Binding private var viewport: TimelineViewportModel
     @State private var selectedProperty: String
     @State private var selectedDimension = 0
     @State private var selectedSegmentID: UUID?
@@ -65,6 +66,7 @@ struct TimelineGraphEditorPanel: View {
         self.currentFrame = max(currentFrame, 0)
         self.layerStartFrame = max(layerStartFrame, 0)
         self._keyframes = keyframes
+        self._viewport = viewport
         self._selectedProperty = State(initialValue: property)
         let points = sorted.filter { $0.property == property }
         let selectedKey = points.first(where: { initialSelectedKeyframeIDs.contains($0.id) })
