@@ -27,8 +27,7 @@ final class PreviewFrameCache: ObservableObject {
     private static var isMainThreadForDiagnostics: Bool { Thread.isMainThread }
     @Published private(set) var cachedFrameCount = 0
 
-    private let memory = NSCache<NSString, UIImage>()
-    private var initialMemoryCountLimit = 48
+    private var memory: [String: UIImage] = [:]
     private var initialMemoryCostLimit = 72 * 1_024 * 1_024
     private var memoryCosts: [String: Int] = [:]
     private var memoryAccessOrder: [String] = []
@@ -63,17 +62,12 @@ final class PreviewFrameCache: ObservableObject {
 
     init() {
         let lowMemoryDevice = ProcessInfo.processInfo.physicalMemory <= 4 * 1_024 * 1_024 * 1_024
-        initialMemoryCountLimit = lowMemoryDevice ? 28 : 48
         initialMemoryCostLimit = lowMemoryDevice ? 40 * 1_024 * 1_024 : 72 * 1_024 * 1_024
-        memory.countLimit = initialMemoryCountLimit
-        memory.totalCostLimit = initialMemoryCostLimit
+        memoryBudgetBytes = initialMemoryCostLimit
         memoryWarningObserver = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.clearMemory()
-                self?.mediaFrameKeys.removeAll()
-                self?.precompositionFrameKeys.removeAll()
-                self?.precompositionFrameIndex.removeAll()
-                self?.diskIndexedPrecompositionKeys.removeAll()
+                guard let self else { return }
+                self.trimMemory(to: max(self.memoryBudgetBytes / 3, 2 * 1_024 * 1_024))
             }
         }
     }
@@ -99,7 +93,7 @@ final class PreviewFrameCache: ObservableObject {
                 pendingWrite.writeTask.cancel()
             }
             precompositionFrameIndex.removeAll()
-            for (key, metadata) in precompositionFrameKeys where memory.object(forKey: key as NSString) != nil {
+            for (key, metadata) in precompositionFrameKeys where memory[key] != nil {
                 indexPrecompositionFrame(
                     projectID: metadata.projectID,
                     compositionID: metadata.compositionID,
@@ -158,7 +152,11 @@ final class PreviewFrameCache: ObservableObject {
     }
 
     func retainMediaFrames(projectID: UUID, mediaID: UUID, keeping range: ClosedRange<Int>, pruneDisk: Bool = true) async {
-        await prune(projectID: projectID, mediaID: mediaID, keeping: range, pruneDisk: pruneDisk)
+        // Retention windows must not delete reusable decoded media frames.
+        _ = projectID
+        _ = mediaID
+        _ = range
+        _ = pruneDisk
     }
 
     func invalidateMediaFrames(projectID: UUID, mediaID: UUID) async {
@@ -183,47 +181,14 @@ final class PreviewFrameCache: ObservableObject {
         cacheVariant: String = "default",
         pruneDisk: Bool = true
     ) async {
-        let variant = normalizedCacheVariant(cacheVariant)
-        let staleKeys = precompositionFrameKeys.compactMap { key, metadata in
-            metadata.projectID == projectID && metadata.compositionID == compositionID && (metadata.revision != revision || metadata.cacheVariant != variant || !range.contains(metadata.frame)) ? key : nil
-        }
-        for key in staleKeys {
-            diskWriteTasks[key]?.writeTask.cancel()
-            diskWriteTasks.removeValue(forKey: key)
-            removeMemoryObject(forKey: key)
-            precompositionFrameKeys.removeValue(forKey: key)
-        }
-        let indexKey = PrecompositionIndexKey(projectID: projectID, compositionID: compositionID, revision: revision, cacheVariant: variant)
-        precompositionFrameIndex = precompositionFrameIndex.filter {
-            $0.key.projectID != projectID ||
-            $0.key.compositionID != compositionID ||
-            ($0.key.revision == revision && $0.key.cacheVariant == variant)
-        }
-        diskIndexedPrecompositionKeys = Set(diskIndexedPrecompositionKeys.filter {
-            $0.projectID != projectID || $0.compositionID != compositionID ||
-            ($0.revision == revision && $0.cacheVariant == variant)
-        })
-        precompositionFrameIndex[indexKey]?.removeAll { !range.contains($0) }
-        guard pruneDisk,
-              let directory = precompositionDirectory(projectID: projectID, compositionID: compositionID, revision: revision, cacheVariant: variant) else { return }
-        let keepRange = range
-        await Task.detached(priority: .utility) {
-            let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
-            for file in files where file.pathExtension.lowercased() == "jpg" {
-                guard let frame = Int(file.deletingPathExtension().lastPathComponent), !keepRange.contains(frame) else { continue }
-                try? FileManager.default.removeItem(at: file)
-            }
-            let revisionDirectory = directory.deletingLastPathComponent()
-            let revisionFiles = (try? FileManager.default.contentsOfDirectory(at: revisionDirectory, includingPropertiesForKeys: nil)) ?? []
-            for child in revisionFiles {
-                if child.pathExtension.lowercased() == "jpg" {
-                    try? FileManager.default.removeItem(at: child)
-                } else if child.lastPathComponent != variant,
-                          (try? child.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
-                    try? FileManager.default.removeItem(at: child)
-                }
-            }
-        }.value
+        // Playback and scrub windows are scheduling hints, never cache invalidation.
+        // Entries are removed only by explicit revision/dirty-range invalidation or budget pressure.
+        _ = projectID
+        _ = compositionID
+        _ = revision
+        _ = range
+        _ = cacheVariant
+        _ = pruneDisk
     }
 
     func cachePrecompositionFrame(
@@ -342,9 +307,9 @@ final class PreviewFrameCache: ObservableObject {
         }
 
         let availableFrames = (precompositionFrameIndex[indexKey] ?? []).filter { candidateFrame in
-            isDiskCacheEnabled || memory.object(forKey: precompositionKey(
+            isDiskCacheEnabled || memory[precompositionKey(
                 projectID, compositionID, revision, candidateFrame, variant: variant
-            ) as NSString) != nil
+            )] != nil
         }
         guard let candidate = nearestIndexedFrame(in: availableFrames, atOrBefore: frame),
               frame >= candidate,
@@ -532,26 +497,23 @@ final class PreviewFrameCache: ObservableObject {
     }
 
     func clearMemory() {
-        memory.removeAllObjects()
+        memory.removeAll()
         memoryCosts.removeAll()
         memoryAccessOrder.removeAll()
     }
 
     func updateMemoryBudget(bytes: Int) {
         let budget = max(bytes, 1)
-        memory.totalCostLimit = budget
-        let scale = min(1, Double(budget) / Double(max(initialMemoryCostLimit, 1)))
-        memory.countLimit = max(4, Int(Double(initialMemoryCountLimit) * scale))
+        memoryBudgetBytes = budget
         trimMemory(to: budget)
     }
 
     func trimMemory(to bytes: Int) {
         let budget = max(bytes, 0)
-        memory.totalCostLimit = max(budget, 1)
-        pruneEvictedMemoryAccounting()
+        
         while memoryCostBytes > budget, !memoryAccessOrder.isEmpty {
             let oldestKey = memoryAccessOrder.removeFirst()
-            memory.removeObject(forKey: oldestKey as NSString)
+            memory.removeValue(forKey: oldestKey)
             memoryCosts.removeValue(forKey: oldestKey)
         }
     }
@@ -561,24 +523,17 @@ final class PreviewFrameCache: ObservableObject {
         memoryAccessOrder.append(key)
     }
 
-    private func pruneEvictedMemoryAccounting() {
-        let staleKeys = memoryCosts.keys.filter { memory.object(forKey: $0 as NSString) == nil }
-        for key in staleKeys {
-            memoryCosts.removeValue(forKey: key)
-            memoryAccessOrder.removeAll { $0 == key }
-        }
-    }
 
     private func cacheMemory(_ image: UIImage, forKey key: String) {
-        pruneEvictedMemoryAccounting()
         let cost = imageCost(image)
-        memory.setObject(image, forKey: key as NSString, cost: cost)
+        memory[key] = image
         memoryCosts[key] = cost
         touchMemoryKey(key)
+        trimMemory(to: max(initialMemoryCostLimit, memoryBudgetBytes))
     }
 
     private func removeMemoryObject(forKey key: String) {
-        memory.removeObject(forKey: key as NSString)
+        memory.removeValue(forKey: key)
         memoryCosts.removeValue(forKey: key)
         memoryAccessOrder.removeAll { $0 == key }
     }
@@ -747,7 +702,12 @@ final class PreviewFrameCache: ObservableObject {
     }
 
     private func normalizedCacheVariant(_ value: String) -> String {
-        value.range(of: "^[A-Za-z0-9._-]{1,192}$", options: .regularExpression) == nil ? "default" : value
+        guard !value.isEmpty, value.utf8.count <= 192,
+              value.utf8.allSatisfy({
+                  ($0 >= 48 && $0 <= 57) || ($0 >= 65 && $0 <= 90) ||
+                  ($0 >= 97 && $0 <= 122) || $0 == 46 || $0 == 95 || $0 == 45
+              }) else { return "default" }
+        return value
     }
 
     private func normalizedRenderSize(_ size: CGSize) -> CGSize {
