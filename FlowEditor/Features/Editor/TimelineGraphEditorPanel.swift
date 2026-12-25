@@ -19,10 +19,7 @@ struct TimelineGraphEditorPanel: View {
     private let onHistoryTransactionChanged: (Bool) -> Void
     private let onSeekFrame: ((Int) -> Void)?
     private let currentFrame: Int
-    private let frameRate: Int
-    private let initialKeyframes: [TimelineKeyframe]
     private let layerStartFrame: Int
-    @Binding private var viewport: TimelineViewportModel
 
     @State private var keyframes: [TimelineKeyframe]
     @State private var selectedProperty: String
@@ -65,10 +62,7 @@ struct TimelineGraphEditorPanel: View {
         self.onHistoryTransactionChanged = onHistoryTransactionChanged
         self.onSeekFrame = onSeekFrame
         self.currentFrame = max(currentFrame, 0)
-        self.frameRate = min(max(frameRate, 1), 240)
-        self.initialKeyframes = sorted
         self.layerStartFrame = max(layerStartFrame, 0)
-        self._viewport = viewport
         self._keyframes = State(initialValue: sorted)
         self._selectedProperty = State(initialValue: property)
         let points = sorted.filter { $0.property == property }
