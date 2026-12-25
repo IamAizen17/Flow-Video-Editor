@@ -387,7 +387,7 @@ struct TimelineGraphEditorPanel: View {
                         curveViewportState.panX = min(max(curveViewportState.panX, -0.5), 0.5)
                     }
             )
-.clipped()
+            .clipped()
             .coordinateSpace(name: "easingCurve")
         }
         .padding(.horizontal, 8)
