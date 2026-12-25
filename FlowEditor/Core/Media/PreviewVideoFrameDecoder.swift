@@ -183,6 +183,7 @@ actor PreviewVideoFrameDecoder {
         let height = max(Int(maximumSize.height.rounded(.up)), 1)
         let key = "\(url.standardizedFileURL.path)#\(frameRate)#\(width)x\(height)"
         let cachedFrameKey = "\(key)#frame-\(frame)" as NSString
+        defer { publishSessionMetrics() }
         if let cachedImage = transformedImageCache.object(forKey: cachedFrameKey) {
             return cachedImage
         }
@@ -242,6 +243,7 @@ actor PreviewVideoFrameDecoder {
                     accessOrder.removeFirst()
                     if transformedGenerators[oldest] == nil {
                         sourceStartTimes.removeValue(forKey: oldest)
+                        frameDurations.removeValue(forKey: oldest)
                     }
                 }
                 sessions[key] = session
@@ -297,6 +299,13 @@ actor PreviewVideoFrameDecoder {
         return image(from: box, maximumSize: maximumSize)
     }
 
+    private func publishSessionMetrics() {
+        let count = sessions.count
+        Task { @MainActor in
+            PreviewPerformanceMetrics.shared.updateDecoderSessionCount(count)
+        }
+    }
+
     private func acquireDecodePermit() async {
         if activeDecodeCount < maximumConcurrentDecodeCount {
             activeDecodeCount += 1
@@ -323,7 +332,9 @@ actor PreviewVideoFrameDecoder {
         transformedGenerators.removeAll()
         transformedGeneratorAccessOrder.removeAll()
         sourceStartTimes.removeAll()
+        frameDurations.removeAll()
         decodedFrameRing.removeAll()
+        publishSessionMetrics()
         transformedImageCache.removeAllObjects()
     }
 
