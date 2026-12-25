@@ -196,7 +196,7 @@ final class MemoryPressureMonitor: ObservableObject {
         let bytes = await Task.detached(priority: .utility) {
             guard let root, let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.fileSizeKey], options: [.skipsHiddenFiles]) else { return Int64(0) }
             var total: Int64 = 0
-            for case let url as URL in enumerator {
+            while let url = enumerator.nextObject() as? URL {
                 total += Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
             }
             return total
