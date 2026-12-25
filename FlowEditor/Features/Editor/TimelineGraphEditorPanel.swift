@@ -513,8 +513,7 @@ struct TimelineGraphEditorPanel: View {
             for index in 0...96 {
                 let t = Double(index) / 96
                 let value = TimelineGraphEngine.easingValue(preset, progress: t)
-                let y = curveViewportState.allowsOvershoot ? value : min(max(value, 0), 1)
-                let point = plotPoint(x: t, y: y, in: rect)
+                let point = plotPoint(x: t, y: value, in: rect)
                 if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
             }
         } else if segment.start.legacyInterpolation != nil || segment.start.isHold {
@@ -538,8 +537,7 @@ struct TimelineGraphEditorPanel: View {
                         ? (currentValue - startValue) / (endValue - startValue)
                         : t
                 }
-                let y = curveViewportState.allowsOvershoot ? progress : min(max(progress, 0), 1)
-                let point = plotPoint(x: t, y: y, in: rect)
+                let point = plotPoint(x: t, y: progress, in: rect)
                 if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
             }
         } else {
