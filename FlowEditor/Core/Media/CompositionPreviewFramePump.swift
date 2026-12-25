@@ -41,6 +41,8 @@ final class CompositionPreviewFramePump {
             if pendingRequest != nil {
                 pendingRequest = nil
                 droppedFrameCount += 1
+            PreviewPerformanceMetrics.shared.recordDroppedFrame()
+                PreviewPerformanceMetrics.shared.recordDroppedFrame()
             }
             return
         }
