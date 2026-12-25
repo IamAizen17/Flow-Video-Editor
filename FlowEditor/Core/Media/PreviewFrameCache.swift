@@ -1509,7 +1509,7 @@ final class PreviewFrameCache: ObservableObject {
         }.value
     }
 
-    private static func trimDiskCache(at root: URL, maximumBytes: Int64) -> [URL] {
+    nonisolated private static func trimDiskCache(at root: URL, maximumBytes: Int64) -> [URL] {
         guard let enumerator = FileManager.default.enumerator(
             at: root,
             includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey],
