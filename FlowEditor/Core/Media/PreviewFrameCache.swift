@@ -759,7 +759,7 @@ final class PreviewFrameCache: ObservableObject {
                         guard let self else { return }
                         for url in removedURLs {
                             PreviewPerformanceMetrics.shared.recordEviction(bytes: 0, disk: true)
-                            self.removeDiskIndexEntry(for: url)
+                            self.removeDiskIndexEntry(for: url, projectID: projectID)
                         }
                     }
                 }
@@ -864,7 +864,7 @@ final class PreviewFrameCache: ObservableObject {
         return removed
     }
 
-    private func removeDiskIndexEntry(for url: URL) {
+    private func removeDiskIndexEntry(for url: URL, projectID: UUID) {
         let components = url.pathComponents
         guard let precompsIndex = components.firstIndex(of: "Precomps"),
               components.count > precompsIndex + 4,
@@ -874,7 +874,7 @@ final class PreviewFrameCache: ObservableObject {
               let frame = Int(url.deletingPathExtension().lastPathComponent) else { return }
         let variant = components[precompsIndex + 3]
         let indexKey = PrecompositionIndexKey(
-            projectID: activeProjectID ?? UUID(),
+            projectID: projectID,
             compositionID: compositionID,
             revision: revision,
             cacheVariant: variant
