@@ -81,23 +81,27 @@ final class PreviewIdleCacheFiller {
         startingAt frame: Int,
         durationFrames: Int,
         chunkSize: Int
-    ) -> [Range<Int>] {
-        guard durationFrames > 0 else { return [] }
+    ) -> AnySequence<Range<Int>> {
+        guard durationFrames > 0 else { return AnySequence([]) }
         let start = min(max(frame, 0), durationFrames - 1)
         let size = max(chunkSize, 1)
-        var ranges: [Range<Int>] = []
-        var cursor = start
-        while cursor < durationFrames {
-            let end = min(cursor + size, durationFrames)
-            ranges.append(cursor..<end)
-            cursor = end
+        return AnySequence {
+            var cursor = start
+            var wrapped = false
+            return AnyIterator {
+                if cursor < durationFrames {
+                    let end = min(cursor + size, durationFrames)
+                    defer { cursor = end }
+                    return cursor..<end
+                }
+                guard !wrapped else { return nil }
+                wrapped = true
+                cursor = 0
+                guard cursor < start else { return nil }
+                let end = min(cursor + size, start)
+                defer { cursor = end }
+                return cursor..<end
+            }
         }
-        cursor = 0
-        while cursor < start {
-            let end = min(cursor + size, start)
-            ranges.append(cursor..<end)
-            cursor = end
-        }
-        return ranges
     }
 }
