@@ -196,7 +196,7 @@ final class PreviewFrameCache: ObservableObject {
         pixelBufferTransforms[key] = preferredTransform
         pixelBufferCosts[key] = max(CVPixelBufferGetDataSize(pixelBuffer), 1)
         touchMemoryKey(key)
-        mediaFrameKeys[key] = (projectID, mediaID, sourceFrame, Int(size.width), Int(size.height))
+        mediaFrameKeys[key] = (projectID, mediaID, sourceFrame)
         trimMemory(to: memoryBudgetBytes)
     }
 
