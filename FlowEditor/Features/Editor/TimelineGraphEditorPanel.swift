@@ -356,6 +356,10 @@ struct TimelineGraphEditorPanel: View {
                             path.addLine(to: p2)
                         }
                         .stroke(FlowTheme.secondaryText.opacity(0.75), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    }
+                    curvePath(for: segment, in: plot)
+                        .stroke(FlowTheme.accent, style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round))
+                    if canEditHandles(segment) {
                         handle(p1, label: "OUT") { location in
                             updateHandle(.outgoing, location: location, in: plot)
                         }
@@ -363,8 +367,6 @@ struct TimelineGraphEditorPanel: View {
                             updateHandle(.incoming, location: location, in: plot)
                         }
                     }
-                    curvePath(for: segment, in: plot)
-                        .stroke(FlowTheme.accent, style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round))
                     endpoint(p0, label: "0")
                     endpoint(p3, label: "1")
                 }
@@ -604,28 +606,36 @@ struct TimelineGraphEditorPanel: View {
     }
 
     private func handle(_ point: CGPoint, label: String, onChange: @escaping (CGPoint) -> Void) -> some View {
-        Circle()
-            .fill(.white)
-            .frame(width: 16, height: 16)
-            .overlay(Circle().stroke(FlowTheme.accent, lineWidth: 2))
-            .overlay(alignment: .bottom) {
-                Text(label)
-                    .font(.system(size: 7, weight: .bold))
-                    .foregroundStyle(FlowTheme.primaryText)
-                    .offset(y: 12)
-            }
-            .position(point)
-            .contentShape(Rectangle().inset(by: -12))
-            .highPriorityGesture(
-                DragGesture(minimumDistance: 0, coordinateSpace: .named("easingCurve"))
-                    .onChanged { value in
-                        if activeHandle == nil { beginHandleDrag(label == "OUT" ? .outgoing : .incoming) }
-                        guard activeHandle != nil else { return }
-                        onChange(value.location)
-                    }
-                    .onEnded { _ in finishHandleDrag() }
-            )
-            .accessibilityLabel(label == "OUT" ? "Outgoing Bézier handle" : "Incoming Bézier handle")
+        ZStack {
+            Circle()
+                .fill(Color.white.opacity(0.001))
+                .frame(width: 44, height: 44)
+            Circle()
+                .fill(.white)
+                .frame(width: 16, height: 16)
+                .overlay(Circle().stroke(FlowTheme.accent, lineWidth: 2))
+                .overlay(alignment: .bottom) {
+                    Text(label)
+                        .font(.system(size: 7, weight: .bold))
+                        .foregroundStyle(FlowTheme.primaryText)
+                        .offset(y: 12)
+                }
+                .allowsHitTesting(false)
+        }
+        .frame(width: 44, height: 44)
+        .contentShape(Circle())
+        .position(point)
+        .highPriorityGesture(
+            DragGesture(minimumDistance: 0, coordinateSpace: .named("easingCurve"))
+                .onChanged { value in
+                    if activeHandle == nil { beginHandleDrag(label == "OUT" ? .outgoing : .incoming) }
+                    guard activeHandle != nil else { return }
+                    onChange(value.location)
+                }
+                .onEnded { _ in finishHandleDrag() }
+        )
+        .accessibilityLabel(label == "OUT" ? "Outgoing Bézier handle" : "Incoming Bézier handle")
+        .accessibilityIdentifier(label == "OUT" ? "editor.graphEditor.handle.outgoing" : "editor.graphEditor.handle.incoming")
     }
 
     private func isSpatialSegment(_ segment: CurveSegment) -> Bool {
@@ -634,13 +644,34 @@ struct TimelineGraphEditorPanel: View {
     }
 
     private func canEditHandles(_ segment: CurveSegment) -> Bool {
-        guard segment.start.easingPreset == nil || segment.start.easingPreset == .custom else { return false }
+        if let preset = segment.start.easingPreset {
+            switch preset {
+            case .linear, .easeIn, .easeOut, .easeInOut, .custom:
+                break
+            default:
+                return false
+            }
+        }
         guard !segment.start.isHold, segment.start.interpolation != .hold else { return false }
         return !isSpatialSegment(segment) || segment.start.legacyInterpolation == nil
     }
 
     private func controlPoints(for segment: CurveSegment) -> (x1: Double, y1: Double, x2: Double, y2: Double) {
         let span = Double(max(segment.end.frame - segment.start.frame, 1))
+        if let preset = segment.start.easingPreset {
+            switch preset {
+            case .linear:
+                return (1.0 / 3.0, 1.0 / 3.0, 2.0 / 3.0, 2.0 / 3.0)
+            case .easeIn:
+                return (0.42, 0.0, 1.0, 1.0)
+            case .easeOut:
+                return (0.0, 0.0, 0.58, 1.0)
+            case .easeInOut:
+                return (0.42, 0.0, 0.58, 1.0)
+            default:
+                break
+            }
+        }
         if isSpatialSegment(segment) {
             let bezier = TimelineGraphEngine.spatialProgressSegment(from: segment.start, to: segment.end)
             return (
