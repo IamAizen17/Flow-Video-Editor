@@ -1040,6 +1040,7 @@ final class PreviewFrameCache: ObservableObject {
         clearMemory()
         precompositionFrameKeys.removeAll()
         precompositionFrameIndex = precompositionFrameIndex.filter { $0.key.projectID != projectID }
+        precompositionDiskFrameIndex = precompositionDiskFrameIndex.filter { $0.key.projectID != projectID }
         diskIndexedPrecompositionKeys = Set(diskIndexedPrecompositionKeys.filter { $0.projectID != projectID })
         cachedFrameCount = 0
         activeProjectID = nil
