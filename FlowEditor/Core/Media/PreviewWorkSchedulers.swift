@@ -19,6 +19,7 @@ final class PreviewPlaybackProducer {
         playheadFrame: Int,
         durationFrames: Int,
         maximumFrameCount: Int,
+        maximumLeadFrames: Int,
         loopEnabled: Bool
     ) -> Range<Int>? {
         guard durationFrames > 0 else {
@@ -33,18 +34,27 @@ final class PreviewPlaybackProducer {
             nextFrame = playhead
         }
         var start = nextFrame ?? playhead
-        let maximumLag = max(maximumCount * 2, 12)
-        if start < playhead || start - playhead > maximumLag {
+        if start < playhead {
             start = playhead
         }
         if start >= durationFrames {
             guard loopEnabled else { return nil }
             start = 0
         }
+        let lead = max(start - playhead, 0)
+        guard lead <= max(maximumLeadFrames, maximumCount) else {
+            PreviewPerformanceMetrics.shared.updateProducerLead(lead)
+            return nil
+        }
         let end = min(start + maximumCount, durationFrames)
         nextFrame = end
         PreviewPerformanceMetrics.shared.updateProducerLead(max(end - playhead, 0))
         return start..<end
+    }
+
+    func isFinished(durationFrames: Int, loopEnabled: Bool) -> Bool {
+        guard !loopEnabled, durationFrames > 0, let nextFrame else { return false }
+        return nextFrame >= durationFrames
     }
 }
 
