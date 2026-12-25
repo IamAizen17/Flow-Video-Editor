@@ -576,3 +576,8 @@ A priority closes only when its completion gate is satisfied. A passing compile 
 - The first current Release archive reached Swift compilation and exposed additional errors that were not visible in the earlier simulator failures: audio-effect controls had been extracted into the wrong view scope; the EQ expression still exceeded type-check limits; preview-cache support wrapper types were missing; disk-variant inference widened to `[Any]`; and two effect-rendering call sites still converted CIImage values as though they were UIImages.
 - Moved audio EQ/delay helpers into `AudioLayerSettingsPanel`, split EQ bands into smaller view builders, added the preview pixel-buffer/UIImage encoding support types, constrained disk variant inference to `[String]`, and kept CIImage-native effect inputs/temporal dependencies.
 - Release IPA and comprehensive simulator validation must be rerun against the follow-up commit. No passing archive or XCTest result is claimed from the failed attempt.
+
+### 2026-12-25 - First comprehensive simulator compile
+
+- The updated app target compiled past the previously reported application-source errors. The test target then failed to compile because `CGSize(width: .nan, height: 0)` left the NaN type ambiguous in `TimelineTransformOverlayGeometryTests`.
+- Made the invalid-dimension fixture explicit with `CGFloat.nan`. The simulator suite must be rerun before any XCTest pass or P1-P3 verification is claimed.
