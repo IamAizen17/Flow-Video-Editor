@@ -90,6 +90,33 @@ final class AlightMotionXMLImporterTests: XCTestCase {
         XCTAssertTrue(result.warnings.contains(where: { $0.contains("notSupported") }))
     }
 
+
+    @MainActor
+    func testImportedMissingMediaCanBeRelinkedWithoutChangingLayerIdentity() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("FlowAMRelink-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = ProjectRepository(rootDirectory: root)
+        let store = ProjectStore(repository: repository)
+        var project = EditorProject.make(name: "Relink fixture")
+        let placeholder = MediaAsset(originalName: "footage.mov", relativePath: "", kind: .video)
+        project.media = [placeholder]
+        let layer = TimelineLayer(name: "Footage", trackIndex: 0, source: .media, sourceMediaID: placeholder.id, durationFrames: 30)
+        project.compositions[0].layers = [layer]
+        try repository.save(project)
+        store.refresh()
+
+        let source = root.appendingPathComponent("footage.mov")
+        try Data("test movie payload".utf8).write(to: source)
+        let message = await store.relinkMissingMedia(from: [source], in: project)
+
+        XCTAssertNotNil(message)
+        let saved = try XCTUnwrap(store.projects.first(where: { $0.id == project.id }))
+        XCTAssertEqual(saved.media.first?.id, placeholder.id)
+        XCTAssertFalse(saved.media.first?.relativePath.isEmpty ?? true)
+        XCTAssertEqual(saved.compositions[0].layers.first?.sourceMediaID, placeholder.id)
+    }
+
     func testRejectsNonAlightMotionXMLAndMalformedXML() {
         XCTAssertThrowsError(try AlightMotionXMLImporter.parse(data: Data("<scene/>".utf8)))
         XCTAssertThrowsError(try AlightMotionXMLImporter.parse(data: Data("<scene".utf8)))
