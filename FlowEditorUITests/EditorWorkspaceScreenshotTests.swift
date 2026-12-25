@@ -106,6 +106,9 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         attachScreenshot(named: "Flow-Editor-Portrait-Transform-Inspector", from: app)
 
         let transformPanelFrame = transformPanel.frame
+        let transformHost = element("editor.workspace.transformPanelHost", in: app)
+        XCTAssertTrue(transformHost.waitForExistence(timeout: 5), "The full Move & Transform panel host is missing.")
+        let transformHostFrame = transformHost.frame
         let graphEntry = element("editor.layerTransform.graph", in: app)
         XCTAssertTrue(graphEntry.waitForExistence(timeout: 5), "The Easing Curve entry point is missing.")
         graphEntry.tap()
@@ -143,8 +146,11 @@ final class EditorWorkspaceScreenshotTests: XCTestCase {
         standaloneGraphAction.tap()
         let standaloneGraphPanel = element("editor.graphEditor.panel", in: app)
         XCTAssertTrue(standaloneGraphPanel.waitForExistence(timeout: 5), "The standalone Easing Curve panel did not open.")
-        XCTAssertEqual(standaloneGraphPanel.frame.height, transformPanelFrame.height, accuracy: 3, "The standalone Easing Curve panel must match the Move & Transform height.")
-        XCTAssertLessThan(standaloneGraphPanel.frame.height, app.windows.firstMatch.frame.height * 0.85, "The standalone Easing Curve panel must not take over the screen.")
+        let standaloneGraphHost = element("editor.workspace.graphPanelHost", in: app)
+        XCTAssertTrue(standaloneGraphHost.waitForExistence(timeout: 5), "The standalone Graph Editor panel host is missing.")
+        XCTAssertEqual(standaloneGraphHost.frame.height, transformHostFrame.height, accuracy: 3, "The standalone Easing Curve host must match the full Move & Transform panel height.")
+        XCTAssertEqual(standaloneGraphHost.frame.width, transformHostFrame.width, accuracy: 3, "The standalone Easing Curve host must match the full Move & Transform panel width.")
+        XCTAssertLessThan(standaloneGraphHost.frame.height, app.windows.firstMatch.frame.height * 0.85, "The standalone Easing Curve panel must not take over the screen.")
         app.buttons["Back to Editor"].tap()
         XCTAssertTrue(transformAction.waitForExistence(timeout: 5), "Returning from the standalone graph must restore the editor workspace.")
 
