@@ -2024,7 +2024,7 @@ struct EditorWorkspaceView: View {
         if showingAudioSettings { return "Audio" }
         if showingSpeedSettings { return "Speed" }
         if showingTimeRemapEditor { return "Time Remapping" }
-        if showingGraphEditor { return "Graph Editor" }
+        if showingGraphEditor { return "Easing Curve" }
         return "Inspector"
     }
 
