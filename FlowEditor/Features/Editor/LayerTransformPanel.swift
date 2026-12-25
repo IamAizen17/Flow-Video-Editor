@@ -382,6 +382,7 @@ struct LayerTransformPanel: View {
                 .accessibilityLabel("Keyframe state: \(keyframeActionTitle)")
                 .accessibilityHint(keyframeState == .keyed ? "Remove the keyframe at the current frame." : "Add a keyframe for the selected transform property.")
             railAction("Graph", symbol: "chart.xyaxis.line", active: false) { openGraphEditor() }
+                .accessibilityIdentifier("editor.layerTransform.graph")
             Spacer(minLength: 0)
         }
         .frame(width: 58)
