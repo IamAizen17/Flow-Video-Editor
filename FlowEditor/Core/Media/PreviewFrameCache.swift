@@ -314,7 +314,16 @@ final class PreviewFrameCache: ObservableObject {
               let directory = precompositionDirectory(projectID: projectID, compositionID: compositionID, revision: revision, cacheVariant: variant) else { return nil }
         let url = directory.appendingPathComponent("\(normalizedFrame).jpg")
         let image = await Self.decodeImage(at: url, priority: .userInitiated)
-        guard let image else { return nil }
+        guard let image else {
+            let indexKey = PrecompositionIndexKey(
+                projectID: projectID,
+                compositionID: compositionID,
+                revision: revision,
+                cacheVariant: variant
+            )
+            precompositionFrameIndex[indexKey]?.removeAll { $0 == normalizedFrame }
+            return nil
+        }
         PreviewPerformanceMetrics.shared.recordCacheHit(disk: true)
         cacheMemory(image, forKey: key)
         precompositionFrameKeys[key] = (projectID, compositionID, revision, normalizedFrame, variant)
@@ -368,23 +377,21 @@ final class PreviewFrameCache: ObservableObject {
             }
         }
 
-        let availableFrames = (precompositionFrameIndex[indexKey] ?? []).filter { candidateFrame in
-            isDiskCacheEnabled || {
-                let key = precompositionKey(projectID, compositionID, revision, candidateFrame, variant: variant)
-                return memory[key] != nil || pixelBuffers[key] != nil
-            }()
-        }
-        guard let candidate = nearestIndexedFrame(in: availableFrames, atOrBefore: frame),
-              frame >= candidate,
-              frame - candidate <= max(maxDistance, 0),
-              let image = await precompositionFrame(
+        let candidates = (precompositionFrameIndex[indexKey] ?? [])
+            .filter { $0 <= frame && frame - $0 <= max(maxDistance, 0) }
+            .sorted(by: >)
+        for candidate in candidates {
+            if let image = await precompositionFrame(
                 projectID: projectID,
                 compositionID: compositionID,
                 revision: revision,
                 frame: candidate,
                 cacheVariant: variant
-              ) else { return nil }
-        return (candidate, image)
+            ) {
+                return (candidate, image)
+            }
+        }
+        return nil
     }
 
     func cacheCoverage(
@@ -734,6 +741,7 @@ final class PreviewFrameCache: ObservableObject {
                         kCGImageSourceShouldCache: true,
                         kCGImageSourceShouldCacheImmediately: true
                       ] as CFDictionary) else { return nil as UIImage? }
+                try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: url.path)
                 return UIImage(cgImage: cgImage)
             }
         }.value
