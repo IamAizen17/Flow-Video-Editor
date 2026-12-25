@@ -51,14 +51,12 @@ enum PreviewCompositionDiff {
                         affectedLayerIDs: [layerID]
                     )
                 }
-                if dirtyIndex.ranges(for: composition.id).isEmpty {
-                    for layer in composition.layers where layer.precompositionID.map(changedIDs.contains) == true {
-                        dirtyIndex.markDirty(
-                            compositionID: composition.id,
-                            frames: max(layer.startFrame, 0)..<max(layer.endFrame, max(layer.startFrame, 0) + 1),
-                            affectedLayerIDs: [layer.id]
-                        )
-                    }
+                for layer in composition.layers where layer.precompositionID.map(changedIDs.contains) == true {
+                    dirtyIndex.markDirty(
+                        compositionID: composition.id,
+                        frames: max(layer.startFrame, 0)..<max(layer.endFrame, max(layer.startFrame, 0) + 1),
+                        affectedLayerIDs: [layer.id]
+                    )
                 }
                 if dirtyIndex.ranges(for: composition.id).isEmpty {
                     dirtyIndex.markDirty(
