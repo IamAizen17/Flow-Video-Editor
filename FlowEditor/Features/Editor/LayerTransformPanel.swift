@@ -144,6 +144,7 @@ struct LayerTransformPanel: View {
                 .allowsHitTesting(!showingGraphEditor)
                 .accessibilityHidden(showingGraphEditor)
             graphEditor
+                .id(activeProperty ?? "none")
                 .opacity(showingGraphEditor ? 1 : 0)
                 .allowsHitTesting(showingGraphEditor)
                 .accessibilityHidden(!showingGraphEditor)
