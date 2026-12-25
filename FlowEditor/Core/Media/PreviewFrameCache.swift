@@ -113,6 +113,7 @@ final class PreviewFrameCache: ObservableObject {
         isDiskCacheEnabled = enabled
         diskCacheGeneration = UUID()
         diskIndexedPrecompositionKeys.removeAll()
+        precompositionDiskFrameIndex.removeAll()
 
         if !enabled {
             for pendingWrite in diskWriteTasks.values {
