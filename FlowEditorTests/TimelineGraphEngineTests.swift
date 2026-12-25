@@ -980,4 +980,101 @@ final class TimelineGraphEngineTests: XCTestCase {
         )
     }
 
+
+    func testEasingCurvePresetSamplesAreDeterministicAndFinite() {
+        for preset in TimelineEasingPreset.allCases {
+            for progress in stride(from: 0.0, through: 1.0, by: 0.01) {
+                let first = TimelineGraphEngine.easingValue(preset, progress: progress)
+                let second = TimelineGraphEngine.easingValue(preset, progress: progress)
+                XCTAssertTrue(first.isFinite, "Non-finite curve sample for \(preset) at \(progress)")
+                XCTAssertEqual(first, second, accuracy: 0.000000000001)
+            }
+        }
+    }
+
+    func testCustomEasingCurveHandlesRoundTripAndPreservePreviewEvaluation() throws {
+        var first = TimelineKeyframe(frame: 0, property: "opacity", values: [0])
+        first.setEase(dimension: 0, outgoingSpeed: 2.4, outgoingInfluence: 0.28)
+        var last = TimelineKeyframe(frame: 30, property: "opacity", values: [100])
+        last.setEase(dimension: 0, incomingSpeed: 0.35, incomingInfluence: 0.24)
+        let original = [first, last]
+
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode([TimelineKeyframe].self, from: data)
+
+        XCTAssertEqual(decoded[0].easeOutSpeed, [2.4])
+        XCTAssertEqual(decoded[0].easeOutInfluence, [0.28])
+        XCTAssertEqual(decoded[1].easeInSpeed, [0.35])
+        XCTAssertEqual(decoded[1].easeInInfluence, [0.24])
+        XCTAssertNil(decoded[0].legacyInterpolation)
+        XCTAssertNil(decoded[1].legacyInterpolation)
+
+        for frame in stride(from: 0.0, through: 30.0, by: 0.25) {
+            let originalValue = TimelineGraphEngine.evaluate(
+                keyframes: original,
+                property: "opacity",
+                at: frame,
+                fallback: [0]
+            )
+            let decodedValue = TimelineGraphEngine.evaluate(
+                keyframes: decoded,
+                property: "opacity",
+                at: frame,
+                fallback: [0]
+            )
+            XCTAssertEqual(decodedValue[0], originalValue[0], accuracy: 0.000001)
+            XCTAssertTrue(decodedValue[0].isFinite)
+        }
+    }
+
+    func testSpatialEasingCurveRoundTripPreservesSharedProgressAndRenderedPosition() throws {
+        var first = TimelineKeyframe(
+            frame: 0,
+            property: "position",
+            values: [0, 0],
+            spatialOutTangent: [0, 18],
+            spatialBezierMode: .independent
+        )
+        first.setSpatialEase(outgoingSpeed: 0.85, outgoingInfluence: 0.27)
+        var last = TimelineKeyframe(
+            frame: 24,
+            property: "position",
+            values: [120, 48],
+            spatialInTangent: [-14, -6],
+            spatialBezierMode: .independent
+        )
+        last.setSpatialEase(incomingSpeed: 0.62, incomingInfluence: 0.31)
+        let original = [first, last]
+
+        let decoded = try JSONDecoder().decode(
+            [TimelineKeyframe].self,
+            from: JSONEncoder().encode(original)
+        )
+
+        XCTAssertNil(decoded[0].legacyInterpolation)
+        XCTAssertNil(decoded[1].legacyInterpolation)
+        XCTAssertEqual(decoded[0].spatialEaseOutSpeed, 0.85)
+        XCTAssertEqual(decoded[1].spatialEaseInSpeed, 0.62)
+
+        for frame in stride(from: 0.0, through: 24.0, by: 0.25) {
+            let originalProgress = TimelineGraphEngine.spatialProgress(from: original[0], to: original[1], at: frame)
+            let decodedProgress = TimelineGraphEngine.spatialProgress(from: decoded[0], to: decoded[1], at: frame)
+            XCTAssertEqual(decodedProgress, originalProgress, accuracy: 0.000001)
+            let originalPosition = TimelineGraphEngine.evaluate(
+                keyframes: original,
+                property: "position",
+                at: frame,
+                fallback: [0, 0]
+            )
+            let decodedPosition = TimelineGraphEngine.evaluate(
+                keyframes: decoded,
+                property: "position",
+                at: frame,
+                fallback: [0, 0]
+            )
+            XCTAssertEqual(decodedPosition[0], originalPosition[0], accuracy: 0.000001)
+            XCTAssertEqual(decodedPosition[1], originalPosition[1], accuracy: 0.000001)
+        }
+    }
+
 }
