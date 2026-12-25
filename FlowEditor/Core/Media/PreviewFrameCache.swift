@@ -31,11 +31,8 @@ final class PreviewFrameCache: ObservableObject {
     private var initialMemoryCostLimit = 72 * 1_024 * 1_024
     private var memoryCosts: [String: Int] = [:]
     private var memoryAccessOrder: [String] = []
-    var memoryCostBytes: Int {
-        memoryCosts.reduce(0) { total, entry in
-            total + (memory[entry.key] == nil ? 0 : entry.value)
-        }
-    }
+    private var memoryBudgetBytes = 72 * 1_024 * 1_024
+    var memoryCostBytes: Int { memoryCosts.values.reduce(0, +) }
     private var prefetchTask: Task<Void, Never>?
     private struct DiskWriteOperation {
         let projectID: UUID
@@ -529,7 +526,7 @@ final class PreviewFrameCache: ObservableObject {
         memory[key] = image
         memoryCosts[key] = cost
         touchMemoryKey(key)
-        trimMemory(to: max(initialMemoryCostLimit, memoryBudgetBytes))
+        trimMemory(to: memoryBudgetBytes)
     }
 
     private func removeMemoryObject(forKey key: String) {
