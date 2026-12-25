@@ -369,9 +369,10 @@ final class PreviewFrameCache: ObservableObject {
         }
 
         let availableFrames = (precompositionFrameIndex[indexKey] ?? []).filter { candidateFrame in
-            isDiskCacheEnabled || memory[precompositionKey(
-                projectID, compositionID, revision, candidateFrame, variant: variant
-            )] != nil
+            isDiskCacheEnabled || {
+                let key = precompositionKey(projectID, compositionID, revision, candidateFrame, variant: variant)
+                return memory[key] != nil || pixelBuffers[key] != nil
+            }()
         }
         guard let candidate = nearestIndexedFrame(in: availableFrames, atOrBefore: frame),
               frame >= candidate,
@@ -408,7 +409,7 @@ final class PreviewFrameCache: ObservableObject {
                   metadata.compositionID == compositionID,
                   metadata.revision == revision,
                   metadata.cacheVariant == variant,
-                  memory[key] != nil else { return nil }
+                  (memory[key] != nil || pixelBuffers[key] != nil) else { return nil }
             return metadata.frame
         }
         if includeDisk, !diskIndexedPrecompositionKeys.contains(indexKey),
