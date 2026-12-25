@@ -39,8 +39,8 @@ final class PreviewWorkSchedulerTests: XCTestCase {
         )
 
         let change = try XCTUnwrap(PreviewCompositionDiff.revisionChanges(
-            from: [compositionID: oldComposition],
-            to: [compositionID: updatedComposition]
+            from: [compositionID: PreviewCompositionSnapshot(oldComposition)],
+            to: [compositionID: PreviewCompositionSnapshot(updatedComposition)]
         ).first)
         XCTAssertEqual(change.fromRevision, 1)
         XCTAssertEqual(change.toRevision, 2)
@@ -98,8 +98,14 @@ final class PreviewWorkSchedulerTests: XCTestCase {
         )
 
         let changes = PreviewCompositionDiff.revisionChanges(
-            from: [childID: oldChild, parentID: oldParent],
-            to: [childID: newChild, parentID: newParent]
+            from: [
+                childID: PreviewCompositionSnapshot(oldChild),
+                parentID: PreviewCompositionSnapshot(oldParent)
+            ],
+            to: [
+                childID: PreviewCompositionSnapshot(newChild),
+                parentID: PreviewCompositionSnapshot(newParent)
+            ]
         )
         let parentChange = try XCTUnwrap(changes.first { $0.compositionID == parentID })
         XCTAssertEqual(parentChange.dirtyRanges, [90..<210])
