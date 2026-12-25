@@ -156,6 +156,41 @@ final class FrameCacheBudgetTests: XCTestCase {
         XCTAssertEqual(cache.memoryCostBytes, 0)
     }
 
+    func testPixelBufferPreviewCacheReturnsTheOriginalIOSurfaceBuffer() throws {
+        let cache = PreviewFrameCache()
+        let projectID = UUID()
+        let compositionID = UUID()
+        var buffer: CVPixelBuffer?
+        let attributes: [String: Any] = [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey as String: 16,
+            kCVPixelBufferHeightKey as String: 16,
+            kCVPixelBufferIOSurfacePropertiesKey as String: [:]
+        ]
+        XCTAssertEqual(
+            CVPixelBufferCreate(kCFAllocatorDefault, 16, 16, kCVPixelFormatType_32BGRA, attributes as CFDictionary, &buffer),
+            kCVReturnSuccess
+        )
+        let source = try XCTUnwrap(buffer)
+        cache.cachePrecompositionPixelBuffer(
+            source,
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: 3,
+            frame: 12,
+            cacheVariant: "iosurface-test"
+        )
+        let cached = try XCTUnwrap(cache.cachedPrecompositionPixelBuffer(
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: 3,
+            frame: 12,
+            cacheVariant: "iosurface-test"
+        ))
+        XCTAssertTrue(cached === source)
+        XCTAssertGreaterThan(cache.memoryCostBytes, 0)
+    }
+
     func testDiskCacheToggleStopsReadsWithoutDeletingPersistedFrames() async throws {
         let cache = PreviewFrameCache()
         let projectID = UUID()
