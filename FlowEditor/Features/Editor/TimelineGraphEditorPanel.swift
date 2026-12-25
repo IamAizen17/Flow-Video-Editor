@@ -37,7 +37,7 @@ struct TimelineGraphEditorPanel: View {
     @State private var selectedProperty: String
     @State private var selectedSegmentID: UUID?
     @State private var copiedCurve: (start: TimelineKeyframe, end: TimelineKeyframe)?
-    @State private var dragSnapshot: [TimelineKeyframe]?
+    @State private var handleTransaction = TimelineGestureTransaction<[TimelineKeyframe]>()
     @State private var activeHandle: Handle?
     @State private var gestureArbiter = TimelineInteractionController()
     @State private var pinchStartZoom = 1.0
@@ -711,32 +711,36 @@ struct TimelineGraphEditorPanel: View {
         keyframes[startIndex].isHold = false
         keyframes[startIndex].legacyInterpolation = nil
         selectedSegmentID = segment.start.id
+        handleTransaction.updatePreview(keyframes)
         onPreviewChange(keyframes)
     }
 
     private func beginHandleDrag(_ handle: Handle) {
         guard activeHandle == nil, gestureArbiter.begin(.keyframeMove) else { return }
+        guard handleTransaction.begin(with: keyframes) else {
+            _ = gestureArbiter.cancel(.keyframeMove)
+            return
+        }
         activeHandle = handle
-        dragSnapshot = keyframes
         onHistoryTransactionChanged(true)
     }
 
     private func finishHandleDrag() {
         guard activeHandle != nil, gestureArbiter.commit(.keyframeMove) else { return }
+        let committed = handleTransaction.commit() ?? keyframes
+        keyframes = committed
         activeHandle = nil
-        dragSnapshot = nil
         onHistoryTransactionChanged(false)
-        onPreviewChange(keyframes)
+        onPreviewChange(committed)
     }
 
     private func cancelActiveDrag() {
         guard activeHandle != nil else { return }
-        if let dragSnapshot {
-            keyframes = dragSnapshot
-            onPreviewChange(dragSnapshot)
+        if let original = handleTransaction.cancel() {
+            keyframes = original
+            onPreviewChange(original)
         }
         activeHandle = nil
-        dragSnapshot = nil
         _ = gestureArbiter.cancel(.keyframeMove)
         onHistoryTransactionChanged(false)
     }
