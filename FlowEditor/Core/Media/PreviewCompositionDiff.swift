@@ -2,7 +2,7 @@ import Foundation
 
 struct PreviewLayerSnapshot: Equatable, Sendable {
     let id: UUID
-    let revision: Int
+    let fingerprint: Int
     let startFrame: Int
     let endFrame: Int
     let precompositionID: UUID?
@@ -24,13 +24,16 @@ struct PreviewCompositionSnapshot: Sendable {
         height = composition.height
         frameRate = composition.frameRate
         durationFrames = composition.durationFrames
-        layers = composition.layers.map {
-            PreviewLayerSnapshot(
-                id: $0.id,
-                revision: $0.revision,
-                startFrame: $0.startFrame,
-                endFrame: $0.endFrame,
-                precompositionID: $0.precompositionID
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        layers = composition.layers.map { layer in
+            let fingerprint = (try? encoder.encode(layer))?.hashValue ?? 0
+            return PreviewLayerSnapshot(
+                id: layer.id,
+                fingerprint: fingerprint,
+                startFrame: layer.startFrame,
+                endFrame: layer.endFrame,
+                precompositionID: layer.precompositionID
             )
         }
     }
