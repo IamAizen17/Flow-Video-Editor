@@ -189,4 +189,47 @@ final class TimelinePanelInteractionTests: XCTestCase {
         XCTAssertEqual(collapsedRoot.map(\.id), [root.id, sibling.id])
     }
 
+
+    func testGraphCurveGestureOwnershipPreventsPanPinchAndHandleConflicts() {
+        var controller = TimelineInteractionController()
+
+        XCTAssertTrue(controller.begin(.keyframeMove))
+        XCTAssertFalse(controller.begin(.viewportPan))
+        XCTAssertFalse(controller.begin(.pinchZoom))
+        XCTAssertEqual(controller.owner, .keyframeMove)
+        XCTAssertTrue(controller.commit(.keyframeMove))
+        XCTAssertNil(controller.owner)
+        XCTAssertEqual(controller.phase, .committed)
+
+        XCTAssertTrue(controller.begin(.viewportPan))
+        XCTAssertFalse(controller.begin(.keyframeMove))
+        XCTAssertFalse(controller.begin(.pinchZoom))
+        XCTAssertTrue(controller.cancel(.viewportPan))
+        XCTAssertNil(controller.owner)
+        XCTAssertEqual(controller.phase, .cancelled)
+
+        XCTAssertTrue(controller.begin(.pinchZoom))
+        XCTAssertFalse(controller.begin(.keyframeMove))
+        XCTAssertTrue(controller.commit(.pinchZoom))
+        XCTAssertNil(controller.owner)
+    }
+
+    func testGraphCurveGestureCancellationRestoresOriginalKeyframes() {
+        let original = [
+            TimelineKeyframe(frame: 0, property: "opacity", values: [0]),
+            TimelineKeyframe(frame: 20, property: "opacity", values: [100])
+        ]
+        var transaction = TimelineGestureTransaction<[TimelineKeyframe]>()
+
+        XCTAssertTrue(transaction.begin(with: original))
+        var preview = original
+        preview[0].setEase(dimension: 0, outgoingSpeed: 4, outgoingInfluence: 0.2)
+        transaction.updatePreview(preview)
+
+        XCTAssertNotEqual(transaction.previewValue, original)
+        XCTAssertEqual(transaction.cancel(), original)
+        XCTAssertFalse(transaction.isActive)
+        XCTAssertNil(transaction.previewValue)
+    }
+
 }
