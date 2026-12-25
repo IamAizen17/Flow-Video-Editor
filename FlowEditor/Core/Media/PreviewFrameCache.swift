@@ -38,6 +38,7 @@ final class PreviewFrameCache: ObservableObject {
 
     private var memory: [String: UIImage] = [:]
     private var pixelBuffers: [String: CVPixelBuffer] = [:]
+    private var pixelBufferTransforms: [String: CGAffineTransform] = [:]
     private var pixelBufferCosts: [String: Int] = [:]
     private var initialMemoryCostLimit = 72 * 1_024 * 1_024
     private var memoryCosts: [String: Int] = [:]
@@ -170,6 +171,42 @@ final class PreviewFrameCache: ObservableObject {
             PreviewPerformanceMetrics.shared.recordCacheMiss()
         }
         return image
+    }
+
+    func cacheMediaPixelBuffer(
+        _ pixelBuffer: CVPixelBuffer,
+        preferredTransform: CGAffineTransform,
+        projectID: UUID,
+        mediaID: UUID,
+        sourceFrame: Int,
+        renderSize: CGSize
+    ) {
+        let size = normalizedRenderSize(renderSize)
+        let key = memoryKey(projectID: projectID, mediaID: mediaID, frame: sourceFrame, renderSize: size)
+        removeMemoryObject(forKey: key)
+        pixelBuffers[key] = pixelBuffer
+        pixelBufferTransforms[key] = preferredTransform
+        pixelBufferCosts[key] = max(CVPixelBufferGetDataSize(pixelBuffer), 1)
+        touchMemoryKey(key)
+        mediaFrameKeys[key] = (projectID, mediaID, sourceFrame, Int(size.width), Int(size.height))
+        trimMemory(to: memoryBudgetBytes)
+    }
+
+    func cachedMediaPixelBuffer(
+        projectID: UUID,
+        mediaID: UUID,
+        sourceFrame: Int,
+        renderSize: CGSize
+    ) -> PreviewCachedMediaPixelBuffer? {
+        let size = normalizedRenderSize(renderSize)
+        let key = memoryKey(projectID: projectID, mediaID: mediaID, frame: sourceFrame, renderSize: size)
+        guard let pixelBuffer = pixelBuffers[key] else { return nil }
+        touchMemoryKey(key)
+        PreviewPerformanceMetrics.shared.recordCacheHit()
+        return PreviewCachedMediaPixelBuffer(
+            pixelBuffer: pixelBuffer,
+            preferredTransform: pixelBufferTransforms[key] ?? .identity
+        )
     }
 
     func retainMediaFrames(projectID: UUID, mediaID: UUID, keeping range: ClosedRange<Int>, pruneDisk: Bool = true) async {
@@ -943,6 +980,7 @@ final class PreviewFrameCache: ObservableObject {
     func clearMemory() {
         memory.removeAll()
         pixelBuffers.removeAll()
+        pixelBufferTransforms.removeAll()
         memoryCosts.removeAll()
         pixelBufferCosts.removeAll()
         memoryAccessOrder.removeAll()
@@ -966,6 +1004,7 @@ final class PreviewFrameCache: ObservableObject {
             removePrecompositionMemoryIndex(forKey: oldestKey)
             memory.removeValue(forKey: oldestKey)
             pixelBuffers.removeValue(forKey: oldestKey)
+            pixelBufferTransforms.removeValue(forKey: oldestKey)
             memoryCosts.removeValue(forKey: oldestKey)
             pixelBufferCosts.removeValue(forKey: oldestKey)
             PreviewPerformanceMetrics.shared.recordEviction(bytes: removedBytes, reason: reason.rawValue)
@@ -980,6 +1019,7 @@ final class PreviewFrameCache: ObservableObject {
 
     private func cacheMemory(_ image: UIImage, forKey key: String) {
         pixelBuffers.removeValue(forKey: key)
+        pixelBufferTransforms.removeValue(forKey: key)
         pixelBufferCosts.removeValue(forKey: key)
         let cost = imageCost(image)
         memory[key] = image
