@@ -752,8 +752,15 @@ final class PreviewFrameCache: ObservableObject {
                 self.completedDiskWriteCount += 1
                 if self.completedDiskWriteCount.isMultiple(of: 32),
                    let root = self.cacheRoot(projectID: projectID) {
-                    Task.detached(priority: .utility) {
-                        Self.trimDiskCache(at: root, maximumBytes: 768 * 1_024 * 1_024)
+                    Task { @MainActor [weak self] in
+                        let removedURLs = await Task.detached(priority: .utility) {
+                            Self.trimDiskCache(at: root, maximumBytes: 768 * 1_024 * 1_024)
+                        }.value
+                        guard let self else { return }
+                        for url in removedURLs {
+                            PreviewPerformanceMetrics.shared.recordEviction(bytes: 0, disk: true)
+                            self.removeDiskIndexEntry(for: url)
+                        }
                     }
                 }
             } catch {
@@ -826,31 +833,55 @@ final class PreviewFrameCache: ObservableObject {
         }.value
     }
 
-    private static func trimDiskCache(at root: URL, maximumBytes: Int64) {
+    private static func trimDiskCache(at root: URL, maximumBytes: Int64) -> [URL] {
         guard let enumerator = FileManager.default.enumerator(
             at: root,
             includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey],
             options: [.skipsHiddenFiles]
-        ) else { return }
+        ) else { return [] }
         var entries: [(url: URL, size: Int64, modified: Date)] = []
         var totalBytes: Int64 = 0
         for case let url as URL in enumerator {
-            guard let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
+            guard url.pathExtension.lowercased() == "jpg",
+                  let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
                   let size = values.fileSize, size > 0 else { continue }
             let bytes = Int64(size)
             totalBytes += bytes
             entries.append((url, bytes, values.contentModificationDate ?? .distantPast))
         }
-        guard totalBytes > maximumBytes else { return }
+        guard totalBytes > maximumBytes else { return [] }
+        var removed: [URL] = []
         for entry in entries.sorted(by: { $0.modified < $1.modified }) {
             guard totalBytes > maximumBytes else { break }
             do {
                 try FileManager.default.removeItem(at: entry.url)
                 totalBytes -= entry.size
+                removed.append(entry.url)
             } catch {
                 continue
             }
         }
+        return removed
+    }
+
+    private func removeDiskIndexEntry(for url: URL) {
+        let components = url.pathComponents
+        guard let precompsIndex = components.firstIndex(of: "Precomps"),
+              components.count > precompsIndex + 4,
+              let compositionID = UUID(uuidString: components[precompsIndex + 1]),
+              components[precompsIndex + 2].hasPrefix("v"),
+              let revision = Int(components[precompsIndex + 2].dropFirst()),
+              let frame = Int(url.deletingPathExtension().lastPathComponent) else { return }
+        let variant = components[precompsIndex + 3]
+        let indexKey = PrecompositionIndexKey(
+            projectID: activeProjectID ?? UUID(),
+            compositionID: compositionID,
+            revision: revision,
+            cacheVariant: variant
+        )
+        let key = precompositionKey(indexKey.projectID, compositionID, revision, frame, variant: variant)
+        guard memory[key] == nil, pixelBuffers[key] == nil else { return }
+        precompositionFrameIndex[indexKey]?.removeAll { $0 == frame }
     }
 
     private func cacheRoot(projectID: UUID) -> URL? {
