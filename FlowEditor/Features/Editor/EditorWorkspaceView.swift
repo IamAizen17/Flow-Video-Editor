@@ -1072,7 +1072,7 @@ struct EditorWorkspaceView: View {
             },
             handleWarning: {
                 previewFrames.cancelPrefetch()
-                previewFrames.trimMemory(to: monitor.currentBudgets.previewFrameBytes)
+                previewFrames.trimMemory(to: monitor.currentBudgets.previewFrameBytes, reason: .memoryWarning)
                 decodedFrames.trimMemory(to: monitor.currentBudgets.decodedFrameBytes)
                 compositor.reduceForMemoryPressure(metalPoolBytes: monitor.currentBudgets.metalTextureBytes)
             },
@@ -1080,7 +1080,10 @@ struct EditorWorkspaceView: View {
                 previewPump.cancelAll()
                 compositor.cancelActiveRender()
                 previewFrames.cancelPrefetch()
-                previewFrames.trimMemory(to: max(monitor.currentBudgets.previewFrameBytes / 4, 2 * 1_024 * 1_024))
+                previewFrames.trimMemory(
+                    to: max(monitor.currentBudgets.previewFrameBytes / 4, 2 * 1_024 * 1_024),
+                    reason: .criticalPressure
+                )
                 decodedFrames.trimMemory(to: max(monitor.currentBudgets.decodedFrameBytes / 4, 2 * 1_024 * 1_024))
                 compositor.reduceForMemoryPressure(metalPoolBytes: max(monitor.currentBudgets.metalTextureBytes / 4, 2 * 1_024 * 1_024))
             },
@@ -1089,7 +1092,7 @@ struct EditorWorkspaceView: View {
                 compositor.cancelActiveRender()
                 previewFrames.cancelPrefetch()
                 previewFrames.updateMemoryBudget(bytes: 4 * 1_024 * 1_024)
-                previewFrames.trimMemory(to: 4 * 1_024 * 1_024)
+                previewFrames.trimMemory(to: 4 * 1_024 * 1_024, reason: .export)
                 decodedFrames.updateMemoryBudget(bytes: 4 * 1_024 * 1_024)
                 decodedFrames.trimMemory(to: 4 * 1_024 * 1_024)
                 compositor.updateMemoryBudget(metalPoolBytes: 4 * 1_024 * 1_024)
