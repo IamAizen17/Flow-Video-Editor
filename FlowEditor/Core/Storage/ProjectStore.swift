@@ -62,7 +62,7 @@ final class ProjectStore: ObservableObject {
             aspectPreset: aspectPreset
         )
         do {
-            try repository.save(project)
+            try await repository.save(project)
             projects.insert(project, at: 0)
             lastError = nil
             return project
