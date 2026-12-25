@@ -13,11 +13,11 @@ enum MemoryCacheProfile: String, CaseIterable, Identifiable {
         let mb = 1_024 * 1_024
         let selected: MemoryCacheProfile
         if self == .dynamic {
-            let available = availableMemoryBytes ?? Int.max
-            if available < 512 * mb || physicalMemory <= 4 * 1_024 * 1_024 * 1_024 { selected = .conservative }
-            else if available < 1_536 * mb || physicalMemory <= 6 * 1_024 * 1_024 * 1_024 { selected = .balanced }
+            if physicalMemory <= 4 * 1_024 * 1_024 * 1_024 { selected = .conservative }
+            else if physicalMemory <= 6 * 1_024 * 1_024 * 1_024 { selected = .balanced }
             else { selected = .performance }
         } else { selected = self }
+        _ = availableMemoryBytes
         switch selected {
         case .dynamic: return .fallback(physicalMemory: physicalMemory)
         case .conservative: return MemoryCacheBudgets(previewFrameBytes: 40 * mb, decodedFrameBytes: 24 * mb, metalTextureBytes: 32 * mb)
@@ -176,7 +176,7 @@ final class MemoryPressureMonitor: ObservableObject {
         if availableMemoryBytes != updatedAvailable {
             availableMemoryBytes = updatedAvailable
         }
-        if updatedAvailable >= 768 * 1_024 * 1_024, pressureLevel != .normal {
+        if updatedAvailable >= 512 * 1_024 * 1_024, pressureLevel != .normal {
             pressureLevel = .normal
         }
         let updatedBudgets = MemoryCacheBudgets.live(
@@ -285,7 +285,7 @@ final class MemoryPressureMonitor: ObservableObject {
                     try? await Task.sleep(nanoseconds: 4_000_000_000)
                     guard let self, !Task.isCancelled else { return }
                     let available = Int(os_proc_available_memory())
-                    if available >= 768 * 1_024 * 1_024 {
+                    if available >= 512 * 1_024 * 1_024 {
                         self.pressureLevel = .normal
                         self.refreshMemoryAvailability()
                     }
