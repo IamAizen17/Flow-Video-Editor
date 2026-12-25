@@ -66,6 +66,7 @@ final class PreviewFrameCache: ObservableObject {
         let cacheVariant: String
     }
     private var precompositionFrameIndex: [PrecompositionIndexKey: [Int]] = [:]
+    private var precompositionMemoryFrameIndex: [PrecompositionIndexKey: Set<Int>] = [:]
     private var diskIndexedPrecompositionKeys: Set<PrecompositionIndexKey> = []
     private let fileManager = FileManager.default
 
@@ -229,6 +230,7 @@ final class PreviewFrameCache: ObservableObject {
         // never wait for JPEG encoding or filesystem latency to display a rendered frame.
         cacheMemory(image, forKey: key)
         precompositionFrameKeys[key] = (projectID, compositionID, revision, normalizedFrame, variant)
+        markPrecompositionMemoryFrame(projectID: projectID, compositionID: compositionID, revision: revision, frame: normalizedFrame, cacheVariant: variant)
         indexPrecompositionFrame(projectID: projectID, compositionID: compositionID, revision: revision, frame: normalizedFrame, cacheVariant: variant)
 
         guard persistToDisk, isDiskCacheEnabled else { return }
@@ -251,6 +253,13 @@ final class PreviewFrameCache: ObservableObject {
         pixelBufferCosts[key] = cost
         touchMemoryKey(key)
         precompositionFrameKeys[key] = (projectID, compositionID, revision, max(frame, 0), variant)
+        markPrecompositionMemoryFrame(
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: revision,
+            frame: max(frame, 0),
+            cacheVariant: variant
+        )
         indexPrecompositionFrame(
             projectID: projectID,
             compositionID: compositionID,
@@ -338,6 +347,7 @@ final class PreviewFrameCache: ObservableObject {
         PreviewPerformanceMetrics.shared.recordCacheHit(disk: true)
         cacheMemory(image, forKey: key)
         precompositionFrameKeys[key] = (projectID, compositionID, revision, normalizedFrame, variant)
+        markPrecompositionMemoryFrame(projectID: projectID, compositionID: compositionID, revision: revision, frame: normalizedFrame, cacheVariant: variant)
         indexPrecompositionFrame(projectID: projectID, compositionID: compositionID, revision: revision, frame: normalizedFrame, cacheVariant: variant)
         return image
     }
@@ -422,14 +432,8 @@ final class PreviewFrameCache: ObservableObject {
             revision: revision,
             cacheVariant: variant
         )
-        let memoryFrames = precompositionFrameKeys.compactMap { key, metadata -> Int? in
-            guard metadata.projectID == projectID,
-                  metadata.compositionID == compositionID,
-                  metadata.revision == revision,
-                  metadata.cacheVariant == variant,
-                  (memory[key] != nil || pixelBuffers[key] != nil) else { return nil }
-            return metadata.frame
-        }
+        let memoryFrames = Array(precompositionMemoryFrameIndex[indexKey] ?? [])
+            .filter { $0 >= 0 && $0 < frameCount }
         if includeDisk, !diskIndexedPrecompositionKeys.contains(indexKey),
            let directory = precompositionDirectory(
                 projectID: projectID,
@@ -477,6 +481,33 @@ final class PreviewFrameCache: ObservableObject {
             precompositionFrameIndex[indexKey] = memoryFrames.sorted()
         }
         return ranges
+    }
+
+    private func markPrecompositionMemoryFrame(
+        projectID: UUID,
+        compositionID: UUID,
+        revision: Int,
+        frame: Int,
+        cacheVariant: String
+    ) {
+        let indexKey = PrecompositionIndexKey(
+            projectID: projectID,
+            compositionID: compositionID,
+            revision: revision,
+            cacheVariant: cacheVariant
+        )
+        precompositionMemoryFrameIndex[indexKey, default: []].insert(frame)
+    }
+
+    private func removePrecompositionMemoryIndex(forKey key: String) {
+        guard let metadata = precompositionFrameKeys[key] else { return }
+        let indexKey = PrecompositionIndexKey(
+            projectID: metadata.projectID,
+            compositionID: metadata.compositionID,
+            revision: metadata.revision,
+            cacheVariant: metadata.cacheVariant
+        )
+        precompositionMemoryFrameIndex[indexKey]?.remove(metadata.frame)
     }
 
     private func indexPrecompositionFrame(
@@ -638,6 +669,7 @@ final class PreviewFrameCache: ObservableObject {
         memoryCosts.removeAll()
         pixelBufferCosts.removeAll()
         memoryAccessOrder.removeAll()
+        precompositionMemoryFrameIndex.removeAll()
         PreviewPerformanceMetrics.shared.updateCacheBytes(0)
     }
 
@@ -654,6 +686,7 @@ final class PreviewFrameCache: ObservableObject {
             let removedBytes = memoryCosts.removeValue(forKey: oldestKey)
                 ?? pixelBufferCosts.removeValue(forKey: oldestKey)
                 ?? 0
+            removePrecompositionMemoryIndex(forKey: oldestKey)
             memory.removeValue(forKey: oldestKey)
             pixelBuffers.removeValue(forKey: oldestKey)
             memoryCosts.removeValue(forKey: oldestKey)
@@ -680,6 +713,7 @@ final class PreviewFrameCache: ObservableObject {
     }
 
     private func removeMemoryObject(forKey key: String) {
+        removePrecompositionMemoryIndex(forKey: key)
         memory.removeValue(forKey: key)
         pixelBuffers.removeValue(forKey: key)
         memoryCosts.removeValue(forKey: key)
@@ -698,6 +732,7 @@ final class PreviewFrameCache: ObservableObject {
         mediaFrameKeys.removeAll()
         precompositionFrameKeys.removeAll()
         precompositionFrameIndex.removeAll()
+        precompositionMemoryFrameIndex.removeAll()
         diskIndexedPrecompositionKeys.removeAll()
         cachedFrameCount = 0
         guard let root = try? fileManager.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
