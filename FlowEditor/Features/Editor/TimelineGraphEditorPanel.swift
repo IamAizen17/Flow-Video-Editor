@@ -650,6 +650,13 @@ struct TimelineGraphEditorPanel: View {
         updated.isHold = preset == .hold
         updated.legacyInterpolation = preset == .hold ? .hold : nil
         keyframes[index] = updated
+        if preset == .custom,
+           let endIndex = keyframes.firstIndex(where: { $0.id == segment.end.id }) {
+            keyframes[endIndex].easeInSpeed = []
+            keyframes[endIndex].easeInInfluence = []
+            keyframes[endIndex].spatialEaseInSpeed = nil
+            keyframes[endIndex].spatialEaseInInfluence = nil
+        }
         onPreviewChange(keyframes)
     }
 
