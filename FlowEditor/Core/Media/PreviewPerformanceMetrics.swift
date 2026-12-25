@@ -12,6 +12,8 @@ final class PreviewPerformanceMetrics: ObservableObject {
     @Published private(set) var renderedFrames = 0
     @Published private(set) var droppedFrames = 0
     @Published private(set) var cacheBytes = 0
+    @Published private(set) var previewCacheBytes = 0
+    @Published private(set) var decodedFrameBytes = 0
     @Published private(set) var producerLeadFrames = 0
     @Published private(set) var lastRenderMilliseconds = 0.0
     @Published private(set) var thermalState = ProcessInfo.processInfo.thermalState
@@ -36,7 +38,13 @@ final class PreviewPerformanceMetrics: ObservableObject {
     }
 
     func updateCacheBytes(_ bytes: Int) {
-        cacheBytes = max(bytes, 0)
+        previewCacheBytes = max(bytes, 0)
+        cacheBytes = previewCacheBytes + decodedFrameBytes
+    }
+
+    func updateDecodedFrameBytes(_ bytes: Int) {
+        decodedFrameBytes = max(bytes, 0)
+        cacheBytes = previewCacheBytes + decodedFrameBytes
     }
 
     func updateProducerLead(_ frames: Int) {
@@ -58,6 +66,8 @@ final class PreviewPerformanceMetrics: ObservableObject {
         producerLeadFrames = 0
         lastRenderMilliseconds = 0
         cacheBytes = 0
+        previewCacheBytes = 0
+        decodedFrameBytes = 0
         refreshThermalState()
     }
 }
