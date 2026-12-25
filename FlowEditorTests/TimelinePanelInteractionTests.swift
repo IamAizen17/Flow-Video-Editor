@@ -227,7 +227,7 @@ final class TimelinePanelInteractionTests: XCTestCase {
         transaction.updatePreview(preview)
 
         XCTAssertNotEqual(transaction.previewValue, Optional(original))
-        XCTAssertEqual(transaction.cancel(), original)
+        XCTAssertEqual(transaction.cancel(), Optional(original))
         XCTAssertFalse(transaction.isActive)
         XCTAssertNil(transaction.previewValue)
     }
