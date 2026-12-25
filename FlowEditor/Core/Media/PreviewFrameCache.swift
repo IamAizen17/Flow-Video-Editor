@@ -574,7 +574,32 @@ final class PreviewFrameCache: ObservableObject {
         toRevision: Int,
         dirtyRanges: [Range<Int>]
     ) async {
-        guard fromRevision != toRevision else { return }
+        if fromRevision == toRevision {
+            var variants = Set(precompositionFrameIndex.keys.compactMap {
+                $0.projectID == projectID && $0.compositionID == compositionID && $0.revision == toRevision
+                    ? $0.cacheVariant
+                    : nil
+            })
+            variants.formUnion(precompositionFrameKeys.values.compactMap {
+                $0.projectID == projectID && $0.compositionID == compositionID && $0.revision == toRevision
+                    ? $0.cacheVariant
+                    : nil
+            })
+            if variants.isEmpty { variants.insert("default") }
+            let ranges = dirtyRanges.isEmpty ? [0..<Int.max] : dirtyRanges
+            for variant in variants {
+                for range in ranges {
+                    await invalidatePrecompositionFrames(
+                        projectID: projectID,
+                        compositionID: compositionID,
+                        revision: toRevision,
+                        frames: range,
+                        cacheVariant: variant
+                    )
+                }
+            }
+            return
+        }
         let isDirty: (Int) -> Bool = { frame in
             dirtyRanges.contains { $0.contains(frame) }
         }
