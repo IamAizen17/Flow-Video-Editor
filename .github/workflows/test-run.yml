@@ -129,7 +129,7 @@ jobs:
               }
             '
           }
-          SMALL_IPHONE_ID="$(extract_simulator_id 'iPhone SE|iPhone 16e|iPhone 17 \(')"
+          SMALL_IPHONE_ID="$(extract_simulator_id 'iPhone SE|iPhone 16e|iPhone 17')"
           LARGE_IPHONE_ID="$(extract_simulator_id 'iPhone.*Pro Max')"
           DEVICE_ID="$(extract_simulator_id 'iPhone')"
           IPAD_DEVICE_ID="$(extract_simulator_id 'iPad')"
@@ -140,7 +140,7 @@ jobs:
             test -n "$PLATFORM_PACKAGE"
             xcodebuild -importPlatform "$PLATFORM_PACKAGE"
             SIMULATORS="$(xcrun simctl list devices available)"
-            SMALL_IPHONE_ID="$(extract_simulator_id 'iPhone SE|iPhone 16e|iPhone 17 \(')"
+            SMALL_IPHONE_ID="$(extract_simulator_id 'iPhone SE|iPhone 16e|iPhone 17')"
             LARGE_IPHONE_ID="$(extract_simulator_id 'iPhone.*Pro Max')"
             DEVICE_ID="$(extract_simulator_id 'iPhone')"
             IPAD_DEVICE_ID="$(extract_simulator_id 'iPad')"
